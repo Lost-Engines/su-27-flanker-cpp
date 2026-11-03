@@ -3,7 +3,6 @@
 #include <cstdlib>
 
 namespace flanker::flight::detail {
-namespace {
 
 engines read_engines(environment const &e) {
   engines result;
@@ -28,6 +27,8 @@ void write_engines(environment &e, engines const &v) {
     e.put(0x463c84 + offset, v.rpm[i]); e.put(0x463c8c + offset, v.temperature[i]);
   }
 }
+
+namespace {
 
 void engine_tick(environment &e, size_t const index) {
   auto v{read_engines(e)};

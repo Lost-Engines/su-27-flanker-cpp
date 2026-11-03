@@ -2,10 +2,12 @@
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
+#include "flight/actuators.h"
 #include "flight/atmosphere.h"
-#include "flight/engines.h"
-#include "flight/detail/movement.h"
+#include "flight/controller.h"
 #include "flight/detail/environment.h"
+#include "flight/detail/movement.h"
+#include "flight/engines.h"
 #include "flight/input.h"
 #include "io/binary.h"
 #include "resources/executable.h"
@@ -127,7 +129,8 @@ bytes evaluate(uint32_t const kind, binary_view const input, flight::engine_tabl
     break;
   }
   case 9:
-  case 10: {
+  case 10:
+  case 11: {
     flight::detail::environment environment{image};
     int32_t const bound{r.read<int32_t>()}, invalid{r.read<int32_t>()}, surface{r.read<int32_t>()};
     environment.home_distance = r.read<int32_t>();
@@ -147,7 +150,17 @@ bytes evaluate(uint32_t const kind, binary_view const input, flight::engine_tabl
     std::copy(data.begin(), data.end(), p.data.begin());
     int32_t result{0};
     if(kind == 9) { flight::detail::preparation(p, environment); }
-    else { result = flight::detail::dynamics(p, environment); }
+    else if(kind == 10) { result = flight::detail::dynamics(p, environment); }
+    else {
+      int32_t const fuel{r.read<int32_t>()};
+      auto const payload_count{r.read<uint32_t>()};
+      if(payload_count > 12) { throw format_error{"too many fixture payloads"}; }
+      std::vector<flight::detail::payload_load> payloads;
+      for(size_t i{0}; i < payload_count; ++i) {
+        payloads.push_back({r.read<uint16_t>(), r.read<int32_t>(), r.read<uint8_t>()});
+      }
+      flight::detail::initialise_flight(p, environment, fuel, payloads);
+    }
     w.put(result); w.data.insert(w.data.end(), p.data.begin(), p.data.end());
     for(auto const &[address, block] : environment.blocks) {
       static_cast<void>(address);
@@ -157,6 +170,43 @@ bytes evaluate(uint32_t const kind, binary_view const input, flight::engine_tabl
     for(auto const &event : environment.events) {
       w.put(static_cast<uint32_t>(event.kind)); w.put(event.first); w.put(event.second);
     }
+    break;
+  }
+  case 12: {
+    flight::controller c;
+    c.enabled = r.read<uint16_t>(); c.active = r.read<uint16_t>();
+    c.bank_gain = r.read<int16_t>(); c.pitch_gain = r.read<int16_t>();
+    c.target_pitch = r.read<int16_t>(); c.target_bank = r.read<int16_t>();
+    for(auto &v : c.correction) { v = r.read<int16_t>(); }
+    for(auto &v : c.output) { v = r.read<int16_t>(); }
+    c.target_altitude = r.read<int32_t>();
+    flight::controls manual;
+    manual.pitch = r.read<int16_t>(); manual.roll = r.read<int16_t>(); manual.rudder = r.read<int16_t>(); manual.throttle = r.read<int16_t>();
+    flight::controller_sample sample;
+    sample.system_flags = r.read<uint32_t>(); sample.damage = r.read<uint32_t>();
+    sample.altitude = r.read<int32_t>(); sample.bank = r.read<int32_t>(); sample.pitch = r.read<int32_t>();
+    sample.pitch_acceleration = r.read<int32_t>(); sample.precise_speed = r.read<int32_t>(); sample.speed = r.read<int32_t>();
+    sample.roll_rate = r.read<int16_t>(); sample.pitch_rate = r.read<int16_t>(); sample.angle_of_attack = r.read<int16_t>(); sample.vertical_basis = r.read<int16_t>();
+    c.update(manual, sample, sines);
+    w.put(c.enabled); w.put(c.active); w.put(c.bank_gain); w.put(c.pitch_gain); w.put(c.target_pitch); w.put(c.target_bank);
+    for(auto const v : c.correction) { w.put(v); }
+    for(auto const v : c.output) { w.put(v); }
+    w.put(c.target_altitude);
+    for(auto const v : {manual.pitch, manual.roll, manual.rudder, manual.throttle}) { w.put(v); }
+    break;
+  }
+  case 13: {
+    flight::actuators a;
+    a.desired = r.read<uint16_t>(); a.changing = r.read<uint16_t>(); a.tick = r.read<int32_t>();
+    for(auto &v : a.values) { v = r.read<int16_t>(); }
+    flight::actuator_values limits;
+    for(auto &v : limits) { v = r.read<int16_t>(); }
+    auto const operation{r.read<uint32_t>()}; auto const mask{r.read<uint16_t>()}; auto const tick{r.read<int32_t>()};
+    if(operation == 4) { a.update(tick, limits); }
+    else if(operation < 4) { a.change(static_cast<flight::actuator_change>(operation), mask, tick, limits); }
+    else { throw format_error{"unknown actuator fixture operation"}; }
+    w.put(a.desired); w.put(a.changing); w.put(a.tick);
+    for(auto const v : a.values) { w.put(v); }
     break;
   }
   default:

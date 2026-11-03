@@ -7,7 +7,6 @@
 
 namespace flanker {
 
-int32_t approximate_distance(vector3i const &vector);
 model_transform camera_transform(view_context &view, vector3i position, basis3s basis, vector3s light);
 vector3i transform_position(model_transform const &transform, vector3i const &position);
 

@@ -15,13 +15,19 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/flight/airports.cpp src/flight/airports.h
+  src/flight/actuators.cpp src/flight/actuators.h
+  src/flight/controller.cpp src/flight/controller.h
   src/flight/atmosphere.cpp src/flight/atmosphere.h
   src/flight/detail/dynamics.cpp
   src/flight/detail/environment.cpp src/flight/detail/environment.h
+  src/flight/detail/initialise.cpp
   src/flight/detail/movement.cpp src/flight/detail/movement.h
   src/flight/detail/preparation.cpp
-  src/flight/detail/player_state.h
+  src/flight/detail/player_state.h src/flight/detail/player_probe.h
   src/flight/engines.cpp src/flight/engines.h
+  src/flight/player.cpp src/flight/player.h
+  src/flight/terrain_queries.cpp src/flight/terrain_queries.h
   src/flight/input.cpp src/flight/input.h
   src/io/binary.cpp src/io/binary.h
   src/math/attitude.cpp src/math/attitude.h
@@ -46,6 +52,14 @@ configure_first_party(flanker_core)
 add_executable(flanker_data_check tools/data_check.cpp)
 configure_first_party(flanker_data_check)
 target_link_libraries(flanker_data_check PRIVATE flanker_core)
+
+add_executable(flanker_simulate tools/simulate.cpp)
+configure_first_party(flanker_simulate)
+target_link_libraries(flanker_simulate PRIVATE flanker_core)
+
+add_executable(flanker_geography_check tools/geography_check.cpp)
+configure_first_party(flanker_geography_check)
+target_link_libraries(flanker_geography_check PRIVATE flanker_core)
 
 add_executable(flanker_flight_check tools/flight_check.cpp)
 configure_first_party(flanker_flight_check)

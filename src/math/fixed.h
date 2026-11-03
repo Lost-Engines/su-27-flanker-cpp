@@ -10,6 +10,7 @@ namespace flanker {
 using basis3s = std::array<vector3s, 3>;
 using sine_table = std::array<uint16_t, 257>;
 
+int32_t approximate_distance(vector3i const &vector);
 int16_t narrow16(int64_t value);
 int32_t narrow32(int64_t value);
 int32_t shift_left(int32_t value, unsigned count);

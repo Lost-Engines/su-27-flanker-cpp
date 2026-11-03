@@ -61,5 +61,6 @@ The alternate Windows rendering backends are separate compatibility work.
 
 
 The fixed-point flight equations are now ported and checked against original
-state captures. They are not yet connected to the interactive scene inspector.
+state captures. A headless mission runner now exercises connected takeoff and
+airborne flight; the interactive scene inspector is not yet connected to it.
 See [validation](docs/validation.md) for coverage and current limits.

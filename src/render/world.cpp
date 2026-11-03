@@ -7,15 +7,6 @@
 
 namespace flanker {
 
-int32_t approximate_distance(vector3i const &vector) {
-  std::array<int64_t, 3> values;
-  for(size_t i{0}; i < 3; ++i) {
-    values[i] = std::abs(int64_t{vector[i]});
-  }
-  std::sort(values.begin(), values.end());
-  return narrow32(values[2] + values[1] / 3 + (values[0] >> 2));
-}
-
 vector3i transform_position(model_transform const &transform, vector3i const &position) {
   auto result{transform.position};
   translate(transform.basis, result, position);

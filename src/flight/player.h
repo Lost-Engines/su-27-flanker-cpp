@@ -1,0 +1,54 @@
+#pragma once
+#include <memory>
+#include <string>
+#include "flight/input.h"
+#include "resources/game_data.h"
+#include "resources/mission.h"
+
+namespace flanker::flight {
+
+struct player_telemetry {
+  vector3i position{};
+  basis3s basis{identity_basis()};
+  int32_t speed{0};
+  int32_t altitude_metres{0};
+  int32_t altitude_above_ground{0};
+  int32_t heading{0};
+  int32_t bank{0};
+  int32_t pitch{0};
+  int32_t fuel{0};
+  int16_t mach{0};
+  int16_t g_load{128};
+  std::array<int32_t, 2> rpm{};
+  std::array<int16_t, 7> actuators{};
+  int32_t regime{0};
+  uint16_t model{68};
+  uint32_t system_flags{0};
+  bool impacted{false};
+};
+
+enum class player_action { gear, flaps, airbrake, cobra, autopilot, altitude_hold };
+
+namespace detail { struct player_probe; }
+
+class player {
+public:
+  player(game_data const &data, mission const &mission);
+  ~player();
+  player(player const &) = delete;
+  player &operator=(player const &) = delete;
+  controls input;
+  void main_tick();
+  void movement_step();
+  void action(player_action action);
+  void wheel_brakes(bool held);
+  player_telemetry telemetry() const;
+  int32_t ticks() const;
+
+private:
+  friend struct detail::player_probe;
+  struct implementation;
+  std::unique_ptr<implementation> state;
+};
+
+} // namespace flanker::flight

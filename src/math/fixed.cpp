@@ -1,9 +1,19 @@
 #include "fixed.h"
 #include <algorithm>
+#include <cstdlib>
 #include <limits>
 #include <stdexcept>
 
 namespace flanker {
+
+int32_t approximate_distance(vector3i const &vector) {
+  std::array<int64_t, 3> values;
+  for(size_t i{0}; i < 3; ++i) {
+    values[i] = std::abs(int64_t{vector[i]});
+  }
+  std::sort(values.begin(), values.end());
+  return narrow32(values[2] + values[1] / 3 + (values[0] >> 2));
+}
 
 int16_t narrow16(int64_t const value) {
   return std::bit_cast<int16_t>(static_cast<uint16_t>(value));

@@ -49,6 +49,16 @@ public:
   int32_t impact();
 };
 
+struct payload_load {
+  uint16_t quantity{0};
+  int32_t mass{0};
+  uint8_t drag{0};
+};
+
+engines read_engines(environment const &environment);
+void write_engines(environment &environment, engines const &engines);
+void aerodynamic_initialise(environment &environment);
+void initialise_flight(player_state &player, environment &environment, int32_t fuel, std::span<payload_load const> payloads);
 int32_t mul(int32_t a, int32_t b);
 int32_t scaled(int32_t a, int32_t b, unsigned shift);
 int32_t dynamics(player_state &player, environment &environment);

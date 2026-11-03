@@ -4,8 +4,8 @@ namespace flanker::flight::detail {
 
 environment::environment(executable const &image) : motion{image}, tables{image} {
   /// Retain original record boundaries privately for differential testing of state writes.
-  std::array<std::array<uint32_t, 2>, 13> const ranges{{
-    {0x4623e0, 16}, {0x462b70, 4}, {0x47e8d8, 4}, {0x46244c, 8},
+  std::array<std::array<uint32_t, 2>, 14> const ranges{{
+    {0x462a30, 24}, {0x4623e0, 16}, {0x462b70, 4}, {0x47e8d8, 4}, {0x46244c, 8},
     {0x463824, 12}, {0x463b70, 384}, {0x4643f8, 12}, {0x465770, 52},
     {0x465964, 4}, {0x481b70, 16}, {0x481d18, 56}, {0x4820e0, 4}, {0x47bac0, 4}
   }};

@@ -53,7 +53,8 @@ camera; they are not a substitute flight model.
 ## Flight routines
 
 The C++ input, atmosphere, coefficient interpolation, engine response and aircraft
-movement routines, flight preparation and all seven force regimes pass 38,642
+movement routines, flight preparation, startup, actuator timing, control mixing
+and all seven force regimes pass 48,642
 comparisons. Of these, 1,787 compare complete before/after states captured from
 the original during neutral and controlled flight, runway startup and a takeoff.
 The remaining cases use independent Python ports already checked against the
@@ -70,3 +71,34 @@ analysis workspace and is not shipped. It retains no executable code and never
 runs the original executable. The internal compatibility record in
 `flight/detail` exists for whole-state comparisons; presentation code will use
 semantic player accessors.
+
+## Connected player and geography
+
+The mission-based player combines input accumulation, automatic/manual control
+mixing, actuator drag/lift changes, atmospheric preparation, forces and eight
+movement steps per main tick. A local comparison runs these same connected stages
+in the original x86 engine: 388 neutral airborne ticks, 275 sustained-turn ticks
+and 1,600 takeoff/climb ticks match complete player records and the tracked flight
+globals. The last sequence includes gear retraction. Each starts from the C++
+initial state; startup is checked separately with 1,000 original-code cases.
+
+Terrain and airport comparisons cover 2,334 segment traces, 10,008 height/bound
+queries and 6,000 airport lookups. The port preserves edge acceptance, signed
+interpolation, first-airfield-within-range selection and the 1.5 km landing area.
+All 18,342 match the independently x86-verified reference. The full flight and
+geography fixture suites, a 100-second takeoff sequence and repository checks
+also pass AddressSanitizer and UndefinedBehaviorSanitizer.
+
+`flanker_simulate INSTALLATION MISSION TICKS [neutral|takeoff|turn] [STATE_FILE]`
+runs these flight stages without a window and prints CSV telemetry. Its optional
+FPT1 trace records the player state, mapped globals and events once per main tick.
+`flanker_geography_check INSTALLATION` accepts line-based height, segment and
+airport queries for the local comparison harness.
+
+This runner is a flight integration tool. Formation startup, runway reservations,
+predictive actor/scenery collision scheduling, navigation, sensors, combat,
+mission completion and cockpit integration are still separate work. Terrain
+segment testing is available but not yet connected to the complete actor collision
+scheduler. The current player uses the original periodic terrain-height query
+and landing-state checks. No claim of complete game parity follows from these
+flight-only sequences.

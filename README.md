@@ -77,7 +77,8 @@ down at the lower instruments. Escape exits this preview. Pitch retains its
 position when released, following the original keyboard controls.
 
 The HUD, needles, attitude indicator, compass and actuator lamps use the live
-flight state. The head-down display, combat/sensor inputs, mirrors, mission
-completion and full collision scheduling remain integration work. This is not
+flight state. The head-down display shows the navigation grid and airports.
+Mission routes, combat/sensor inputs, mirrors, mission completion and full
+collision scheduling remain integration work. This is not
 yet a complete playable mission. See [validation](docs/validation.md) for the
 original-code comparisons and their limits.

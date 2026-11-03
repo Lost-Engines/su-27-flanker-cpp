@@ -3,6 +3,7 @@
 #include "flight/player.h"
 #include "render/instruments/hud.h"
 #include "render/raster.h"
+#include "render/world.h"
 #include "resources/font.h"
 
 namespace flanker {
@@ -19,6 +20,7 @@ private:
   instruments::state values;
   angle_table atans;
   std::map<std::string, indexed_image> images;
+  world_renderer scenery;
   bitmap_font small_font;
   bitmap_font large_font;
 };

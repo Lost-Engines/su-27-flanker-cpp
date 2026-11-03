@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <format>
 #include "render/instruments/gauges.h"
+#include "render/instruments/hdd.h"
 
 namespace flanker {
 namespace {
@@ -36,7 +37,7 @@ indexed_image panel(bytes const &raw, game_data const &data) {
 }
 
 cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path const &directory)
-  : data{data}, values{data.image}, small_font{data.cockpit_archive.at("font8x8.fnt")}, large_font{data.cockpit_archive.at("font8x16.fnt")} {
+  : data{data}, values{data.image}, scenery{data}, small_font{data.cockpit_archive.at("font8x8.fnt")}, large_font{data.cockpit_archive.at("font8x16.fnt")} {
   auto const raw{data.image.read(0x462658, 514)};
   for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   for(int i{0}; i < 5; ++i) {
@@ -96,6 +97,30 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
           draw_command polygon; polygon.colour = c.colour; polygon.background = c.background; polygon.mode = c.mode;
           for(auto const &p : c.points) { polygon.points.push_back(short_point(p)); }
           scratch.polygon(polygon); break;
+        }
+        case command_kind::polyline:
+          for(size_t i{1}; i < c.points.size(); ++i) { scratch.line(short_point(c.points[i - 1]), short_point(c.points[i]), c.colour); }
+          if(c.closed && !c.points.empty()) { scratch.line(short_point(c.points.back()), short_point(c.points.front()), c.colour); }
+          break;
+        case command_kind::world: {
+          binary_view const record{c.world_record};
+          view_context view; view.flags = record.read<uint16_t>(0x14); view.detail_shift = record.read<int16_t>(0x18);
+          view.ambient = record.read<int16_t>(0xed); view.diffuse = record.read<int16_t>(0xeb);
+          basis3s basis; vector3i position; vector3s light;
+          for(size_t i{0}; i < 3; ++i) {
+            view.scales[i] = record.read<int16_t>(0x1a + i * 2); position[i] = record.read<int32_t>(0xb3 + i * 4); light[i] = record.read<int16_t>(0xf5 + i * 2);
+            for(size_t j{0}; j < 3; ++j) { basis[i][j] = record.read<int16_t>(0xa1 + (i * 3 + j) * 2); }
+          }
+          view.centre = {record.read<int16_t>(0x20), record.read<int16_t>(0x22)};
+          auto const camera{camera_transform(view, position, basis, light)};
+          int const width{record.read<int16_t>(8)}, height{record.read<int16_t>(10)};
+          framebuffer scene{width, height}; scene.origin = {narrow16(width / 2), narrow16(height / 2)}; scene.clear(69);
+          scenery.draw(view, camera, scene);
+          for(int y{0}; y < height; ++y) { for(int x{0}; x < width; ++x) {
+            int const tx{x + scratch.origin[0] - width / 2}, ty{y + scratch.origin[1] - height / 2};
+            if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.pixels[static_cast<size_t>(ty * scratch.width + tx)] = scene.pixels[static_cast<size_t>(y * width + x)]; }
+          } }
+          break;
         }
         case command_kind::image:
           image(scratch, images.at(c.asset), {c.points.at(0)[0] + scratch.origin[0], c.points.at(0)[1] + scratch.origin[1]});
@@ -174,6 +199,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
       command c; c.kind = command_kind::polygon; c.clip = whole; c.colour = values.get<uint8_t>(0x462db8); c.points = {{bar[0], bar[1]}, {bar[0] + 2, bar[1]}, {bar[0] + 2, bar[1] + amount + 1}, {bar[0], bar[1] + amount + 1}}; commands(target, {&c, 1}, origin);
     }
   }
+  commands(target, hdd(data.cockpit_archive.at("tv.dat"), values, data.trigonometry, atans, 1), {547 + origin[0], 403 + origin[1]});
   commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
 }
 

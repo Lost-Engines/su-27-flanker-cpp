@@ -112,10 +112,15 @@ needle widgets, compass/ILS, attitude, warning lamps and turn/slip instruments.
 Filter state is compared as well as geometry. These cases run the original
 x86 routines and the independent Python composer before testing C++.
 
-A separate 198-frame comparison checks all indexed pixels against the previously
+The head-down display matches another 3,600 original-code cases and 77,379
+commands across navigation, radar and TV modes. These compare the contact cache,
+camera/frustum state, target coordinates and zoom selection as well as drawing
+commands.
+
+A separate 289-frame comparison checks all indexed pixels against the previously
 native-verified rasterisers. It covers HUD font changes, nested clips, partial
 offscreen widgets, bitmap and polygon drawing, all five panoramic cockpit
-panels and the attitude strip. Both suites and the pixel comparisons pass
+panels, the attitude strip and head-down route/airport/contact displays. The component suites and pixel comparisons pass
 AddressSanitizer and UndefinedBehaviorSanitizer. The normal resource checks and
 a connected airborne cockpit render also pass those sanitizers.
 
@@ -129,9 +134,11 @@ renderer and live cockpit instruments. An isolated software-OpenGL X11 test
 checks opening the flight window, controls, pause, keypad look, capture and exit.
 `flanker_render_flight INSTALLATION MISSION TICKS OUTPUT.ppm [X_STEPS Y_STEPS]`
 provides a deterministic local capture path. `flanker_hud_check`,
-`flanker_instrument_check` and `flanker_instrument_pixels` read local HDC1, GDC1
-and IPX1 fixture files respectively; none of those fixtures are distributed.
+`flanker_instrument_check`, `flanker_hdd_check` and `flanker_instrument_pixels`
+read local HDC1, GDC1, HDD1 and IPX1 fixture files respectively; none of those fixtures are distributed.
 
-Cockpit integration is incomplete: the head-down display, sensor/navigation
-inputs, mirrors, head tracking and time-dependent palette updates are not wired
-to a complete mission. Component comparisons do not establish whole-game parity.
+The flight window currently connects the head-down navigation grid and airport
+symbols to the live player position. Route guidance, radar contacts, weapon
+selection, mirrors, head tracking and time-dependent palette updates still need
+mission integration. TV camera commands are checked, but complete TV images,
+including target-focus traversal and moving actors, have not been validated.

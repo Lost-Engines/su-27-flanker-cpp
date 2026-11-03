@@ -36,6 +36,7 @@ add_library(flanker_core
   src/render/cockpit.cpp src/render/cockpit.h
   src/render/instruments/gauges.cpp src/render/instruments/gauges.h
   src/render/instruments/state.cpp src/render/instruments/state.h
+  src/render/instruments/hdd.cpp src/render/instruments/hdd.h
   src/render/instruments/hud.cpp src/render/instruments/hud.h
   src/render/clip.cpp src/render/clip.h
   src/render/geometry.cpp src/render/geometry.h
@@ -69,6 +70,10 @@ target_link_libraries(flanker_instrument_check PRIVATE flanker_core)
 add_executable(flanker_instrument_pixels tools/instrument_pixels.cpp)
 configure_first_party(flanker_instrument_pixels)
 target_link_libraries(flanker_instrument_pixels PRIVATE flanker_core)
+
+add_executable(flanker_hdd_check tools/hdd_check.cpp)
+configure_first_party(flanker_hdd_check)
+target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)

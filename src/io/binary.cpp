@@ -62,14 +62,14 @@ void binary_reader::done() const {
   source.require(cursor == source.size(), "trailing record data");
 }
 
-bytes read_file(std::filesystem::path const &path) {
+bytes read_file(std::filesystem::path const &path, size_t const maximum_size) {
   /// Bound allocations before reading untrusted installation files.
   std::ifstream stream{path, std::ios::binary | std::ios::ate};
   if(!stream) {
     throw format_error{"cannot open " + path.string()};
   }
   auto const length{stream.tellg()};
-  if(length < 0 || length > 64 * 1024 * 1024) {
+  if(length < 0 || static_cast<uint64_t>(length) > maximum_size) {
     throw format_error{"unsupported file size: " + path.string()};
   }
   bytes result(static_cast<size_t>(length));

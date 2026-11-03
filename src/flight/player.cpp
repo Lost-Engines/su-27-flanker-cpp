@@ -195,7 +195,7 @@ void player::wheel_brakes(bool const held) {
 
 player_telemetry player::telemetry() const {
   auto const &p{state->aircraft}; auto const &e{state->environment};
-  return {p.vector<int32_t>(0x25), p.basis(0x13), p.get(0x91), p.get(0x300), p.get(0x1ba), p.get(0x8d), p.get(0x1b2), p.get(0x1b6), e.get(0x463c80), p.get<int16_t>(0xf1), p.get<int16_t>(0x2f6), {e.get(0x463c84), e.get(0x463c88)}, state->animation.values, p.get(0x1d8), state->model, e.get<uint32_t>(0x481d34), state->impacted};
+  return {p.vector<int32_t>(0x25), p.basis(0x13), p.get(0x91), p.get(0x300), p.get(0x1ba), p.get(0x8d), p.get(0x1b2), p.get(0x1b6), e.get(0x463c80), p.get<int16_t>(0xf1), p.get<int16_t>(0x2f6), {e.get(0x463c84), e.get(0x463c88)}, state->animation.values, p.get(0x1d8), state->model, e.get<uint32_t>(0x481d34), state->impacted, p.get<int16_t>(0xef), p.get<int16_t>(0xeb), p.get<int16_t>(0xed), p.vector(0x95), p.vector(0xf3), p.vector(0x2fa), p.basis(0x21c), {e.get(0x463c8c), e.get(0x463c90)}, p.get(0x304), p.get(0x1c2), static_cast<uint16_t>(state->animation.desired ^ ((state->tick & 2) ? state->animation.changing & 0x7f : 0)), p.get(0x33a), p.get<int16_t>(0x2f8), p.vector(0x2dc), p.basis(0x23a)};
 }
 
 int32_t player::ticks() const {

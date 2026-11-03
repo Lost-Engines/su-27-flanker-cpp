@@ -1,8 +1,9 @@
 # Su-27 Flanker C++
 
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
-1.5. This is an early implementation: the original terrain, scenery and model renderers are working in an interactive
-scene inspector. Flight, combat and cockpit integration are still being built.
+1.5. The original terrain and models are working, and an early flight mode now
+connects the recovered flight equations to the cockpit instruments. Mission
+systems and combat are still being integrated.
 
 The program uses files from an existing installation. Original game assets,
 executables, disc images and extracted resources are not included in this repo.
@@ -60,7 +61,23 @@ The alternate Windows rendering backends are separate compatibility work.
 [Source](https://github.com/Lost-Engines/su-27-flanker-cpp)
 
 
-The fixed-point flight equations are now ported and checked against original
-state captures. A headless mission runner now exercises connected takeoff and
-airborne flight; the interactive scene inspector is not yet connected to it.
-See [validation](docs/validation.md) for coverage and current limits.
+## Flight preview
+
+```sh
+./build/flanker --data-dir /path/to/flanker --flight --mission T_FREEF.MIS
+```
+
+Arrow keys control pitch and roll; Z/X control rudder. Keypad plus/minus adjust
+throttle. G operates the gear, F the flaps, B the airbrake and W holds the wheel
+brakes. A engages automatic flight, H altitude hold, and K requests a Cobra
+when its flight conditions permit it. S or Pause pauses the simulation.
+
+Keypad 1–9 moves the cockpit view. Keypad 5 centres it; keypad 0 or decimal looks
+down at the lower instruments. Escape exits this preview. Pitch retains its
+position when released, following the original keyboard controls.
+
+The HUD, needles, attitude indicator, compass and actuator lamps use the live
+flight state. The head-down display, combat/sensor inputs, mirrors, mission
+completion and full collision scheduling remain integration work. This is not
+yet a complete playable mission. See [validation](docs/validation.md) for the
+original-code comparisons and their limits.

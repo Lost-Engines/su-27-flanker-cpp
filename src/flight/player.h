@@ -25,6 +25,22 @@ struct player_telemetry {
   uint16_t model{68};
   uint32_t system_flags{0};
   bool impacted{false};
+  int16_t indicated_speed{0};
+  int16_t angle_of_attack{0};
+  int16_t sideslip{0};
+  vector3s velocity{};
+  vector3s angular_rates{};
+  vector3s body_acceleration{};
+  basis3s flight_path_basis{};
+  std::array<int32_t, 2> engine_temperature{};
+  int32_t air_density{0};
+  int32_t filtered_altitude{0};
+  uint16_t actuator_lights{0};
+  int32_t slip_angle{0};
+  int16_t lateral_load{0};
+  vector3s relative_up{};
+  basis3s roll_basis{};
+
 };
 
 enum class player_action { gear, flaps, airbrake, cobra, autopilot, altitude_hold };

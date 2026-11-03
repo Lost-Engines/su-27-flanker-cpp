@@ -71,7 +71,7 @@ private:
   size_t cursor{0};
 };
 
-bytes read_file(std::filesystem::path const &path);
+bytes read_file(std::filesystem::path const &path, size_t maximum_size = 64U * 1024U * 1024U);
 std::string lower_ascii(std::string text);
 std::filesystem::path find_file(std::filesystem::path const &directory, std::string const &name);
 

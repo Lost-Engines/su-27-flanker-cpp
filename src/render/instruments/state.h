@@ -1,0 +1,39 @@
+#pragma once
+#include <map>
+#include "resources/executable.h"
+
+namespace flanker::instruments {
+
+/// Bounded compatibility records for the original widgets' source references.
+/// The application supplies semantic flight/sensor values; no original code runs.
+class state {
+public:
+  explicit state(executable const &image);
+  executable const &image;
+  std::map<uint32_t, bytes> blocks;
+
+  template<typename value_type = int32_t>
+  value_type get(uint32_t address) const {
+    auto it{blocks.upper_bound(address)};
+    if(it != blocks.begin()) {
+      --it;
+      if(address - it->first <= it->second.size() && sizeof(value_type) <= it->second.size() - (address - it->first)) {
+        return binary_view{it->second}.read<value_type>(address - it->first);
+      }
+    }
+    auto const data{image.read(address, sizeof(value_type))};
+    return binary_view{data}.read<value_type>(0);
+  }
+
+  template<typename value_type = int32_t>
+  void put(uint32_t address, int64_t value) {
+    auto it{blocks.upper_bound(address)};
+    if(it == blocks.begin()) { throw format_error{"unmapped instrument state"}; }
+    --it;
+    size_t const offset{address - it->first};
+    binary_view{it->second}.range(offset, sizeof(value_type));
+    for(size_t i{0}; i < sizeof(value_type); ++i) { it->second[offset + i] = static_cast<uint8_t>(static_cast<uint64_t>(value) >> (i * 8)); }
+  }
+};
+
+} // namespace flanker::instruments

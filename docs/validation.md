@@ -97,8 +97,41 @@ airport queries for the local comparison harness.
 
 This runner is a flight integration tool. Formation startup, runway reservations,
 predictive actor/scenery collision scheduling, navigation, sensors, combat,
-mission completion and cockpit integration are still separate work. Terrain
+mission completion and full cockpit integration are still separate work. Terrain
 segment testing is available but not yet connected to the complete actor collision
 scheduler. The current player uses the original periodic terrain-height query
 and landing-state checks. No claim of complete game parity follows from these
 flight-only sequences.
+
+
+## Cockpit instruments and flight window
+
+The six-mode HUD composer matches 3,600 original-code cases and 85,113 ordered
+drawing commands. Another 11,520 cases and 113,559 commands cover all scalar
+needle widgets, compass/ILS, attitude, warning lamps and turn/slip instruments.
+Filter state is compared as well as geometry. These cases run the original
+x86 routines and the independent Python composer before testing C++.
+
+A separate 198-frame comparison checks all indexed pixels against the previously
+native-verified rasterisers. It covers HUD font changes, nested clips, partial
+offscreen widgets, bitmap and polygon drawing, all five panoramic cockpit
+panels and the attitude strip. Both suites and the pixel comparisons pass
+AddressSanitizer and UndefinedBehaviorSanitizer. The normal resource checks and
+a connected airborne cockpit render also pass those sanitizers.
+
+The original attitude indicator reads an unwritten stack word before selecting
+its slip filter. We use the smoothing branch explicitly; the comparator checks
+both original outcomes. This is a defined reconstruction choice, not a claim
+that the original always smooths it.
+
+`--flight` connects keyboard input, 16 Hz main updates, 128 Hz movement, the world
+renderer and live cockpit instruments. An isolated software-OpenGL X11 test
+checks opening the flight window, controls, pause, keypad look, capture and exit.
+`flanker_render_flight INSTALLATION MISSION TICKS OUTPUT.ppm [X_STEPS Y_STEPS]`
+provides a deterministic local capture path. `flanker_hud_check`,
+`flanker_instrument_check` and `flanker_instrument_pixels` read local HDC1, GDC1
+and IPX1 fixture files respectively; none of those fixtures are distributed.
+
+Cockpit integration is incomplete: the head-down display, sensor/navigation
+inputs, mirrors, head tracking and time-dependent palette updates are not wired
+to a complete mission. Component comparisons do not establish whole-game parity.

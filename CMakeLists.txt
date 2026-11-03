@@ -32,6 +32,11 @@ add_library(flanker_core
   src/io/binary.cpp src/io/binary.h
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
+  src/render/flight_view.cpp src/render/flight_view.h
+  src/render/cockpit.cpp src/render/cockpit.h
+  src/render/instruments/gauges.cpp src/render/instruments/gauges.h
+  src/render/instruments/state.cpp src/render/instruments/state.h
+  src/render/instruments/hud.cpp src/render/instruments/hud.h
   src/render/clip.cpp src/render/clip.h
   src/render/geometry.cpp src/render/geometry.h
   src/render/models.cpp src/render/models.h
@@ -52,6 +57,22 @@ configure_first_party(flanker_core)
 add_executable(flanker_data_check tools/data_check.cpp)
 configure_first_party(flanker_data_check)
 target_link_libraries(flanker_data_check PRIVATE flanker_core)
+
+add_executable(flanker_render_flight tools/render_flight.cpp)
+configure_first_party(flanker_render_flight)
+target_link_libraries(flanker_render_flight PRIVATE flanker_core)
+
+add_executable(flanker_instrument_check tools/instrument_check.cpp)
+configure_first_party(flanker_instrument_check)
+target_link_libraries(flanker_instrument_check PRIVATE flanker_core)
+
+add_executable(flanker_instrument_pixels tools/instrument_pixels.cpp)
+configure_first_party(flanker_instrument_pixels)
+target_link_libraries(flanker_instrument_pixels PRIVATE flanker_core)
+
+add_executable(flanker_hud_check tools/hud_check.cpp)
+configure_first_party(flanker_hud_check)
+target_link_libraries(flanker_hud_check PRIVATE flanker_core)
 
 add_executable(flanker_simulate tools/simulate.cpp)
 configure_first_party(flanker_simulate)

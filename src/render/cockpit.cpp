@@ -1,0 +1,180 @@
+#include "cockpit.h"
+#include <algorithm>
+#include <cstdlib>
+#include <format>
+#include "render/instruments/gauges.h"
+
+namespace flanker {
+namespace {
+using namespace instruments;
+constexpr rectangle whole{-32768, -32768, 32767, 32767};
+point2s short_point(point const p) { return {narrow16(p[0]), narrow16(p[1])}; }
+
+indexed_image panel(bytes const &raw, game_data const &data) {
+  auto result{decode_image(raw)};
+  if(binary_view{raw}.read<uint16_t>(0) == 0x49) { return result; }
+  std::array<uint8_t, 256> mapping{};
+  auto const protected_colours{data.image.read(0x4632a0, 112)};
+  binary_view const markers{protected_colours};
+  for(size_t i{0}; i < mapping.size(); ++i) {
+    auto const c{result.palette[i]};
+    int best{1000};
+    for(size_t j{0}; j < 160; ++j) {
+      auto const d{data.palette[j]};
+      int const distance{std::abs((c.red & 252) - (d.red & 252)) + std::abs((c.green & 252) - (d.green & 252)) + std::abs((c.blue & 252) - (d.blue & 252))};
+      if(distance < best) { best = distance; mapping[i] = static_cast<uint8_t>(j); }
+    }
+    for(size_t j{0}; j < 7; ++j) {
+      if(c.red == markers.read<uint32_t>(j * 16) && c.green == markers.read<uint32_t>(j * 16 + 4) && c.blue == markers.read<uint32_t>(j * 16 + 8)) {
+        mapping[i] = markers.read<uint8_t>(j * 16 + 12); break;
+      }
+    }
+  }
+  for(auto &pixel : result.pixels) { pixel = mapping[pixel]; }
+  return result;
+}
+}
+
+cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path const &directory)
+  : data{data}, values{data.image}, small_font{data.cockpit_archive.at("font8x8.fnt")}, large_font{data.cockpit_archive.at("font8x16.fnt")} {
+  auto const raw{data.image.read(0x462658, 514)};
+  for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{raw}.read<uint16_t>(i * 2); }
+  for(int i{0}; i < 5; ++i) {
+    auto const name{std::format("sw{:02}.img", i)};
+    images.emplace(name, panel(read_file(find_file(directory, name)), data));
+  }
+  images.emplace("htan.img", panel(data.cockpit_archive.at("htan.img"), data));
+  values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
+  values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
+  values.put<int16_t>(0x463818, 128); values.put<int16_t>(0x46381c, 128);
+}
+
+void cockpit_renderer::image(framebuffer &target, indexed_image const &source, point const position) const {
+  int const x0{position[0] - source.origin_x}, y0{position[1] - source.origin_y};
+  for(int y{std::max(0, -y0)}; y < std::min(int{source.height}, target.height - y0); ++y) {
+    for(int x{std::max(0, -x0)}; x < std::min(int{source.width}, target.width - x0); ++x) {
+      size_t const i{static_cast<size_t>(y * source.width + x)};
+      if(source.coverage[i]) { target.pixels[static_cast<size_t>((y + y0) * target.width + x + x0)] = source.pixels[i]; }
+    }
+  }
+}
+
+void cockpit_renderer::commands(framebuffer &target, std::span<command const> const list, point const origin) {
+  /// Each widget has its own inclusive clip. A cropped surface keeps the world
+  /// renderer's established clipping and rasterisation unchanged.
+  size_t begin{0};
+  while(begin < list.size()) {
+    auto const clip{list[begin].clip}; size_t end{begin + 1};
+    while(end < list.size() && list[end].clip == clip) { ++end; }
+    int const x0{std::max(0, origin[0] + clip[0])}, y0{std::max(0, origin[1] + clip[1])};
+    int const x1{std::min(target.width - 1, origin[0] + clip[2])}, y1{std::min(target.height - 1, origin[1] + clip[3])};
+    if(x0 <= x1 && y0 <= y1) {
+      framebuffer scratch{x1 - x0 + 1, y1 - y0 + 1}; scratch.origin = short_point({origin[0] - x0, origin[1] - y0});
+      for(int y{0}; y < scratch.height; ++y) {
+        std::copy_n(target.pixels.data() + (y0 + y) * target.width + x0, scratch.width, scratch.pixels.data() + y * scratch.width);
+      }
+      for(auto const &c : list.subspan(begin, end - begin)) {
+        switch(c.kind) {
+        case command_kind::line: {
+          auto a{c.points.at(0)}, b{c.points.at(1)};
+          scratch.line(short_point(a), short_point(b), c.colour);
+          if(c.style > 1) {
+            point const step{std::abs(b[1] - a[1]) < std::abs(b[0] - a[0]) ? point{0, 1} : point{1, 0}};
+            scratch.line(short_point({a[0] + step[0], a[1] + step[1]}), short_point({b[0] + step[0], b[1] + step[1]}), c.colour);
+            if(c.style > 2) { scratch.line(short_point({a[0] - step[0], a[1] - step[1]}), short_point({b[0] - step[0], b[1] - step[1]}), c.colour); }
+          }
+          break;
+        }
+        case command_kind::bitmap:
+          if(c.asset.empty()) { scratch.bitmap(data.image.read(c.offset, 1024), short_point(c.points.at(0)), c.colour); }
+          else { scratch.bitmap(std::span{data.cockpit_archive.at(c.asset)}.subspan(c.offset), short_point(c.points.at(0)), c.colour); }
+          break;
+        case command_kind::text:
+          (c.font == 2 ? large_font : small_font).draw(scratch, c.points.at(0)[0] + scratch.origin[0], c.points.at(0)[1] + scratch.origin[1], c.text, c.colour);
+          break;
+        case command_kind::polygon: {
+          draw_command polygon; polygon.colour = c.colour; polygon.background = c.background; polygon.mode = c.mode;
+          for(auto const &p : c.points) { polygon.points.push_back(short_point(p)); }
+          scratch.polygon(polygon); break;
+        }
+        case command_kind::image:
+          image(scratch, images.at(c.asset), {c.points.at(0)[0] + scratch.origin[0], c.points.at(0)[1] + scratch.origin[1]});
+          break;
+        }
+      }
+      for(int y{0}; y < scratch.height; ++y) {
+        std::copy_n(scratch.pixels.data() + y * scratch.width, scratch.width, target.pixels.data() + (y0 + y) * target.width + x0);
+      }
+    }
+    begin = end;
+  }
+}
+
+void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, int const head_x, int const head_y) {
+  values.put(0x462b70, tick); values.put(0x481de1, p.speed); values.put(0x481ddd, p.heading);
+  values.put(0x481f02, p.bank); values.put(0x481f06, p.pitch); values.put(0x481f0a, p.altitude_above_ground);
+  values.put(0x481f12, p.filtered_altitude); values.put(0x481f28, p.regime); values.put(0x482054, p.air_density);
+  values.put<int16_t>(0x481e3f, p.indicated_speed); values.put<int16_t>(0x481e3b, p.angle_of_attack);
+  values.put<int16_t>(0x481e41, p.mach); values.put<int16_t>(0x481e3d, p.sideslip);
+  values.put<int16_t>(0x482046, p.g_load); values.put(0x463c80, p.fuel); values.put(0x481d34, p.system_flags);
+  values.put<uint16_t>(0x481d10, p.actuator_lights); values.put(0x48208a, p.slip_angle);
+  values.put<int16_t>(0x482048, p.lateral_load);
+  values.put<int16_t>(0x463818, std::min(values.get<int16_t>(0x463818), p.g_load));
+  values.put<int16_t>(0x46381c, std::max(values.get<int16_t>(0x46381c), p.g_load));
+  for(uint32_t i{0}; i < 2; ++i) { values.put(0x463c84 + i * 4, p.rpm[i]); values.put(0x463c8c + i * 4, p.engine_temperature[i]); }
+  for(uint32_t i{0}; i < 3; ++i) {
+    values.put(0x481d75 + i * 4, p.position[i]); values.put<int16_t>(0x481de5 + i * 2, p.velocity[i]);
+    values.put<int16_t>(0x48202c + i * 2, p.relative_up[i]);
+    values.put<int16_t>(0x481e43 + i * 2, p.angular_rates[i]); values.put<int16_t>(0x48204a + i * 2, p.body_acceleration[i]);
+    for(uint32_t j{0}; j < 3; ++j) {
+      values.put<int16_t>(0x481d63 + (i * 3 + j) * 2, p.basis[i][j]);
+      values.put<int16_t>(0x481d81 + (i * 3 + j) * 2, p.basis[i][j]);
+      values.put<int16_t>(0x481f8a + (i * 3 + j) * 2, p.roll_basis[i][j]);
+      values.put<int16_t>(0x481f6c + (i * 3 + j) * 2, p.flight_path_basis[i][j]);
+    }
+  }
+  point const origin{-head_x, head_y};
+  for(int i{0}; i < 5; ++i) { image(target, images.at(std::format("sw{:02}.img", i)), origin); }
+  auto const widget{[&](std::vector<command> list, point const position, rectangle const clip) {
+    for(auto &c : list) {
+      for(size_t i{0}; i < 2; ++i) { c.clip[i] = std::max(c.clip[i], clip[i]); c.clip[i + 2] = std::min(c.clip[i + 2], clip[i + 2]); }
+    }
+    commands(target, list, {origin[0] + position[0], origin[1] + position[1]});
+  }};
+  auto const calibrated{[&](point position, rectangle clip, dial_definition definition) { widget(dial(definition, values, data.trigonometry), position, clip); }};
+  constexpr rectangle round{-33, -33, 33, 33};
+  calibrated({165, 427}, round, {{{0, 0}, 33, 5, 2, 0}, 0x481e3f, 0x463140, 14});
+  calibrated({71, 427}, round, {{{0, 0}, 33, 17, 2, 0}, 0x481e3b, 0x463058, 10});
+  calibrated({71, 427}, round, {{{0, 0}, 36, 29, 2, 1}, 0x463818, 0x463080, 13});
+  calibrated({71, 427}, round, {{{0, 0}, 36, 29, 2, 1}, 0x46381c, 0x463080, 13});
+  calibrated({71, 427}, round, {{{0, 0}, 33, 17, 2, 0}, 0x482046, 0x463080, 13});
+  calibrated({428, 438}, round, {{{0, 0}, 33, 5, 2, 0}, 0x463c84, 0x4630f8, 2});
+  calibrated({428, 438}, round, {{{0, 0}, 33, 5, 2, 0}, 0x463c88, 0x4630f8, 2});
+  calibrated({71, 528}, round, {{{0, 0}, 33, 16, 2, 0}, 0x481f0a, 0x463110, 12});
+  for(uint32_t i{0}; i < 2; ++i) {
+    point const position{376 + static_cast<int32_t>(i) * 68, 530}; constexpr rectangle clip{-25, -25, 25, 18};
+    calibrated(position, clip, {{{0, 0}, 25, 3, 1, 0}, 0x463c8c + i * 4, 0x4630d0, 2});
+    calibrated(position, clip, {{{0, 17}, 8, 0, 1, 0}, 0x463c8c + i * 4, 0, 0, 100});
+  }
+  widget(needle({{0, 0}, 33, 5, 1, 0}, narrow16(divide(shift_left(p.filtered_altitude % 1000, 14), 1000) - 4096), values, data.trigonometry), {165, 527}, {-33, -34, 33, 34});
+  widget(needle({{0, 0}, 18, 5, 2, 0}, narrow16(divide(shift_left(p.filtered_altitude, 14), 30000) - 4096), values, data.trigonometry), {165, 527}, {-33, -34, 33, 34});
+  widget(compass(data.cockpit_archive.at("hkurs.dat"), values, data.trigonometry, atans), {273, 541}, {-50, -52, 42, 42});
+  widget(attitude(values, data.trigonometry), {262, 420}, {-39, -39, 30, 58});
+  widget(turn_slip(values, data.trigonometry), {349, 418}, {-24, -17, 24, 17});
+  std::array<std::array<uint32_t, 3>, 8> const lamps{{{0x481d38, 0x7fff, 0x462e00}, {0x481c52, 0x7ff, 0x462f38}, {0x481c50, 0x7ff, 0x462fa8}, {0x481d10, 15, 0x462dc0}, {0x481d10, 3, 0x462de8}, {0x481cc8, 0xffff, 0x462e98}, {0x463820, 15, 0x463018}, {0x463820, 1, 0x463040}}};
+  for(auto const &lamp : lamps) { commands(target, indicators(lamp[0], static_cast<uint16_t>(lamp[1]), lamp[2], values), origin); }
+  auto const text{[&](point position, std::string value) {
+    command c; c.kind = command_kind::text; c.clip = whole; c.font = 1; c.colour = values.get<uint8_t>(0x462db0); c.text = std::move(value); c.points = {position}; commands(target, {&c, 1}, origin);
+  }};
+  int const mach{p.mach * 100 >> 12}; text({151, 434}, std::format("{}.{:02}", mach / 100, mach % 100));
+  text({508, 516}, std::format("{:3}", std::min(999, p.fuel >> 11)));
+  for(auto const &bar : std::array<std::array<int, 5>, 2>{{{518, 613, -82, 0, 5800}, {525, 597, -66, 5000, 4600}}}) {
+    int const amount{divide(bar[2] * std::clamp((p.fuel >> 10) - bar[3], 0, bar[4]), bar[4])};
+    if(amount < 0) {
+      command c; c.kind = command_kind::polygon; c.clip = whole; c.colour = values.get<uint8_t>(0x462db8); c.points = {{bar[0], bar[1]}, {bar[0] + 2, bar[1]}, {bar[0] + 2, bar[1] + amount + 1}, {bar[0], bar[1] + amount + 1}}; commands(target, {&c, 1}, origin);
+    }
+  }
+  commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
+}
+
+} // namespace flanker

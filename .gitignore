@@ -1,0 +1,7 @@
+/build*/
+/data/
+/roms/
+/captures/
+*.ppm
+*.raw
+*.log

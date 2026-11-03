@@ -15,7 +15,16 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/flight/atmosphere.cpp src/flight/atmosphere.h
+  src/flight/detail/dynamics.cpp
+  src/flight/detail/environment.cpp src/flight/detail/environment.h
+  src/flight/detail/movement.cpp src/flight/detail/movement.h
+  src/flight/detail/preparation.cpp
+  src/flight/detail/player_state.h
+  src/flight/engines.cpp src/flight/engines.h
+  src/flight/input.cpp src/flight/input.h
   src/io/binary.cpp src/io/binary.h
+  src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
   src/render/clip.cpp src/render/clip.h
   src/render/geometry.cpp src/render/geometry.h
@@ -37,6 +46,10 @@ configure_first_party(flanker_core)
 add_executable(flanker_data_check tools/data_check.cpp)
 configure_first_party(flanker_data_check)
 target_link_libraries(flanker_data_check PRIVATE flanker_core)
+
+add_executable(flanker_flight_check tools/flight_check.cpp)
+configure_first_party(flanker_flight_check)
+target_link_libraries(flanker_flight_check PRIVATE flanker_core)
 
 add_executable(flanker_render_model tools/render_model.cpp)
 configure_first_party(flanker_render_model)

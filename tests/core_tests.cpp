@@ -3,7 +3,9 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include "flight/input.h"
 #include "io/binary.h"
+#include "math/attitude.h"
 #include "math/fixed.h"
 #include "render/clip.h"
 #include "render/raster.h"
@@ -82,6 +84,23 @@ void rendering_tests() {
   check(flanker::narrow16(65535) == -1 && flanker::narrow32(0xffffffffLL) == -1, "explicit signed wrapping");
   check(flanker::shift_left(-1, 31) == -2147483648, "defined unsigned shift");
   check(flanker::divide(-9, 4) == -2, "truncating division");
+}
+
+void flight_tests() {
+  flanker::flight::controls controls;
+  controls.held = 4;
+  for(size_t i{0}; i < 10; ++i) { controls.update(); }
+  check(controls.pitch == 245 && controls.pitch_step == 63, "keyboard pitch acceleration over ten ticks");
+  controls.held = 0; controls.roll = 2000; controls.rudder = -1000; controls.trim_roll = 32;
+  controls.update();
+  check(controls.pitch == 245 && controls.roll == 32 && controls.rudder == 0 && controls.pitch_step == 8, "pitch holds while roll and rudder return to trim");
+  check(flanker::flight::joystick_response({0, 100, 1000, 1000}, 100) == 0, "joystick dead zone");
+  check(flanker::flight::joystick_response({0, 100, 1000, 1000}, 600) == 1024, "quadratic joystick response");
+  check(flanker::flight::joystick_response({0, 100, 1000, 1000}, -1200) == -4096, "joystick negative saturation");
+  check(flanker::normalise14({0, 0, 0}).first == flanker::vector3s{16384, 0, 0}, "zero direction fallback");
+  check(flanker::cross14({16384, 0, 0}, {0, 16384, 0}) == flanker::vector3s{0, 0, 16384}, "Q14 cross product orientation");
+  flanker::basis3i const precise{{{131072, 0, 0}, {0, 131072, 0}, {0, 0, 131072}}};
+  check(flanker::correct_basis17(precise) == precise, "Q17 unit basis remains stationary");
 }
 
 void terrain_font_tests() {
@@ -195,6 +214,7 @@ void mission_tests() {
 int main() {
   try {
     rendering_tests();
+    flight_tests();
     terrain_font_tests();
     binary_tests();
     archive_tests();

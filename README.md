@@ -59,3 +59,7 @@ The alternate Windows rendering backends are separate compatibility work.
 [Lost Engines](https://lostengines.com/) ·
 [Source](https://github.com/Lost-Engines/su-27-flanker-cpp)
 
+
+The fixed-point flight equations are now ported and checked against original
+state captures. They are not yet connected to the interactive scene inspector.
+See [validation](docs/validation.md) for coverage and current limits.

@@ -49,3 +49,24 @@ The current C++ scene inspector uses the original base palette. Time-of-day
 updates, clouds, moving actors, target-camera focus traversal and the original
 render-arena capacity policy remain integration work. Its movement keys move the
 camera; they are not a substitute flight model.
+
+## Flight routines
+
+The C++ input, atmosphere, coefficient interpolation, engine response and aircraft
+movement routines, flight preparation and all seven force regimes pass 38,642
+comparisons. Of these, 1,787 compare complete before/after states captured from
+the original during neutral and controlled flight, runway startup and a takeoff.
+The remaining cases use independent Python ports already checked against the
+original x86 code. These include 2,400 complete player-state
+comparisons each for body conversion, 128 Hz movement and legacy 16 Hz movement.
+The fixtures combine recorded flight states with boundary and constructed cases.
+AddressSanitizer and UndefinedBehaviorSanitizer also pass the complete suite.
+These comparisons do not yet validate a complete interactive flight session.
+
+`flanker_flight_check INSTALLATION FIXTURES` reads a local FFC1 conformance file.
+Each record contains a 32-bit operation, input length, output length, input bytes
+and expected output bytes, all little endian. Test material is generated in the
+analysis workspace and is not shipped. It retains no executable code and never
+runs the original executable. The internal compatibility record in
+`flight/detail` exists for whole-state comparisons; presentation code will use
+semantic player accessors.

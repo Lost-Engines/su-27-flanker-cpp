@@ -1,0 +1,53 @@
+#include "game_data.h"
+
+namespace flanker {
+namespace {
+
+std::filesystem::path checked_image(std::filesystem::path const &directory) {
+  auto const path{find_file(directory, "fsim.lbb")};
+  auto const data{read_file(path)};
+  uint64_t fingerprint{14695981039346656037ULL};
+  for(auto const value : data) {
+    fingerprint = (fingerprint ^ value) * 1099511628211ULL;
+  }
+  if(data.size() != 565248 || fingerprint != 0x7cab4b519d65f2cfULL) {
+    throw format_error{"this renderer currently requires Squadron Commander's Edition 1.5 FSIM.LBB"};
+  }
+  return path;
+}
+
+} // namespace
+
+game_data::game_data(std::filesystem::path const &directory)
+  : image{checked_image(directory)}, shapes_archive{read_file(find_file(directory, "shplib.lbb"))} {
+  /// The layout fingerprint selects the recovered table addresses, not executable code.
+  for(auto const &[name, data] : shapes_archive.members()) {
+    if(name.ends_with(".ssh")) {
+      models.emplace(name.substr(0, name.size() - 4), shape{data, name});
+    }
+  }
+  auto const &raw{shapes_archive.at("shplib.bin")};
+  binary_view const records{raw, "shape registry"};
+  records.require(raw.size() % 29 == 0, "incomplete registry record");
+  for(size_t i{0}; i < raw.size() / 29; ++i) {
+    auto name{records.string(i * 29, 9)};
+    if(auto const end{name.find('\0')}; end != std::string::npos) {
+      name.resize(end);
+    }
+    name = lower_ascii(name);
+    if(models.contains(name)) {
+      registry.emplace(static_cast<uint16_t>(i + 1), name);
+    }
+  }
+  auto const sine_bytes{image.read(0x462454, trigonometry.size() * 2)};
+  binary_view const table{sine_bytes};
+  for(size_t i{0}; i < trigonometry.size(); ++i) {
+    trigonometry[i] = table.read<uint16_t>(i * 2);
+  }
+  auto const colours{image.read(0x47e380, 236 * 3)};
+  for(size_t i{0}; i < 236; ++i) {
+    palette[i] = {colours[i * 3], colours[i * 3 + 1], colours[i * 3 + 2]};
+  }
+}
+
+} // namespace flanker

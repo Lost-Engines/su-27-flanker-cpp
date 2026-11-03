@@ -4,6 +4,9 @@
 #include <stdexcept>
 #include <string>
 #include "io/binary.h"
+#include "math/fixed.h"
+#include "render/clip.h"
+#include "render/raster.h"
 #include "resources/archive.h"
 #include "resources/image.h"
 #include "resources/mission.h"
@@ -48,6 +51,35 @@ flanker::bytes make_archive(bool const encrypted = true) {
   result.insert(result.end(), encoded_directory.begin(), encoded_directory.end());
   result.insert(result.end(), encoded_payload.begin(), encoded_payload.end());
   return result;
+}
+
+void rendering_tests() {
+  /// Golden near-plane cases include the final bridge after the last source vertex.
+  std::array<flanker::clip_point, 3> const first{{{0, 0, -5, 31}, {10, 0, 20, 0}, {0, 10, 20, 0}}};
+  std::vector<flanker::point2s> const first_expected{{0, 240}, {320, 240}, {320, 0}, {160, 0}, {0, 120}};
+  check(flanker::clip_project(first, {320, 240}, true) == first_expected, "near-plane bridge");
+  std::array<flanker::clip_point, 3> const last{{{-10, 0, 20, 0}, {10, 0, 20, 0}, {0, 0, -5, 31}}};
+  std::vector<flanker::point2s> const last_expected{{-320, 0}, {-160, 0}, {160, 0}, {320, 0}, {320, 0}, {-320, 0}};
+  check(flanker::clip_project(last, {320, 240}, true) == last_expected, "final near-plane bridge terminates");
+  flanker::framebuffer frame{32, 32};
+  frame.origin = {0, 0};
+  frame.clear(0);
+  flanker::draw_command rectangle;
+  rectangle.points = {{10, 10}, {20, 10}, {20, 20}, {10, 20}};
+  rectangle.colour = 7;
+  frame.polygon(rectangle);
+  size_t count{0};
+  for(auto const pixel : frame.pixels) {
+    count += pixel == 7;
+  }
+  check(count == 121, "inclusive polygon edge coverage");
+  frame.line({-20, 5}, {100, 5}, 9);
+  for(size_t x{0}; x < 32; ++x) {
+    check(frame.pixels[5 * 32 + x] == 9, "clipped horizontal line");
+  }
+  check(flanker::narrow16(65535) == -1 && flanker::narrow32(0xffffffffLL) == -1, "explicit signed wrapping");
+  check(flanker::shift_left(-1, 31) == -2147483648, "defined unsigned shift");
+  check(flanker::divide(-9, 4) == -2, "truncating division");
 }
 
 void binary_tests() {
@@ -140,6 +172,7 @@ void mission_tests() {
 
 int main() {
   try {
+    rendering_tests();
     binary_tests();
     archive_tests();
     image_tests();

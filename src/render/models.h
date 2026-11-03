@@ -1,0 +1,34 @@
+#pragma once
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+#include "render/geometry.h"
+#include "resources/game_data.h"
+
+namespace flanker {
+
+class model_renderer {
+public:
+  model_renderer(game_data const &data, view_context view);
+  void draw(std::string const &name, model_transform transform, std::span<int16_t const> parameters = {}, size_t node_offset = 0, bool force = false, size_t depth = 0);
+  void reset();
+  view_context view;
+  std::array<int16_t, 128> globals{};
+  std::vector<draw_command> commands;
+  int32_t distance_key{0};
+  int32_t light_distance{0};
+  uint16_t flags{0};
+
+private:
+  void child(std::string const &name, model_transform const &transform, std::span<int16_t const> parameters, shape_node const &node, shape_surface const &surface, size_t depth);
+  void shadow(std::string const &name, model_transform const &transform, std::span<int16_t const> parameters, shape_node const &node, size_t depth);
+  uint16_t resolve(uint16_t material, std::span<int16_t const> parameters) const;
+  void command(drawing_kind kind, std::vector<point2s> points, uint8_t colour, uint8_t mode = 0, uint32_t pattern_address = 0, bool closed = false);
+  game_data const &data;
+  materials colours;
+  random_sequence random;
+  uint8_t background{0};
+};
+
+} // namespace flanker

@@ -18,3 +18,17 @@ files are never rewritten. Raw images needing an external palette are not
 included in the eight palette-bearing image checks.
 
 This validates resource decoding, not a complete flight session.
+
+## Software model renderer
+
+All 364 SCE models were rendered at one fixed orientation and animated state,
+with and without projected shadows. All 728 indexed 640×480 frames matched the
+independent reference, covering 57,585 drawing commands. Twelve frames also
+matched retained captures from the original x86 software renderer. This includes
+model hierarchy, clipping, materials, authored ordering, stipple and light sprites.
+
+An isolated X11 session exercised window creation, display presentation, rotation,
+shadow toggling, model switching and clean exit. The window uses the CPU renderer;
+OpenGL only presents the completed image.
+
+Additional viewing angles, LOD states and world scenes are separate checks.

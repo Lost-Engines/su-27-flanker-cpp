@@ -2,20 +2,33 @@
 
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
 1.5. This is an early implementation: original-data readers are working; the
-flight simulator is still being built.
+software model viewer is interactive. The flight simulator is still being built.
 
 The program uses files from an existing installation. Original game assets,
 executables, disc images and extracted resources are not included in this repo.
 
 ## Building
 
-Use a C++26 compiler and CMake 3.30 or later:
+Use a C++26 compiler, CMake 3.30 or later and OpenGL development headers. GLFW
+is found locally or fetched at a pinned revision:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+Run `./build/flanker` and select an installation folder. On Linux the folder
+picker uses Zenity or KDialog; alternatively:
+
+```sh
+./build/flanker --data-dir /path/to/flanker
+```
+
+The selection is remembered. The current model preview supports mouse dragging
+or arrow keys to rotate, the mouse wheel to zoom, Page Up/Down to change model,
+S to toggle shadows and Escape to close. The display uses nearest-neighbour
+integer scaling and square pixels. `--help` lists capture and testing options.
 
 To validate an installation's archives, models, missions and cockpit images:
 

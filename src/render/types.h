@@ -1,0 +1,54 @@
+#pragma once
+#include <array>
+#include <cstdint>
+#include <vector>
+#include "math/fixed.h"
+
+namespace flanker {
+
+using point2s = std::array<int16_t, 2>;
+using clip_point = std::array<int16_t, 4>;
+
+struct model_transform {
+  basis3s basis{identity_basis()};
+  vector3i position{};
+  int16_t projection_mode{1};
+};
+
+struct view_context {
+  int16_t detail_shift{5};
+  vector3s scales{12288, 16384, 16384};
+  point2s centre{320, 240};
+  int16_t ambient{12000};
+  int16_t diffuse{10000};
+  vector3s light{0, 12000, -10000};
+  bool shadows{false};
+  basis3s shadow_basis{identity_basis()};
+  vector3i shadow_position{};
+};
+
+struct prepared_model {
+  model_transform source;
+  basis3s scaled;
+  vector3i position{};
+  basis3s projected;
+  vector3i projected_position{};
+  vector3s to_camera{};
+  uint8_t coordinate_shift{0};
+  uint8_t normal_shift{0};
+  bool fast{false};
+};
+
+enum class drawing_kind { fill, line, sprite, point };
+
+struct draw_command {
+  drawing_kind kind{drawing_kind::fill};
+  std::vector<point2s> points;
+  uint8_t colour{0};
+  uint8_t background{0};
+  uint8_t mode{0};
+  bool closed{false};
+  std::array<uint8_t, 16> pattern{};
+};
+
+} // namespace flanker

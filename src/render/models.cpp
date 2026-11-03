@@ -1,0 +1,383 @@
+#include "models.h"
+#include <algorithm>
+#include <numeric>
+#include <stdexcept>
+#include <utility>
+#include "render/clip.h"
+
+namespace flanker {
+namespace {
+
+int16_t parameter(std::span<int16_t const> const values, size_t const index) {
+  if(index >= values.size()) {
+    throw format_error{"shape parameter outside active argument window"};
+  }
+  return values[index];
+}
+
+std::optional<int32_t> curve_value(shape_curve const &curve, std::span<int16_t const> const parameters, std::span<int16_t const> const globals) {
+  auto const value{parameter((curve.parameter & 0x8000) ? globals : parameters, curve.parameter & 63)};
+  auto const &pairs{curve.points};
+  if(pairs.size() == 1) {
+    return divide(narrow32(int64_t{value} * pairs[0][1]), pairs[0][0]);
+  }
+  if(pairs.empty() || value < pairs.front()[0] || value > pairs.back()[0]) {
+    return std::nullopt;
+  }
+  for(auto const &pair : pairs) {
+    if(pair[0] == value) {
+      return pair[1];
+    }
+  }
+  for(size_t i{1}; i < pairs.size(); ++i) {
+    auto const &a{pairs[i - 1]}, &b{pairs[i]};
+    if(a[0] < value && value < b[0]) {
+      return a[1] + divide(narrow32(int64_t{value - a[0]} * (b[1] - a[1])), b[0] - a[0]);
+    }
+  }
+  return std::nullopt;
+}
+
+std::vector<point2s> coordinates(shape_surface const &surface, std::span<clip_point const> const projected, bool const fast, point2s const centre) {
+  std::vector<clip_point> points;
+  for(auto const index : surface.indices) {
+    if(index >= projected.size()) {
+      throw format_error{"surface references a vertex outside the selected LOD"};
+    }
+    points.push_back(projected[index]);
+  }
+  if(fast && points.size() > 1) {
+    std::vector<point2s> result;
+    for(auto const &p : points) {
+      result.push_back({p[0], p[1]});
+    }
+    return result;
+  }
+  return clip_project(points, centre, surface.kind != 0);
+}
+
+} // namespace
+
+model_renderer::model_renderer(game_data const &data, view_context view) : view{std::move(view)}, data{data}, colours{data.image} {
+}
+
+void model_renderer::reset() {
+  commands.clear();
+  flags = 0;
+  background = 0;
+  random = random_sequence{1};
+}
+
+uint16_t model_renderer::resolve(uint16_t const material, std::span<int16_t const> const parameters) const {
+  if(material & 0x8000) {
+    return static_cast<uint16_t>(parameter((material & 0x4000) ? std::span<int16_t const>{globals} : parameters, material & 0x3fff));
+  }
+  return material;
+}
+
+void model_renderer::command(drawing_kind const kind, std::vector<point2s> points, uint8_t const colour, uint8_t const mode, uint32_t const pattern_address, bool const closed) {
+  draw_command item;
+  item.kind = kind; item.points = std::move(points); item.colour = colour;
+  item.mode = mode; item.background = background; item.closed = closed;
+  if(pattern_address != 0) {
+    auto const pattern{data.image.read(pattern_address, kind == drawing_kind::sprite ? 16 : 8)};
+    std::copy(pattern.begin(), pattern.end(), item.pattern.begin());
+  }
+  commands.push_back(std::move(item));
+}
+
+void model_renderer::child(std::string const &name, model_transform const &transform, std::span<int16_t const> parameters, shape_node const &node, shape_surface const &surface, size_t const depth) {
+  if(surface.reference == 0) {
+    return;
+  }
+  auto const saved{flags};
+  auto transformed{transform};
+  auto const condition{surface.condition};
+  if(condition != 0) {
+    int32_t value{parameter((condition & 0x8000) ? std::span<int16_t const>{globals} : parameters, (condition & 0x70) >> 4)};
+    if(!(condition & 0x80)) {
+      value = ~value;
+    }
+    unsigned const bit{static_cast<unsigned>((condition & 15) - 1) & 31};
+    if(static_cast<uint32_t>(value) & (1U << bit)) {
+      flags = saved & ~3;
+      return;
+    }
+  }
+  vector3i offset;
+  for(size_t i{0}; i < 3; ++i) {
+    offset[i] = shift_left(surface.translation[i], static_cast<unsigned>(node.coordinate_shift));
+  }
+  translate(transformed.basis, transformed.position, offset);
+  int32_t value{0};
+  for(auto const &command : surface.commands) {
+    uint16_t const argument{command.argument};
+    unsigned const op{command.word & 31U};
+    switch(command.word & 0x700) {
+    case 0: value = argument; break;
+    case 0x100: value = parameter((argument & 0x8000) ? std::span<int16_t const>{globals} : parameters, argument & 63); break;
+    case 0x200: {
+      auto const resolved{curve_value(*command.curve, parameters, globals)};
+      if(!resolved) {
+        flags = saved & ~3;
+        return;
+      }
+      value = *resolved;
+      break;
+    }
+    case 0x300: value = random.next(argument); break;
+    case 0x400:
+      if((argument & 63U) > parameters.size()) {
+        throw format_error{"invalid shape parameter window"};
+      }
+      parameters = parameters.subspan(argument & 63);
+      break;
+    default: break;
+    }
+    if(command.word & 0x8000) {
+      value = narrow32(-int64_t{value});
+    }
+    switch(op) {
+    case 10: case 18: case 26: rotate(transformed.basis, (op - 10) / 8, value, data.trigonometry); break;
+    case 11: case 19: case 27: rotate(transformed.basis, (op - 11) / 8, 4096, data.trigonometry); break;
+    case 12: case 20: case 28: rotate(transformed.basis, (op - 12) / 8, -4096, data.trigonometry); break;
+    case 9: case 17: case 25: {
+      vector3i delta{};
+      delta[(op - 9) / 8] = shift_left(value, static_cast<unsigned>(node.coordinate_shift));
+      translate(transformed.basis, transformed.position, delta);
+      break;
+    }
+    case 5: case 13: case 21: case 29:
+      for(size_t axis{0}; axis < 3; ++axis) {
+        if(op == 5 || axis == (op - 13) / 8) {
+          for(auto &component : transformed.basis[axis]) {
+            component = narrow16(narrow32(int64_t{component} * value) >> 14);
+          }
+        }
+      }
+      break;
+    case 0: case 6: break;
+    default: flags = saved & ~3; return;
+    }
+    unsigned mirror{(command.word >> 5) & 7U};
+    if(op == 6 && !(flags & 16)) {
+      mirror = 0;
+    }
+    for(size_t axis{0}; axis < 3; ++axis) {
+      if(mirror & (1U << axis)) {
+        flags ^= 16;
+        for(auto &component : transformed.basis[axis]) {
+          component = narrow16(-component);
+        }
+      }
+    }
+  }
+  if(surface.kind == 16) {
+    draw(name, transformed, parameters, surface.reference - 4, false, depth + 1);
+  } else {
+    auto const reference{surface.kind == 17 ? surface.reference : static_cast<uint16_t>(parameter(parameters, surface.reference & 255))};
+    if(reference > 0 && reference < 363 && data.registry.contains(reference)) {
+      draw(data.registry.at(reference), transformed, surface.kind == 17 ? parameters : std::span<int16_t const>{}, 0, true, depth + 1);
+    }
+  }
+  flags = saved & ~3;
+}
+
+void model_renderer::shadow(std::string const &name, model_transform const &transform, std::span<int16_t const> const parameters, shape_node const &node, size_t const depth) {
+  auto const saved{flags};
+  auto const &shadow{*node.shadow};
+  model_transform projected_context;
+  for(size_t column{0}; column < 3; ++column) {
+    for(size_t i{0}; i < 3; ++i) {
+      int64_t sum{0};
+      for(size_t j{0}; j < 3; ++j) {
+        sum += int32_t{view.shadow_basis[j][i]} * transform.basis[column][j];
+      }
+      projected_context.basis[column][i] = narrow16(narrow32(sum) >> 14);
+    }
+  }
+  for(size_t i{0}; i < 3; ++i) {
+    int64_t sum{0};
+    for(size_t j{0}; j < 3; ++j) {
+      sum += int64_t{view.shadow_basis[j][i]} * transform.position[j];
+    }
+    projected_context.position[i] = narrow32((sum >> 14) + view.shadow_position[i]);
+  }
+  projected_context.projection_mode = -1;
+  auto const prepared{prepare(projected_context, view, node.coordinate_shift)};
+  auto const projected{project_vertices(prepared, std::span{node.vertices}.first(std::min(size_t{shadow.vertices}, node.vertices.size())))};
+  for(auto const index : shadow.surfaces) {
+    auto const &surface{node.surfaces.at(index)};
+    if(surface.kind == 2 || surface.kind == 3 || surface.kind == 4) {
+      auto xy{coordinates(surface, projected, false, view.centre)};
+      if(!xy.empty()) {
+        command(drawing_kind::fill, std::move(xy), colours.base, 2, 0x465ee8);
+      }
+    } else if(surface.kind >= 16 && surface.kind <= 18) {
+      flags |= 2;
+      child(name, projected_context, parameters, node, surface, depth);
+      flags = saved;
+    }
+  }
+}
+
+void model_renderer::draw(std::string const &name, model_transform transform, std::span<int16_t const> parameters, size_t const node_offset, bool const force, size_t const depth) {
+  if(depth > 48) {
+    throw format_error{"shape reference recursion"};
+  }
+  auto const &node{data.models.at(name).nodes.at(node_offset)};
+  auto const saved{flags};
+  std::array<int16_t, 256> defaults{};
+  if(parameters.empty()) {
+    std::copy_n(node.parameters.begin(), std::min(node.parameters.size(), defaults.size()), defaults.begin());
+    parameters = defaults;
+  }
+  if(flags == 1) {
+    light_distance = node.radius >> 1;
+  }
+  if(node.shadow && (flags & 3) && view.shadows) {
+    if(distance_key <= node.shadow->threshold) {
+      shadow(name, transform, parameters, node, depth);
+    }
+    if(flags & 2) {
+      return;
+    }
+  }
+  auto prepared{prepare(transform, view, node.coordinate_shift)};
+  if(transform.projection_mode == 0) {
+    auto const cutoff{narrow16(((node.radius >> 1) + node.radius) >> ((node.coordinate_shift + view.detail_shift) & 31))};
+    if(static_cast<uint32_t>(cutoff) < static_cast<uint32_t>(model_distance(prepared, {0, 0, 0}, view.detail_shift))) {
+      fast_projection(prepared, view);
+    }
+  }
+  uint8_t detail_flags{6};
+  size_t surface_count{node.surfaces.size()}, vertex_count{node.vertices.size()};
+  if(!node.lod.empty()) {
+    shape_lod const *selected{nullptr};
+    for(auto const &level : node.lod) {
+      if(distance_key < level.threshold) {
+        selected = &level;
+      }
+    }
+    if(selected == nullptr) {
+      if(!force) {
+        return;
+      }
+      selected = &node.lod.front();
+    }
+    detail_flags = selected->flags;
+    surface_count = selected->surfaces;
+    vertex_count = selected->vertices;
+  }
+  if(vertex_count > node.vertices.size() || surface_count > node.surfaces.size()) {
+    throw format_error{"LOD count exceeds model tables"};
+  }
+  auto const projected{project_vertices(prepared, std::span{node.vertices}.first(vertex_count))};
+  std::vector<uint16_t> sequential(surface_count);
+  std::iota(sequential.begin(), sequential.end(), uint16_t{0});
+  std::span<uint16_t const> order{sequential};
+  if(!node.ordering.empty()) {
+    int16_t best{0};
+    order = {};
+    for(auto const &entry : node.ordering) {
+      int64_t sum{0};
+      for(size_t i{0}; i < 3; ++i) {
+        sum += int32_t{prepared.to_camera[i]} * entry.normal[i];
+      }
+      int16_t const score{narrow16(narrow32(sum) >> 14)};
+      if(score > best) {
+        best = score; order = entry.surfaces;
+      }
+    }
+    if(order.empty()) {
+      return;
+    }
+  }
+  flags &= ~1;
+  for(auto const index : order) {
+    if(index >= surface_count) {
+      continue;
+    }
+    auto const &surface{node.surfaces[index]};
+    if(surface.kind >= 16 && surface.kind <= 18) {
+      child(name, transform, parameters, node, surface, depth);
+      continue;
+    }
+    if(surface.kind == 0 || surface.kind == 1) {
+      if(!(detail_flags & 2)) {
+        continue;
+      }
+      auto xy{coordinates(surface, projected, prepared.fast, view.centre)};
+      if(!xy.empty()) {
+        command(drawing_kind::line, std::move(xy), colours.flat(resolve(surface.colour, parameters), view.ambient), 0, 0, surface.kind == 1);
+      }
+    } else if(surface.kind == 2 || surface.kind == 4) {
+      if(surface.kind == 4 && !(detail_flags & 1)) {
+        continue;
+      }
+      if(surface.indices.empty()) {
+        continue;
+      }
+      auto const sign{narrow16(facing(prepared, node.vertices.at(surface.indices.front()), surface.normal))};
+      auto material{sign < 0 ? surface.back_colour : surface.colour};
+      if(material == 65535) {
+        continue;
+      }
+      material = resolve(material, parameters);
+      uint8_t colour{0};
+      if((material & 0x4000) && (detail_flags & 4)) {
+        auto normal{surface.normal};
+        if(sign < 0) {
+          for(auto &value : normal) {
+            value = narrow16(-value);
+          }
+        }
+        colour = colours.normal(material, view, transform.basis, normal);
+      } else {
+        colour = colours.flat(material, view.ambient);
+      }
+      auto xy{coordinates(surface, projected, prepared.fast, view.centre)};
+      if(!xy.empty()) {
+        command(drawing_kind::fill, std::move(xy), colour);
+      }
+    } else if(surface.kind == 3) {
+      auto const xy{coordinates(surface, projected, prepared.fast, view.centre)};
+      if(xy.empty()) {
+        continue;
+      }
+      auto const material{resolve(surface.colour, parameters)};
+      if(material != 65535) {
+        auto const colour{colours.flat(material, view.ambient)};
+        uint8_t mode{0};
+        if(surface.pattern_colour == 65535) {
+          mode = 2;
+        } else {
+          auto const back{resolve(surface.pattern_colour, parameters)};
+          if(back != material) {
+            mode = 1; background = colours.flat(back, view.ambient);
+          }
+        }
+        command(drawing_kind::fill, xy, colour, mode, 0x465ea8 + uint32_t{surface.pattern} * 8);
+      }
+      if(surface.edge_colour != 65535 && (detail_flags & 2)) {
+        command(drawing_kind::line, xy, colours.flat(resolve(surface.edge_colour, parameters), view.ambient), 0, 0, true);
+      }
+    } else if(surface.kind == 6 && (globals[0] & 1)) {
+      auto xy{coordinates(surface, projected, prepared.fast, view.centre)};
+      if(xy.empty()) {
+        continue;
+      }
+      auto const material{(surface.colour & 0x8000) ? resolve(surface.colour, parameters) : surface.colour | 16};
+      auto const colour{colours.mapping[static_cast<size_t>(material & 31)]};
+      if(light_distance < distance_key) {
+        command(drawing_kind::point, std::move(xy), colour);
+      } else {
+        uint32_t const address{distance_key > (light_distance >> 1) ? 0x465828U : distance_key > (light_distance >> 2) ? 0x465848U : 0x465868U};
+        command(drawing_kind::sprite, std::move(xy), colour, 0, address);
+      }
+    }
+  }
+  flags = saved;
+}
+
+} // namespace flanker

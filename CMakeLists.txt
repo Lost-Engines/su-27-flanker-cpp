@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.30)
-project(su27_flanker VERSION 0.1.0 LANGUAGES CXX)
+project(su27_flanker VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+include(cmake/dependencies.cmake)
 include(CTest)
 
 function(configure_first_party target)
@@ -15,6 +16,13 @@ endfunction()
 
 add_library(flanker_core
   src/io/binary.cpp src/io/binary.h
+  src/math/fixed.cpp src/math/fixed.h
+  src/render/clip.cpp src/render/clip.h
+  src/render/geometry.cpp src/render/geometry.h
+  src/render/models.cpp src/render/models.h
+  src/render/raster.cpp src/render/raster.h
+  src/render/types.h
+  src/resources/game_data.cpp src/resources/game_data.h
   src/resources/archive.cpp src/resources/archive.h
   src/resources/executable.cpp src/resources/executable.h
   src/resources/image.cpp src/resources/image.h
@@ -26,6 +34,21 @@ configure_first_party(flanker_core)
 add_executable(flanker_data_check tools/data_check.cpp)
 configure_first_party(flanker_data_check)
 target_link_libraries(flanker_data_check PRIVATE flanker_core)
+
+add_executable(flanker_render_model tools/render_model.cpp)
+configure_first_party(flanker_render_model)
+target_link_libraries(flanker_render_model PRIVATE flanker_core)
+
+add_executable(flanker
+  src/main.cpp
+  src/platform/data_directory.cpp src/platform/data_directory.h
+  src/platform/window.cpp src/platform/window.h
+)
+configure_first_party(flanker)
+target_link_libraries(flanker PRIVATE flanker_core glfw OpenGL::GL)
+if(WIN32)
+  target_link_libraries(flanker PRIVATE shell32 ole32)
+endif()
 
 if(BUILD_TESTING)
   add_executable(flanker_core_tests tests/core_tests.cpp)

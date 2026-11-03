@@ -1,0 +1,46 @@
+#pragma once
+#include <array>
+#include <memory>
+#include <span>
+#include <string>
+#include <vector>
+#include <GLFW/glfw3.h>
+#include "resources/image.h"
+
+namespace flanker {
+
+class glfw_runtime {
+public:
+  glfw_runtime();
+  ~glfw_runtime();
+  glfw_runtime(glfw_runtime const &) = delete;
+  glfw_runtime &operator=(glfw_runtime const &) = delete;
+};
+
+class window {
+public:
+  explicit window(int scale = 0);
+  ~window();
+  window(window const &) = delete;
+  window &operator=(window const &) = delete;
+  bool poll();
+  void present(std::span<uint32_t const> pixels);
+  void title(std::string const &text);
+  void capture(bool enabled);
+  bool held(int key) const;
+  bool pressed(int key) const;
+  std::array<double, 2> mouse_delta{};
+  double wheel_delta{0};
+  GLFWwindow *get() const;
+
+private:
+  glfw_runtime runtime;
+  std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> handle{nullptr, glfwDestroyWindow};
+  GLuint texture{0};
+  std::array<bool, GLFW_KEY_LAST + 1> presses{};
+  bool captured{false};
+  bool previous_cursor_valid{false};
+  std::array<double, 2> previous_cursor{};
+};
+
+} // namespace flanker

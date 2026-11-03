@@ -1,0 +1,310 @@
+#include "raster.h"
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <optional>
+#include <stdexcept>
+#include <utility>
+
+namespace flanker {
+namespace {
+
+struct edge {
+  int16_t x{0}, start{0}, end{0}, error{0}, remainder{0}, whole{0}, direction{1}, height{0};
+
+  void step() {
+    x = narrow16(x + whole);
+    error = narrow16(error - remainder);
+    while(error < 0) {
+      x = narrow16(x + direction);
+      error = narrow16(error + height);
+    }
+  }
+};
+
+std::optional<std::pair<point2s, point2s>> clip_line(point2s a, point2s b, int const width, int const height) {
+  auto const code{[&](point2s const &p) {
+    return (p[0] < 0 ? 1 : p[0] >= width ? 2 : 0) | (p[1] < 0 ? 4 : p[1] >= height ? 8 : 0);
+  }};
+  int cb{code(b)};
+  for(size_t i{0}; i < 32; ++i) {
+    int ca{code(a)};
+    if(!(ca | cb)) {
+      return std::pair{a, b};
+    }
+    if(ca & cb) {
+      return std::nullopt;
+    }
+    if(ca == 0) {
+      std::swap(a, b); std::swap(ca, cb);
+    }
+    if(ca & 3) {
+      auto const x{narrow16((ca & 1) ? 0 : width - 1)};
+      a = {x, narrow16(divide(narrow16(x - b[0]) * narrow16(a[1] - b[1]), narrow16(a[0] - b[0])) + b[1])};
+    } else {
+      auto const y{narrow16((ca & 4) ? 0 : height - 1)};
+      a = {narrow16(divide(narrow16(a[0] - b[0]) * narrow16(y - b[1]), narrow16(a[1] - b[1])) + b[0]), y};
+    }
+  }
+  throw std::runtime_error{"line clip did not terminate"};
+}
+
+} // namespace
+
+framebuffer::framebuffer(int const width, int const height) : width{width}, height{height}, origin{narrow16(width / 2), narrow16(height / 2)} {
+  if(width < 1 || height < 1 || width > 8192 || height > 8192) {
+    throw std::invalid_argument{"framebuffer dimensions"};
+  }
+  pixels.resize(static_cast<size_t>(width) * static_cast<size_t>(height));
+}
+
+void framebuffer::clear(uint8_t const colour) {
+  std::fill(pixels.begin(), pixels.end(), colour);
+}
+
+void framebuffer::polygon(draw_command const &command) {
+  /// Preserve the original inclusive edge coverage and pattern address phase.
+  if(command.points.size() < 2) {
+    return;
+  }
+  std::vector<point2s> points;
+  for(auto const &p : command.points) {
+    points.push_back({narrow16(p[0] + origin[0]), narrow16(p[1] + origin[1])});
+  }
+  int ymin{32767}, ymax{-32768}, xmin{32767}, xmax{-32768};
+  for(auto const &p : points) {
+    xmin = std::min(xmin, int{p[0]}); xmax = std::max(xmax, int{p[0]});
+    ymin = std::min(ymin, int{p[1]}); ymax = std::max(ymax, int{p[1]});
+  }
+  if(xmin >= width || xmax < 0 || ymin >= height || ymax < 0) {
+    return;
+  }
+  std::vector<edge> edges;
+  for(size_t i{0}; i < points.size(); ++i) {
+    auto a{points[i]}, b{points[(i + points.size() - 1) % points.size()]};
+    if(a[1] == b[1]) {
+      continue;
+    }
+    if(a[1] > b[1]) {
+      std::swap(a, b);
+    }
+    if(b[1] < 0 || a[1] >= height) {
+      continue;
+    }
+    int16_t const extent{narrow16(b[1] - a[1])}, raw_delta{narrow16(b[0] - a[0])};
+    if(extent <= 0) {
+      throw std::runtime_error{"polygon exceeds original edge range"};
+    }
+    int16_t const direction{static_cast<int16_t>(raw_delta < 0 ? -1 : 1)};
+    int const delta{std::abs(int{raw_delta})};
+    int16_t whole{0}, remainder{narrow16(delta)};
+    if(delta >= extent) {
+      whole = narrow16(divide(narrow16(delta + 1), extent) - 1);
+      remainder = narrow16(delta - whole * extent);
+      whole = narrow16(whole * direction);
+    }
+    edge value{a[0], a[1], b[1], 0, remainder, whole, direction, extent};
+    int16_t const skip{narrow16(-value.start)};
+    if(skip > 0) {
+      value.start = narrow16(value.start + skip);
+      if(value.remainder != 0) {
+        int32_t q{value.remainder * skip / value.height};
+        if(value.remainder * skip % value.height == 0) {
+          ++q; value.error = value.height;
+        }
+        value.x = narrow16(value.x + value.whole * skip + direction * q);
+      }
+    }
+    edges.push_back(value);
+  }
+  if(edges.size() < 2) {
+    return;
+  }
+  std::stable_sort(edges.begin(), edges.end(), [](edge const &a, edge const &b) {
+    return std::pair{a.start, a.x} < std::pair{b.start, b.x};
+  });
+  int y{std::max(ymin, 0)}, last{std::min(ymax, height - 1)};
+  std::vector<edge> active, pending;
+  for(auto const &value : edges) {
+    (value.start == y ? active : pending).push_back(value);
+  }
+  for(;;) {
+    std::stable_sort(active.begin(), active.end(), [](edge const &a, edge const &b) { return a.x < b.x; });
+    for(size_t i{0}; i + 1 < active.size(); i += 2) {
+      int const x0{std::max(0, int{active[i].x})}, x1{std::min(width - 1, int{active[i + 1].x})};
+      if(x0 > x1) {
+        continue;
+      }
+      size_t const begin{static_cast<size_t>(y * width + x0)};
+      int const mode{command.mode & 7};
+      if(mode == 0 || mode == 6 || mode == 7) {
+        std::fill_n(pixels.data() + begin, x1 - x0 + 1, command.colour);
+        continue;
+      }
+      for(int x{x0}; x <= x1; ++x) {
+        size_t const pos{static_cast<size_t>(y * width + x)};
+        if(mode == 3) {
+          if(pixels[pos] == command.background) {
+            pixels[pos] = command.colour;
+          }
+        } else {
+          int const size{mode == 1 || mode == 2 ? 4 : 8};
+          size_t const column{size == 4 ? pos & 3 : static_cast<size_t>(x & 7)};
+          bool const on{(command.pattern[static_cast<size_t>(y & (size - 1))] & (1U << column)) != 0};
+          if(on) {
+            pixels[pos] = command.colour;
+          } else if(mode == 1 || mode == 4) {
+            pixels[pos] = command.background;
+          }
+        }
+      }
+    }
+    if(y >= last) {
+      break;
+    }
+    std::erase_if(active, [y](edge const &value) { return value.end <= y; });
+    for(auto const &value : pending) {
+      if(value.start == y) {
+        active.push_back(value);
+      }
+    }
+    std::erase_if(pending, [y](edge const &value) { return value.start == y; });
+    if(active.size() < 2) {
+      break;
+    }
+    for(auto &value : active) {
+      value.step();
+    }
+    ++y;
+  }
+}
+
+void framebuffer::line(point2s a, point2s b, uint8_t const colour) {
+  for(size_t i{0}; i < 2; ++i) {
+    a[i] = narrow16(a[i] + origin[i]); b[i] = narrow16(b[i] + origin[i]);
+  }
+  auto const pair{clip_line(a, b, width, height)};
+  if(!pair) {
+    return;
+  }
+  a = pair->first; b = pair->second;
+  if(a[1] > b[1]) {
+    std::swap(a, b);
+  }
+  int x{a[0]}, y{a[1]}, dx{b[0] - x}, dy{b[1] - y};
+  int const step{dx < 0 ? -1 : 1};
+  dx = std::abs(dx);
+  if(dy == 0) {
+    std::fill_n(pixels.data() + y * width + std::min(a[0], b[0]), dx + 1, colour);
+  } else if(dx > dy) {
+    int error{dx >> 1};
+    for(int i{0}; i <= dx; ++i) {
+      pixels[static_cast<size_t>(y * width + x)] = colour; x += step; error -= dy;
+      if(error < 0) {
+        error += dx; ++y;
+      }
+    }
+  } else {
+    int error{dy >> 1};
+    for(int i{0}; i <= dy; ++i) {
+      pixels[static_cast<size_t>(y * width + x)] = colour; ++y; error -= dx;
+      if(error < 0) {
+        error += dy; x += step;
+      }
+    }
+  }
+}
+
+void framebuffer::bitmap(std::span<uint8_t const> const record, point2s const point, uint8_t const colour) {
+  binary_view const data{record, "bitmap"};
+  auto const w{data.read<uint16_t>(0)}, hf{data.read<uint16_t>(2)}, row_bytes{data.read<uint16_t>(8)};
+  int const h{hf & 32767};
+  int const x0{narrow16(point[0] + origin[0] - data.read<int16_t>(4))}, y0{narrow16(point[1] + origin[1] - data.read<int16_t>(6))};
+  data.range(10, static_cast<size_t>(h) * row_bytes);
+  data.require(row_bytes * 8 >= w, "short bitmap row");
+  for(int row{0}; row < h; ++row) {
+    int const y{y0 + row};
+    if(y < 0 || y >= height) {
+      continue;
+    }
+    for(int column{0}; column < w; ++column) {
+      int const x{x0 + column};
+      if(x < 0 || x >= width) {
+        continue;
+      }
+      int const bit{(hf & 32768) ? column & 7 : 7 - (column & 7)};
+      if(record[static_cast<size_t>(10 + row * row_bytes + column / 8)] & (1 << bit)) {
+        pixels[static_cast<size_t>(y * width + x)] = colour;
+      }
+    }
+  }
+}
+
+void framebuffer::point(point2s const point, uint8_t const colour) {
+  int const x{point[0] + origin[0]}, y{point[1] + origin[1]};
+  if(x >= 0 && x < width && y >= 0 && y < height) {
+    pixels[static_cast<size_t>(y * width + x)] = colour;
+  }
+}
+
+void framebuffer::draw(std::span<draw_command const> const commands) {
+  for(auto const &command : commands) {
+    switch(command.kind) {
+    case drawing_kind::fill: polygon(command); break;
+    case drawing_kind::line:
+      for(size_t i{1}; i < command.points.size(); ++i) {
+        line(command.points[i - 1], command.points[i], command.colour);
+      }
+      if(command.closed && !command.points.empty()) {
+        line(command.points.back(), command.points.front(), command.colour);
+      }
+      break;
+    case drawing_kind::sprite:
+      for(auto const &p : command.points) {
+        bitmap(command.pattern, p, command.colour);
+      }
+      break;
+    case drawing_kind::point:
+      for(auto const &p : command.points) {
+        point(p, command.colour);
+      }
+      break;
+    }
+  }
+}
+
+void framebuffer::save_ppm(std::filesystem::path const &path, std::array<rgb, 256> const &palette) const {
+  std::ofstream file{path, std::ios::binary};
+  file << "P6\n" << width << ' ' << height << "\n255\n";
+  for(auto const index : pixels) {
+    auto const &colour{palette[index]};
+    file.put(static_cast<char>(colour.red)); file.put(static_cast<char>(colour.green)); file.put(static_cast<char>(colour.blue));
+  }
+  if(!file) {
+    throw std::runtime_error{"cannot write " + path.string()};
+  }
+}
+
+void framebuffer::save_indices(std::filesystem::path const &path) const {
+  std::ofstream file{path, std::ios::binary};
+  file.write(reinterpret_cast<char const *>(pixels.data()), static_cast<std::streamsize>(pixels.size()));
+  if(!file) {
+    throw std::runtime_error{"cannot write " + path.string()};
+  }
+}
+
+std::vector<uint32_t> framebuffer::rgba(std::array<rgb, 256> const &palette) const {
+  std::array<uint32_t, 256> colours;
+  for(size_t i{0}; i < colours.size(); ++i) {
+    auto const &p{palette[i]};
+    colours[i] = std::bit_cast<uint32_t>(std::array<uint8_t, 4>{p.red, p.green, p.blue, 255});
+  }
+  std::vector<uint32_t> result;
+  result.reserve(pixels.size());
+  for(auto const index : pixels) {
+    result.push_back(colours[index]);
+  }
+  return result;
+}
+
+} // namespace flanker

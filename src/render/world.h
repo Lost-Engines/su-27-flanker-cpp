@@ -1,0 +1,45 @@
+#pragma once
+#include <array>
+#include <functional>
+#include <vector>
+#include "render/models.h"
+#include "render/raster.h"
+
+namespace flanker {
+
+int32_t approximate_distance(vector3i const &vector);
+model_transform camera_transform(view_context &view, vector3i position, basis3s basis, vector3s light);
+vector3i transform_position(model_transform const &transform, vector3i const &position);
+
+class world_renderer {
+public:
+  explicit world_renderer(game_data const &data);
+  void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true);
+  size_t queued_count{0};
+  size_t command_count{0};
+
+private:
+  struct queued_item {
+    int16_t depth{0};
+    std::vector<draw_command> commands;
+    uint16_t model{0};
+    model_transform transform;
+    int16_t distance{0};
+  };
+  void sky(view_context const &view);
+  void ground_detail(prepared_model const &context, view_context const &view);
+  void node(terrain_node const &node, prepared_model const &context, model_renderer &renderer);
+  void flat(terrain_node const &node, prepared_model const &context, view_context const &view);
+  void mesh(terrain_node const &node, prepared_model const &context, view_context const &view);
+  void scenery(terrain_node const &node, prepared_model const &context, view_context const &view);
+  void marks(std::vector<point2s> points, int16_t depth, uint8_t colour, uint32_t bitmap);
+  void polygon(std::vector<point2s> points, int16_t depth, uint8_t mode, uint8_t colour, uint8_t background, uint8_t edge, uint16_t pattern);
+  game_data const &data;
+  std::vector<queued_item> queue;
+  std::array<std::array<uint8_t, 7>, 10> flat_styles;
+  std::array<std::array<uint8_t, 4>, 17> mesh_styles;
+  std::array<uint16_t, 7> radii;
+  std::array<uint8_t, 32> mapping;
+};
+
+} // namespace flanker

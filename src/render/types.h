@@ -16,6 +16,9 @@ struct model_transform {
 };
 
 struct view_context {
+  uint16_t flags{0x301b};
+  vector3i camera_position{};
+  basis3s camera_basis{identity_basis()};
   int16_t detail_shift{5};
   vector3s scales{12288, 16384, 16384};
   point2s centre{320, 240};
@@ -35,11 +38,12 @@ struct prepared_model {
   vector3i projected_position{};
   vector3s to_camera{};
   uint8_t coordinate_shift{0};
+  uint8_t scaled_shift{0};
   uint8_t normal_shift{0};
   bool fast{false};
 };
 
-enum class drawing_kind { fill, line, sprite, point };
+enum class drawing_kind { fill, line, sprite, point, ground_detail };
 
 struct draw_command {
   drawing_kind kind{drawing_kind::fill};
@@ -49,6 +53,8 @@ struct draw_command {
   uint8_t mode{0};
   bool closed{false};
   std::array<uint8_t, 16> pattern{};
+  std::vector<vector3s> ground_marks;
+  std::array<std::array<uint8_t, 16>, 8> ground_bitmaps{};
 };
 
 } // namespace flanker

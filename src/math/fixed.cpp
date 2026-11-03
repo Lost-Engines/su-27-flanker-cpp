@@ -24,6 +24,23 @@ int32_t divide(int64_t const numerator, int64_t const denominator) {
   return narrow32(numerator / denominator);
 }
 
+uint16_t integer_sqrt(uint32_t const value) {
+  /// Preserve the original Newton iteration's termination and 16-bit result.
+  if(value == 0) {
+    return 0;
+  }
+  uint32_t root{1U << ((std::bit_width(value) - 1) / 2)};
+  for(size_t i{0}; i < 64; ++i) {
+    uint32_t const quotient{value / root};
+    root = (root + quotient) >> 1;
+    uint32_t const delta{quotient - root};
+    if(delta == 0 || (delta & 65535) == 1) {
+      return static_cast<uint16_t>(root);
+    }
+  }
+  throw std::runtime_error{"original square root did not converge"};
+}
+
 int32_t sine(int32_t const angle, sine_table const &table) {
   int32_t const original{narrow16(angle)};
   int32_t const folded{(original & 0x1000) ? -original + 0x2000 : original};

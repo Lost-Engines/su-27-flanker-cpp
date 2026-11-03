@@ -6,6 +6,7 @@
 #include "resources/image.h"
 #include "resources/mission.h"
 #include "resources/shape.h"
+#include "resources/terrain.h"
 
 int main(int const argc, char const *const *const argv) {
   if(argc != 2) {
@@ -14,6 +15,7 @@ int main(int const argc, char const *const *const argv) {
   }
   try {
     size_t archives{0}, members{0}, models{0}, nodes{0}, vertices{0}, surfaces{0}, warnings{0};
+    size_t tiles{0}, terrain_nodes{0}, placements{0}, meshes{0};
     size_t missions{0}, aircraft{0}, routes{0}, recordings{0}, images{0}, opaque_pixels{0};
     uint64_t checksum{14695981039346656037ULL};
     for(auto const &entry : std::filesystem::recursive_directory_iterator{argv[1]}) {
@@ -32,6 +34,25 @@ int main(int const argc, char const *const *const argv) {
         for(auto const &[name, content] : archive.members()) {
           for(auto const value : content) {
             checksum = (checksum ^ value) * 1099511628211ULL;
+          }
+          if(name.ends_with(".map")) {
+            auto const tile{flanker::decode_terrain(content, name)};
+            ++tiles;
+            auto const count{[&](this auto const &self, flanker::terrain_node const &node) -> void {
+              ++terrain_nodes;
+              placements += node.placements.size();
+              meshes += node.kind == 0x2006;
+              for(auto const &child : node.children) {
+                self(child);
+              }
+            }};
+            if(tile.geometry) {
+              count(*tile.geometry);
+            }
+            for(auto const &cell : tile.cells) {
+              if(cell.geometry) { count(*cell.geometry); }
+              if(cell.placements) { count(*cell.placements); }
+            }
           }
           if(name.ends_with(".ssh")) {
             flanker::shape const model{content, name};
@@ -99,6 +120,7 @@ int main(int const argc, char const *const *const argv) {
       << " nodes=" << nodes << " vertices=" << vertices << " surfaces=" << surfaces
       << " warnings=" << warnings << " missions=" << missions << " aircraft=" << aircraft
       << " waypoints=" << routes << " recordings=" << recordings << " images=" << images
+      << " tiles=" << tiles << " terrain_nodes=" << terrain_nodes << " placements=" << placements << " meshes=" << meshes
       << " opaque_pixels=" << opaque_pixels << " payload_fnv=" << std::hex << checksum << '\n';
   } catch(std::exception const &error) {
     std::cerr << error.what() << '\n';

@@ -14,6 +14,7 @@ int16_t narrow16(int64_t value);
 int32_t narrow32(int64_t value);
 int32_t shift_left(int32_t value, unsigned count);
 int32_t divide(int64_t numerator, int64_t denominator);
+uint16_t integer_sqrt(uint32_t value);
 int32_t sine(int32_t angle, sine_table const &table);
 basis3s identity_basis();
 void rotate(basis3s &basis, size_t axis, int32_t angle, sine_table const &table);

@@ -10,6 +10,9 @@
 #include "platform/window.h"
 #include "render/models.h"
 #include "render/raster.h"
+#include "render/world.h"
+#include "resources/font.h"
+#include "resources/mission.h"
 
 int main(int const argc, char const *const *const argv) {
   try {
@@ -17,7 +20,8 @@ int main(int const argc, char const *const *const argv) {
     std::filesystem::path capture;
     std::string selected{"su27"};
     int scale{0}, frame_limit{0};
-    bool remember{true};
+    bool remember{true}, model_view{false};
+    std::string mission_name{"t_freef.mis"};
     for(int i{1}; i < argc; ++i) {
       std::string const option{argv[i]};
       auto const value{[&]() -> std::string {
@@ -29,7 +33,9 @@ int main(int const argc, char const *const *const argv) {
       if(option == "--data-dir") {
         supplied = value();
       } else if(option == "--model") {
-        selected = flanker::lower_ascii(value());
+        selected = flanker::lower_ascii(value()); model_view = true;
+      } else if(option == "--mission") {
+        mission_name = value();
       } else if(option == "--scale") {
         scale = std::stoi(value());
         if(scale < 0 || scale > 8) {
@@ -46,14 +52,15 @@ int main(int const argc, char const *const *const argv) {
         remember = false;
       } else if(option == "--help") {
         std::cout << "Su-27 Flanker C++ — reconstruction in progress\n"
-          << "Currently opens the original-data model renderer.\n"
+          << "Currently opens the original-data scene inspector.\n"
           << "--data-dir PATH  Squadron Commander's Edition 1.5 installation\n"
-          << "--model NAME     Initial model (su27)\n"
+          << "--mission FILE   Initial mission (t_freef.mis)\n"
+          << "--model NAME     Open the model inspector instead\n"
           << "--scale N        Integer window scale; 0 fits the desktop\n"
           << "--frames N       Exit after N rendered frames\n"
           << "--capture FILE   Write the last frame as PPM\n"
           << "--no-remember    Do not save the selected installation path\n"
-          << "Mouse drag/arrows: rotate; wheel: zoom; PgUp/PgDn: model; S: shadows; Esc: exit\n";
+          << "WASD/QE: move camera; drag/arrows: look; M: model/scene; PgUp/PgDn: model; Esc: exit\n";
         return 0;
       } else {
         throw std::invalid_argument{"unknown option: " + option};
@@ -75,6 +82,29 @@ int main(int const argc, char const *const *const argv) {
     auto index{static_cast<size_t>(std::find(names.begin(), names.end(), selected) - names.begin())};
     flanker::window display{scale};
     flanker::framebuffer frame;
+    flanker::world_renderer world{data};
+    flanker::bitmap_font const font{data.cockpit_archive.at("fint8x8.fnt")};
+    std::filesystem::path mission_path{mission_name};
+    if(!std::filesystem::is_regular_file(mission_path)) {
+      std::filesystem::path mission_directory;
+      for(auto const &entry : std::filesystem::directory_iterator{directory}) {
+        if(entry.is_directory() && flanker::lower_ascii(entry.path().filename().string()) == "mission") {
+          mission_directory = entry.path(); break;
+        }
+      }
+      if(mission_directory.empty()) { throw flanker::format_error{"missing MISSION directory"}; }
+      mission_path = flanker::find_file(mission_directory, mission_name);
+    }
+    auto const mission{flanker::decode_mission(flanker::read_file(mission_path))};
+    flanker::vector3i camera_position{-1380720, 16000, -1310720};
+    for(auto const &aircraft : mission.aircraft) {
+      if(std::ranges::find(aircraft.skills, uint8_t{4}) != aircraft.skills.end() && !aircraft.route.empty()) {
+        camera_position = aircraft.route.front().position;
+        camera_position[1] = std::max(camera_position[1], 1600);
+        break;
+      }
+    }
+    double camera_pitch{-1000}, camera_yaw{0};
     flanker::model_renderer renderer{data, {}};
     renderer.globals[0] = 1;
     std::array<double, 3> angles{1500, 2100, 1500};
@@ -94,32 +124,58 @@ int main(int const argc, char const *const *const argv) {
       if(display.pressed(GLFW_KEY_PAGE_UP)) {
         index = (index + names.size() - 1) % names.size();
       }
-      if(display.pressed(GLFW_KEY_S)) {
+      if(display.pressed(GLFW_KEY_M)) { model_view = !model_view; }
+      if(model_view && display.pressed(GLFW_KEY_S)) {
         shadows = !shadows;
       }
       display.capture(glfwGetWindowAttrib(display.get(), GLFW_FOCUSED) && glfwGetMouseButton(display.get(), GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
-      angles[0] += display.mouse_delta[1] * 8 + (display.held(GLFW_KEY_DOWN) - display.held(GLFW_KEY_UP)) * elapsed * 2000;
-      angles[1] += display.mouse_delta[0] * 8 + (display.held(GLFW_KEY_RIGHT) - display.held(GLFW_KEY_LEFT)) * elapsed * 2000;
-      for(auto &angle : angles) {
-        angle = std::fmod(angle, 16384.0);
+      if(model_view) {
+        angles[0] += display.mouse_delta[1] * 8 + (display.held(GLFW_KEY_DOWN) - display.held(GLFW_KEY_UP)) * elapsed * 2000;
+        angles[1] += display.mouse_delta[0] * 8 + (display.held(GLFW_KEY_RIGHT) - display.held(GLFW_KEY_LEFT)) * elapsed * 2000;
+        for(auto &angle : angles) {
+          angle = std::fmod(angle, 16384.0);
+        }
+        zoom = std::clamp(zoom * std::pow(1.15, -display.wheel_delta), 1.1, 30.0);
+        selected = names[index];
+        auto const radius{data.models.at(selected).nodes.at(0).radius};
+        flanker::model_transform transform;
+        for(size_t axis{0}; axis < 3; ++axis) {
+          flanker::rotate(transform.basis, axis, static_cast<int32_t>(angles[axis]), data.trigonometry);
+        }
+        transform.position = {0, 0, std::max(100, static_cast<int32_t>(radius * zoom))};
+        renderer.reset();
+        renderer.flags = shadows;
+        renderer.light_distance = radius / 2;
+        renderer.view.shadows = shadows;
+        renderer.view.shadow_basis = {{{16384, 0, 0}, {-6000, 0, -4000}, {0, 0, 16384}}};
+        renderer.view.shadow_position = {0, -std::max(100, radius / 4), 0};
+        renderer.draw(selected, transform, {}, 0, true);
+        frame.clear(8); frame.draw(renderer.commands);
+        display.title("Su-27 Flanker C++ — model preview: " + selected + " | Drag: rotate, wheel: zoom, PgUp/PgDn: model, S: shadow");
+        font.draw(frame, 8, 8, "MODEL INSPECTOR: " + selected, 15);
+        font.draw(frame, 8, 464, "DRAG: ROTATE  WHEEL: ZOOM  PGUP/DN: MODEL  M: SCENE", 15);
+      } else {
+        camera_pitch += display.mouse_delta[1] * 6 + (display.held(GLFW_KEY_DOWN) - display.held(GLFW_KEY_UP)) * elapsed * 1600;
+        camera_pitch = std::clamp(camera_pitch, -4000.0, 4000.0);
+        camera_yaw = std::fmod(camera_yaw - display.mouse_delta[0] * 6 + (display.held(GLFW_KEY_LEFT) - display.held(GLFW_KEY_RIGHT)) * elapsed * 1600, 16384.0);
+        flanker::basis3s basis{{{0, 0, 16384}, {0, -16384, 0}, {16384, 0, 0}}};
+        flanker::rotate(basis, 1, static_cast<int32_t>(camera_yaw), data.trigonometry);
+        flanker::rotate(basis, 0, static_cast<int32_t>(camera_pitch), data.trigonometry);
+        double const speed{elapsed * (display.held(GLFW_KEY_LEFT_SHIFT) ? 320000 : 32000)};
+        int const forward{display.held(GLFW_KEY_W) - display.held(GLFW_KEY_S)}, right{display.held(GLFW_KEY_D) - display.held(GLFW_KEY_A)};
+        for(size_t i{0}; i < 3; ++i) {
+          camera_position[i] = flanker::narrow32(int64_t{camera_position[i]} + static_cast<int64_t>(speed * (basis[2][i] * forward + basis[0][i] * right) / 16384));
+        }
+        camera_position[1] = std::max(32, flanker::narrow32(int64_t{camera_position[1]} + static_cast<int64_t>(speed * (display.held(GLFW_KEY_E) - display.held(GLFW_KEY_Q)))));
+        flanker::view_context view;
+        view.flags |= 0x200;
+        auto const camera{flanker::camera_transform(view, camera_position, basis, {4000, 14000, -6000})};
+        frame.clear(8);
+        world.draw(view, camera, frame);
+        font.draw(frame, 8, 8, "SCENE INSPECTOR: " + mission.title, 15);
+        font.draw(frame, 8, 464, "WASD/QE: MOVE  DRAG/ARROWS: LOOK  SHIFT: FAST  M: MODELS", 15);
+        display.title("Su-27 Flanker C++ — scene inspection: " + mission.title);
       }
-      zoom = std::clamp(zoom * std::pow(1.15, -display.wheel_delta), 1.1, 30.0);
-      selected = names[index];
-      auto const radius{data.models.at(selected).nodes.at(0).radius};
-      flanker::model_transform transform;
-      for(size_t axis{0}; axis < 3; ++axis) {
-        flanker::rotate(transform.basis, axis, static_cast<int32_t>(angles[axis]), data.trigonometry);
-      }
-      transform.position = {0, 0, std::max(100, static_cast<int32_t>(radius * zoom))};
-      renderer.reset();
-      renderer.flags = shadows;
-      renderer.light_distance = radius / 2;
-      renderer.view.shadows = shadows;
-      renderer.view.shadow_basis = {{{16384, 0, 0}, {-6000, 0, -4000}, {0, 0, 16384}}};
-      renderer.view.shadow_position = {0, -std::max(100, radius / 4), 0};
-      renderer.draw(selected, transform, {}, 0, true);
-      frame.clear(8); frame.draw(renderer.commands);
-      display.title("Su-27 Flanker C++ — model preview: " + selected + " | Drag: rotate, wheel: zoom, PgUp/PgDn: model, S: shadow");
       display.present(frame.rgba(data.palette));
       ++frames;
       if(frame_limit > 0 && frames >= static_cast<size_t>(frame_limit)) {

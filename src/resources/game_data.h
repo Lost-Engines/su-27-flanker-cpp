@@ -8,14 +8,26 @@
 #include "resources/executable.h"
 #include "resources/image.h"
 #include "resources/shape.h"
+#include "resources/terrain.h"
 
 namespace flanker {
 
 class game_data {
 public:
   explicit game_data(std::filesystem::path const &directory);
+  struct model_metadata {
+    int16_t radius{0};
+    int16_t field_02{0};
+    int16_t maximum_distance{0};
+    uint16_t flags{0};
+    std::array<uint8_t, 6> remaining{};
+  };
   executable image;
   archive shapes_archive;
+  archive maps_archive;
+  archive cockpit_archive;
+  std::map<std::string, terrain_tile> terrain;
+  std::array<model_metadata, 512> metadata;
   std::map<std::string, shape> models;
   std::map<uint16_t, std::string> registry;
   sine_table trigonometry;

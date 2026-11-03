@@ -22,12 +22,15 @@ add_library(flanker_core
   src/render/models.cpp src/render/models.h
   src/render/raster.cpp src/render/raster.h
   src/render/types.h
+  src/render/world.cpp src/render/world.h
   src/resources/game_data.cpp src/resources/game_data.h
   src/resources/archive.cpp src/resources/archive.h
   src/resources/executable.cpp src/resources/executable.h
   src/resources/image.cpp src/resources/image.h
+  src/resources/font.cpp src/resources/font.h
   src/resources/mission.cpp src/resources/mission.h
   src/resources/shape.cpp src/resources/shape.h
+  src/resources/terrain.cpp src/resources/terrain.h
 )
 configure_first_party(flanker_core)
 
@@ -38,6 +41,10 @@ target_link_libraries(flanker_data_check PRIVATE flanker_core)
 add_executable(flanker_render_model tools/render_model.cpp)
 configure_first_party(flanker_render_model)
 target_link_libraries(flanker_render_model PRIVATE flanker_core)
+
+add_executable(flanker_render_world tools/render_world.cpp)
+configure_first_party(flanker_render_world)
+target_link_libraries(flanker_render_world PRIVATE flanker_core)
 
 add_executable(flanker
   src/main.cpp

@@ -19,11 +19,16 @@ std::filesystem::path checked_image(std::filesystem::path const &directory) {
 } // namespace
 
 game_data::game_data(std::filesystem::path const &directory)
-  : image{checked_image(directory)}, shapes_archive{read_file(find_file(directory, "shplib.lbb"))} {
+  : image{checked_image(directory)}, shapes_archive{read_file(find_file(directory, "shplib.lbb"))}, maps_archive{read_file(find_file(directory, "map.lbb"))}, cockpit_archive{read_file(find_file(directory, "fs.lbb"))} {
   /// The layout fingerprint selects the recovered table addresses, not executable code.
   for(auto const &[name, data] : shapes_archive.members()) {
     if(name.ends_with(".ssh")) {
       models.emplace(name.substr(0, name.size() - 4), shape{data, name});
+    }
+  }
+  for(auto const &[name, data] : maps_archive.members()) {
+    if(name.ends_with(".map")) {
+      terrain.emplace(name, decode_terrain(data, name));
     }
   }
   auto const &raw{shapes_archive.at("shplib.bin")};
@@ -37,6 +42,14 @@ game_data::game_data(std::filesystem::path const &directory)
     name = lower_ascii(name);
     if(models.contains(name)) {
       registry.emplace(static_cast<uint16_t>(i + 1), name);
+      auto &entry{metadata.at(i + 1)};
+      entry.radius = records.read<int16_t>(i * 29 + 15);
+      entry.field_02 = records.read<int16_t>(i * 29 + 17);
+      entry.maximum_distance = records.read<int16_t>(i * 29 + 19);
+      entry.flags = records.read<uint16_t>(i * 29 + 21);
+      for(size_t j{0}; j < 6; ++j) {
+        entry.remaining[j] = records.read<uint8_t>(i * 29 + 23 + j);
+      }
     }
   }
   auto const sine_bytes{image.read(0x462454, trigonometry.size() * 2)};

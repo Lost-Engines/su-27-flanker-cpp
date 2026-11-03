@@ -1,8 +1,8 @@
 # Su-27 Flanker C++
 
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
-1.5. This is an early implementation: original-data readers are working; the
-software model viewer is interactive. The flight simulator is still being built.
+1.5. This is an early implementation: the original terrain, scenery and model renderers are working in an interactive
+scene inspector. Flight, combat and cockpit integration are still being built.
 
 The program uses files from an existing installation. Original game assets,
 executables, disc images and extracted resources are not included in this repo.
@@ -25,9 +25,15 @@ picker uses Zenity or KDialog; alternatively:
 ./build/flanker --data-dir /path/to/flanker
 ```
 
-The selection is remembered. The current model preview supports mouse dragging
-or arrow keys to rotate, the mouse wheel to zoom, Page Up/Down to change model,
-S to toggle shadows and Escape to close. The display uses nearest-neighbour
+The selection is remembered. The scene inspector starts at the player location
+in the free-flight mission. Use WASD to move, Q/E to descend/climb, mouse dragging
+or the arrow keys to look around, and Shift to move faster. `--mission FILE`
+selects another mission; this currently places the camera and does not start its
+simulation.
+
+M switches between scenery and model inspection. In the model view, use the
+mouse wheel to zoom, Page Up/Down to change model and S to toggle shadows.
+Escape closes the window. The display uses nearest-neighbour
 integer scaling and square pixels. `--help` lists capture and testing options.
 
 To validate an installation's archives, models, missions and cockpit images:

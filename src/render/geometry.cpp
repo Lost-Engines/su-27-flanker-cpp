@@ -96,6 +96,7 @@ prepared_model prepare(model_transform const &model, view_context const &view, i
     result.position[column] = narrow32(int64_t{position[column]} * view.scales[column] >> 14);
   }
   auto const shift{scale_shift(result.position)};
+  result.scaled_shift = static_cast<uint8_t>(coordinate_shift + shift);
   if(shift != 0) {
     for(size_t column{0}; column < 3; ++column) {
       for(auto &value : result.scaled[column]) {

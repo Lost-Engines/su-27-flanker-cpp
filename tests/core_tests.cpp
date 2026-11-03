@@ -9,8 +9,10 @@
 #include "render/raster.h"
 #include "resources/archive.h"
 #include "resources/image.h"
+#include "resources/font.h"
 #include "resources/mission.h"
 #include "resources/shape.h"
+#include "resources/terrain.h"
 
 namespace {
 
@@ -80,6 +82,26 @@ void rendering_tests() {
   check(flanker::narrow16(65535) == -1 && flanker::narrow32(0xffffffffLL) == -1, "explicit signed wrapping");
   check(flanker::shift_left(-1, 31) == -2147483648, "defined unsigned shift");
   check(flanker::divide(-9, 4) == -2, "truncating division");
+}
+
+void terrain_font_tests() {
+  flanker::bytes const empty{0, 0, 0, 0};
+  auto const tile{flanker::decode_terrain(empty, "000fff.map")};
+  check(!tile.detailed && !tile.geometry, "empty coarse tile");
+  rejects([&] { flanker::decode_terrain(empty, "000fff0.map"); }, "missing detailed cells");
+  rejects([&] { flanker::decode_terrain(empty, "bad.map"); }, "malformed map filename");
+  check(flanker::cell_filename(-1, -1, 0) == "ffffff.map", "wrapped coarse coordinates");
+  check(flanker::cell_filename(-1, -1, 2) == "fffffff.map", "wrapped detailed coordinates");
+  check(flanker::cell_origin(-16, -16) == std::array<int32_t, 2>{-1835008, -1835008}, "signed map origin");
+  flanker::bytes font_data(2054, 0);
+  put(font_data, 0, 1); put(font_data, 2, 6); put(font_data, 4, 8);
+  font_data[6 + 'A' * 8] = 0x84;
+  flanker::bitmap_font const font{font_data};
+  flanker::framebuffer frame{16, 16};
+  frame.clear(0); font.draw(frame, 1, 1, "A", 7);
+  check(frame.pixels[17] == 7 && frame.pixels[22] == 7 && frame.pixels[23] == 0, "font cell width and MSB-first pixels");
+  font_data.pop_back();
+  rejects([&] { flanker::bitmap_font invalid{font_data}; }, "truncated font");
 }
 
 void binary_tests() {
@@ -173,6 +195,7 @@ void mission_tests() {
 int main() {
   try {
     rendering_tests();
+    terrain_font_tests();
     binary_tests();
     archive_tests();
     image_tests();

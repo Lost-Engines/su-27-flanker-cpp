@@ -32,3 +32,20 @@ shadow toggling, model switching and clean exit. The window uses the CPU rendere
 OpenGL only presents the completed image.
 
 Additional viewing angles, LOD states and world scenes are separate checks.
+
+## Terrain and outdoor scenes
+
+The C++ decoder reads 1,354 map members across MAP.LBB and MAP0.LBB, including
+38,484 geometry nodes, 166,341 placements and 1,763 mesh records. These totals
+match the independent decoder; shared content across the two libraries is
+counted in each occurrence. The renderer uses MAP.LBB.
+
+Fifteen complete 640×480 indexed frames match original x86 captures exactly:
+six terrain/scenery views, the same six with sky bands, and three with ground
+speckles. These exercise recursive terrain coverage, mesh detail selection,
+scenery projection, painter ordering, shadows, runway marks and sky bands.
+
+The current C++ scene inspector uses the original base palette. Time-of-day
+updates, clouds, moving actors, target-camera focus traversal and the original
+render-arena capacity policy remain integration work. Its movement keys move the
+camera; they are not a substitute flight model.

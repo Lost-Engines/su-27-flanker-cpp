@@ -281,3 +281,24 @@ Actor-specific tick, movement, placement, logging and event handlers are supplie
 at the test boundary. The coordinator is ready for those implementations; this
 check does not yet establish a complete mission or network simulation. Cyclic
 lists and unbounded recursive event delivery produce an error instead of hanging.
+
+
+## Shared aircraft startup and movement
+
+The common aircraft initialiser matches 2,500 original-code cases across all
+14 base definitions. Every supplied actor, leader and mutable table byte is
+checked, including ground/airborne setup, route indices, reference ownership,
+gear state, payload slots and initial ECM selection. The input records contain
+nonzero data so that untouched fields are tested too.
+
+AI movement matches another 4,800 original cases: 1,600 each for legacy Q14
+movement, fine Q17 movement and display interpolation. These retain the original
+angular damping, integer wrapping and basis correction. Both fixture suites pass
+address and undefined-behaviour sanitizers. `flanker_aircraft_check INSTALLATION
+FIXTURES` reads the local ASU1 and AIM1 files. All 16,000 camera cases also pass
+after extending the shared state reader to support Q17 bases.
+
+A startup sweep reaches the first player tick in all 46 installed missions that
+contain a player slot. The remaining six missions have no player slot. This
+checks loading and player setup, rather than mission completion. AI-specific
+construction and mission population still need to connect the shared routines.

@@ -14,6 +14,7 @@ struct effect_request {
   int32_t drag{0};
   int32_t scale{0};
   int32_t speed{0};
+  bool dropped_store{false};
 };
 
 class explosion_system {

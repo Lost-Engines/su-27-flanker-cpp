@@ -37,7 +37,7 @@ void mission_runtime::implementation::destroy_actor(uint32_t const a) {
     release(0xdb); surface = true; break;
   case 0x45e068: case 0x45e2a8: case 0x45e9b0: case 0x45ea00: surface = true; break;
   case 0x45e0e8: throw format_error{"the static player lost its permanent owner"};
-  case 0x45e238: case 0x45e760: case 0x45e1e8: case 0x45ebb0: case 0x45e670: case 0x45e808: break;
+  case 0x45e238: case 0x45e760: case 0x45e1e8: case 0x45ebb0: case 0x45e6c0: case 0x45e670: case 0x45e808: break;
   default: throw format_error{"unknown actor destructor"};
   }
   if(surface && e.get<int16_t>(a + 0xa8) >= 0) {

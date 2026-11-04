@@ -6,6 +6,30 @@
 
 namespace flanker {
 
+std::optional<uint8_t> flight_key_code(int const key) {
+  if(key >= GLFW_KEY_1 && key <= GLFW_KEY_9) { return static_cast<uint8_t>(key - GLFW_KEY_1 + 2); }
+  if(key >= GLFW_KEY_F1 && key <= GLFW_KEY_F10) { return static_cast<uint8_t>(key - GLFW_KEY_F1 + 0x3b); }
+  constexpr std::array<uint8_t,26> letters{0x1e,0x30,0x2e,0x20,0x12,0x21,0x22,0x23,0x17,0x24,0x25,0x26,0x32,0x31,0x18,0x19,0x10,0x13,0x1f,0x14,0x16,0x2f,0x11,0x2d,0x15,0x2c};
+  if(key >= GLFW_KEY_A && key <= GLFW_KEY_Z) { return letters[static_cast<size_t>(key - GLFW_KEY_A)]; }
+  switch(key) {
+  case GLFW_KEY_ESCAPE: return 1; case GLFW_KEY_0: return 0x0b;
+  case GLFW_KEY_MINUS: return 0x0c; case GLFW_KEY_EQUAL: return 0x0d; case GLFW_KEY_BACKSPACE: return 0x0e; case GLFW_KEY_TAB: return 0x0f;
+  case GLFW_KEY_LEFT_BRACKET: return 0x1a; case GLFW_KEY_RIGHT_BRACKET: return 0x1b; case GLFW_KEY_ENTER: return 0x1c; case GLFW_KEY_LEFT_CONTROL: return 0x1d;
+  case GLFW_KEY_SEMICOLON: return 0x27; case GLFW_KEY_APOSTROPHE: return 0x28; case GLFW_KEY_GRAVE_ACCENT: return 0x29; case GLFW_KEY_LEFT_SHIFT: return 0x2a;
+  case GLFW_KEY_BACKSLASH: return 0x2b; case GLFW_KEY_COMMA: return 0x33; case GLFW_KEY_PERIOD: return 0x34; case GLFW_KEY_SLASH: return 0x35;
+  case GLFW_KEY_RIGHT_SHIFT: return 0x36; case GLFW_KEY_KP_MULTIPLY: return 0x37; case GLFW_KEY_LEFT_ALT: return 0x38; case GLFW_KEY_SPACE: return 0x39;
+  case GLFW_KEY_CAPS_LOCK: return 0x3a; case GLFW_KEY_NUM_LOCK: return 0x45; case GLFW_KEY_SCROLL_LOCK: return 0x46;
+  case GLFW_KEY_KP_7: return 0x47; case GLFW_KEY_KP_8: return 0x48; case GLFW_KEY_KP_9: return 0x49; case GLFW_KEY_KP_SUBTRACT: return 0x4a;
+  case GLFW_KEY_KP_4: return 0x4b; case GLFW_KEY_KP_5: return 0x4c; case GLFW_KEY_KP_6: return 0x4d; case GLFW_KEY_KP_ADD: return 0x4e;
+  case GLFW_KEY_KP_1: return 0x4f; case GLFW_KEY_KP_2: return 0x50; case GLFW_KEY_KP_3: return 0x51; case GLFW_KEY_KP_0: return 0x52; case GLFW_KEY_KP_DECIMAL: return 0x53;
+  case GLFW_KEY_F11: return 0x57; case GLFW_KEY_F12: return 0x58; case GLFW_KEY_KP_ENTER: return 0x66;
+  case GLFW_KEY_HOME: return 0x67; case GLFW_KEY_UP: return 0x68; case GLFW_KEY_PAGE_UP: return 0x69; case GLFW_KEY_RIGHT_CONTROL: return 0x6a;
+  case GLFW_KEY_RIGHT: return 0x6b; case GLFW_KEY_LEFT: return 0x6d; case GLFW_KEY_END: return 0x6f; case GLFW_KEY_DOWN: return 0x70;
+  case GLFW_KEY_PAGE_DOWN: return 0x71; case GLFW_KEY_INSERT: return 0x72; case GLFW_KEY_DELETE: return 0x73; case GLFW_KEY_KP_DIVIDE: return 0x74; case GLFW_KEY_RIGHT_ALT: return 0x75;
+  default: return {};
+  }
+}
+
 glfw_runtime::glfw_runtime() {
   glfwSetErrorCallback([](int const code, char const *const message) {
     std::cerr << "GLFW " << code << ": " << message << '\n';
@@ -38,8 +62,10 @@ window::window(int const scale) {
   }
   glfwSetWindowUserPointer(handle.get(), this);
   glfwSetKeyCallback(handle.get(), [](GLFWwindow *const target, int const key, int, int const action, int) {
-    if(key >= 0 && key <= GLFW_KEY_LAST && action == GLFW_PRESS) {
-      static_cast<window *>(glfwGetWindowUserPointer(target))->presses[static_cast<size_t>(key)] = true;
+    if(key >= 0 && key <= GLFW_KEY_LAST) {
+      auto &self{*static_cast<window *>(glfwGetWindowUserPointer(target))};
+      self.keys.push_back({key,action});
+      if(action == GLFW_PRESS) { self.presses[static_cast<size_t>(key)] = true; }
     }
   });
   glfwSetScrollCallback(handle.get(), [](GLFWwindow *const target, double, double const y) {
@@ -56,7 +82,7 @@ window::window(int const scale) {
   });
   glfwSetWindowFocusCallback(handle.get(), [](GLFWwindow *const target, int const focused) {
     if(!focused) {
-      static_cast<window *>(glfwGetWindowUserPointer(target))->capture(false);
+      auto &self{*static_cast<window *>(glfwGetWindowUserPointer(target))}; self.capture(false); self.focus_lost = true;
     }
   });
   glfwMakeContextCurrent(handle.get());
@@ -82,7 +108,7 @@ window::~window() {
 }
 
 bool window::poll() {
-  presses.fill(false);
+  presses.fill(false); keys.clear(); focus_lost = false;
   mouse_delta = {0, 0}; wheel_delta = 0;
   glfwPollEvents();
   return !glfwWindowShouldClose(handle.get());

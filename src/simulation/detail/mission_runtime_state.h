@@ -1,5 +1,6 @@
 #pragma once
 #include "simulation/mission_runtime.h"
+#include "flight/keyboard.h"
 #include "render/actor_animation.h"
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/collision_schedule.h"
@@ -39,6 +40,7 @@ struct mission_runtime::implementation {
   detail::ejection_system ejection;
   detail::mission_spawner spawner;
   actor_animation appearance;
+  flight::keyboard keys;
   std::vector<runtime_event> events;
   std::vector<waypoint> display_route;
   uint32_t guard{0};
@@ -48,6 +50,8 @@ struct mission_runtime::implementation {
   void initialise();
   void connect();
   void connect_combat();
+  void connect_input();
+  void read_input();
   void surface(std::span<uint8_t const> descriptor);
   void register_side(uint8_t side);
   int32_t expire_contacts(uint32_t country);

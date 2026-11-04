@@ -893,3 +893,33 @@ held-action latching. They include modifier/release handling, sensor controls,
 time acceleration, camera routing and rearm/jettison gates. Player-system,
 payload, smoke, calibration, sound UI and camera operations are observed at
 interfaces in this suite; their implementations have separate checks.
+
+## Interactive mission input and sound
+
+The desktop flight mode now uses the shared mission runtime, with ordered
+platform press/release events translated to original scan codes. Mission header
+flags set external-view permissions, hard-landing/recovery options and training
+classification. Flight, sensor, weapon, trim and time controls reach the same
+state used by the headless runner. The original jettison routine adds **6,000**
+comparisons, including selected pylons, dropped-store requests, ECM state and
+mass/drag changes. A new retained S_LEAD_5 comparison still matches all 160 ticks
+and 1,280 movement intervals after this connection.
+
+An isolated X display exercises real window input through combat modes, sensor
+and weapon keys, all eight connected views, smoke, pause, jettison and ejection.
+The temporary exit controls support resume, restart and quit. These controls are
+an interim shell; the original editor and debrief workflow are still pending.
+
+The C++ sound mixer matches **150 continuous sequences, 9,600 blocks and 28,761
+requests** against the independently native-checked implementation. Comparisons
+include each output byte, engine resampling/gain, every voice cursor, warning
+priority, deduplication, delays and stop counters. Another **129** native-backed
+cases cover normalisation, gain and resampling directly. Input dispatch, jettison,
+mixer and sample comparisons pass address/undefined-behaviour sanitizers.
+
+Miniaudio receives the original 4,096-sample blocks at 11,025 Hz, unsigned mono;
+it converts this stream for the selected host device. Live simulation events
+request samples, and the player state supplies RPM and warning flags. The null
+playback backend allows callback integration checks without opening a physical
+sound device. Whole-flight audio equivalence, device latency and the complete
+editor sound/preferences workflow are not established by the mixer fixtures.

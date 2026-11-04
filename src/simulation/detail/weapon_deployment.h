@@ -23,6 +23,7 @@ public:
   void launch(uint32_t payload, uint32_t parent, uint32_t target, int32_t slot);
   void release(uint32_t payload, uint32_t parent, int32_t slot, uint32_t target = 0);
   void countermeasures(uint32_t parent);
+  std::pair<uint16_t, int16_t> jettison(uint32_t payload, uint32_t parent);
 private:
   world_state &e;
   uint32_t slot_address(uint32_t payload, int32_t slot) const;

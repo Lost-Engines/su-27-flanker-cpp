@@ -33,6 +33,29 @@ void weapon_deployment::release(uint32_t const payload, uint32_t const parent, i
   if(!slot) { changed(payload, 0); e.put<uint8_t>(parent + 0xf9, e.get<uint8_t>(parent + 0xf9) | 32); }
   if(!e.get<uint32_t>(p + 2)) { changed(payload, slot); }
 }
+std::pair<uint16_t, int16_t> weapon_deployment::jettison(uint32_t const payload, uint32_t const parent) {
+  auto const layout{e.get<uint32_t>(payload + 8)}; auto const slots{e.get<int16_t>(layout)};
+  if(slots < 0 || slots > 12) { throw format_error{"invalid jettison payload layout"}; }
+  uint16_t mask{0}; int16_t count{0}; int limit{3};
+  for(int slot{1}; slot < slots; ++slot) {
+    auto const p{slot_address(payload, slot)}, definition{e.get<uint32_t>(p + 2)};
+    if(!definition) { ++limit; continue; }
+    if(slot >= limit) { break; }
+    if(e.get<uint32_t>(definition + 1) == 0x1000) { e.put<uint8_t>(parent + 0x8c, (e.get<uint8_t>(parent + 0x8c) & 0xbd) | 0xc0); }
+    count = narrow16(count + e.get<int16_t>(p)); e.put<int16_t>(p, 0); mask = static_cast<uint16_t>(mask | (1 << slot));
+    auto const offset{e.vector(layout + 2 + static_cast<uint32_t>(slot) * 6)}; auto const basis{e.basis(parent + 0x13)};
+    auto position{e.vector<int32_t>(parent + 0x25)}; auto velocity{e.vector(parent + 0x95)};
+    for(size_t i{0}; i < 3; ++i) {
+      int64_t sum{0}; for(size_t j{0}; j < 3; ++j) { sum += offset[j] * basis[j][i]; }
+      position[i] = narrow32(int64_t{position[i]} + narrow16(narrow32(sum) >> 14)); velocity[i] = narrow16(velocity[i] - (basis[1][i] >> 10));
+    }
+    effect({effect_motion::moving, e.get<int16_t>(definition + 35), position, velocity, 320, 573, 0, 0, true});
+    remove_mass(parent, definition); e.put<uint32_t>(p + 2, 0); changed(payload, slot);
+    if(!(slot & 1)) { break; }
+  }
+  return {mask, count};
+}
+
 void weapon_deployment::countermeasures(uint32_t const parent) {
   auto const model{e.get<uint32_t>(parent + 0x7f) & 511}; auto const basis{e.basis(parent + 0x13)};
   int32_t const rear{divide(e.get<int16_t>(0x47e9ac + model * 18) * 32, -3)}; auto position{e.vector<int32_t>(parent + 0x25)}; auto velocity{e.vector(parent + 0x95)};

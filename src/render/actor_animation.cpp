@@ -21,6 +21,7 @@ uint32_t actor_class(address_space const &e, uint32_t const a) {
   case 0x45ec58: return 0x300d;
   case 0x45e000: return 0x300e;
   case 0x45ebb0: return 0x300f;
+  case 0x45e6c0: return 0x3016;
   case 0x45e670: return 0x3010;
   case 0x45e910: return 0x3011;
   case 0x45e960: return 0x3012;
@@ -131,6 +132,7 @@ void actor_animation::write(uint32_t const a, shape_pose &pose) {
   case 0x3015: surface(a,pose,7); break;
   case 0x300f: pose.count = 2; pose.parameters[0] = -1; pose.parameters[1] = narrow16(e.get(0x462b70) - e.get<int16_t>(a + 0xa2)); break;
   case 0x3010: effect_pose(pose,narrow16(e.get(a + 0xa6)),e.get(a + 0xae) ? std::optional{e.get<int16_t>(a + 0xae)} : std::nullopt); break;
+  case 0x3016: pose.count = 3; std::fill_n(pose.parameters.begin(),3,0); break;
   case 0x3017: {
     auto const velocity{e.vector(a + 0x95)}; auto const basis{e.basis(a + 0x13)}; vector3s v;
     for(size_t j{0}; j < 3; ++j) { v[j] = narrow16(dot14(basis[j],velocity)); }

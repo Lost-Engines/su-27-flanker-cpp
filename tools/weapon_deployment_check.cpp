@@ -28,10 +28,11 @@ int main(int argc, char const *const *argv) {
         auto const p{allocate()}; record({static_cast<int>(v.kind), p, v.parent, v.target, v.definition, v.offset[0], v.offset[1], v.offset[2], v.direction[0], v.direction[1], v.direction[2]}); record({5, p}); return p;
       };
       deployment.trail = [&](uint32_t actor, uint8_t colour, uint8_t width, int32_t extent, uint8_t flags) { auto const p{allocate()}; record({3, p, actor, colour, width, extent, flags}); record({5, p}); };
-      deployment.effect = [&](simulation::detail::effect_request const &v) { auto const p{allocate()}; record({4, p, v.model, v.position[0], v.position[1], v.position[2], v.velocity[0], v.velocity[1], v.velocity[2], v.duration, v.drag, v.scale}); record({5, p}); return p; };
+      deployment.effect = [&](simulation::detail::effect_request const &v) { if(op == 3 && !v.dropped_store) { throw format_error{"missing dropped-store class"}; } auto const p{allocate()}; record({4, p, v.model, v.position[0], v.position[1], v.position[2], v.velocity[0], v.velocity[1], v.velocity[2], v.duration, v.drag, v.scale}); record({5, p}); return p; };
       if(op == 0) { deployment.launch(payload, parent, target, slot); }
       else if(op == 1) { deployment.release(payload, parent, slot, target); }
       else if(op == 2) { deployment.countermeasures(parent); }
+      else if(op == 3) { auto const [mask,n]{deployment.jettison(payload,parent)}; record({6,mask,n}); }
       else { throw format_error{"unknown deployment operation"}; }
       bytes actual; for(auto const &[p, raw] : e.blocks) { actual.insert(actual.end(), raw.begin(), raw.end()); }
       auto const append{[&](uint32_t value) { for(size_t i{0}; i < 4; ++i) { actual.push_back(static_cast<uint8_t>(value >> (i * 8))); } }};

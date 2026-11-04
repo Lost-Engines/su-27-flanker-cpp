@@ -9,6 +9,7 @@
 #include <vector>
 #include "platform/data_directory.h"
 #include "platform/window.h"
+#include "platform/audio_output.h"
 #include "render/flight_view.h"
 #include "render/models.h"
 #include "render/raster.h"
@@ -22,7 +23,7 @@ int main(int const argc, char const *const *const argv) {
     std::filesystem::path capture;
     std::string selected{"su27"};
     int scale{0}, frame_limit{0};
-    bool remember{true}, model_view{false}, flight_mode{false};
+    bool remember{true}, model_view{false}, flight_mode{true}, sound{true};
     std::string mission_name{"t_freef.mis"};
     for(int i{1}; i < argc; ++i) {
       std::string const option{argv[i]};
@@ -36,8 +37,10 @@ int main(int const argc, char const *const *const argv) {
         supplied = value();
       } else if(option == "--flight") {
         flight_mode = true;
+      } else if(option == "--inspect") {
+        flight_mode = false;
       } else if(option == "--model") {
-        selected = flanker::lower_ascii(value()); model_view = true;
+        selected = flanker::lower_ascii(value()); model_view = true; flight_mode = false;
       } else if(option == "--mission") {
         mission_name = value();
       } else if(option == "--scale") {
@@ -52,18 +55,22 @@ int main(int const argc, char const *const *const argv) {
         }
       } else if(option == "--capture") {
         capture = value();
+      } else if(option == "--no-sound") {
+        sound = false;
       } else if(option == "--no-remember") {
         remember = false;
       } else if(option == "--help") {
         std::cout << "Su-27 Flanker C++ — reconstruction in progress\n"
-          << "Currently opens the original-data scene inspector.\n"
+          << "Opens the selected mission with live flight and combat.\n"
           << "--data-dir PATH  Squadron Commander's Edition 1.5 installation\n"
           << "--mission FILE   Initial mission (t_freef.mis)\n"
           << "--flight         Fly the selected mission with live cockpit instruments\n"
+          << "--inspect        Browse the scenery without simulation\n"
           << "--model NAME     Open the model inspector instead\n"
           << "--scale N        Integer window scale; 0 fits the desktop\n"
           << "--frames N       Exit after N rendered frames\n"
           << "--capture FILE   Write the last frame as PPM\n"
+          << "--no-sound       Disable audio output\n"
           << "--no-remember    Do not save the selected installation path\n"
           << "WASD/QE: move camera; drag/arrows: look; M: model/scene; PgUp/PgDn: model; Esc: exit\n";
         return 0;
@@ -109,14 +116,23 @@ int main(int const argc, char const *const *const argv) {
         break;
       }
     }
-    std::unique_ptr<flanker::flight::player> player;
+    std::unique_ptr<flanker::simulation::mission_runtime> runtime;
     std::unique_ptr<flanker::flight_view> flight;
     if(flight_mode) {
-      player = std::make_unique<flanker::flight::player>(data, mission);
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission);
       flight = std::make_unique<flanker::flight_view>(data, directory);
     }
-    bool paused{false};
-    double accumulated{0}; unsigned phase{0};
+    std::unique_ptr<flanker::audio_output> audio;
+    auto const start_audio{[&] {
+      audio.reset();
+      if(sound && flight_mode) {
+        try { audio = std::make_unique<flanker::audio_output>(data); }
+        catch(std::exception const &error) { std::cerr << "Sound unavailable: " << error.what() << '\n'; }
+      }
+    }};
+    start_audio();
+    bool exit_menu{false};
+    double accumulated{0};
     double camera_pitch{-1000}, camera_yaw{0};
     flanker::model_renderer renderer{data, {}};
     renderer.globals[0] = 1;
@@ -126,54 +142,48 @@ int main(int const argc, char const *const *const argv) {
     double previous{glfwGetTime()};
     size_t frames{0};
     while(display.poll()) {
-      if(display.pressed(GLFW_KEY_ESCAPE)) {
+      if(!flight_mode && display.pressed(GLFW_KEY_ESCAPE)) {
         break;
       }
       double const now{glfwGetTime()}, elapsed{std::min(.1, now - previous)};
       previous = now;
       if(flight_mode) {
-        if(display.pressed(GLFW_KEY_PAUSE) || display.pressed(GLFW_KEY_S)) { paused = !paused; accumulated = 0; }
-        for(auto const &[key, action] : std::array<std::pair<int, flanker::flight::player_action>, 9>{{
-          {GLFW_KEY_G, flanker::flight::player_action::gear}, {GLFW_KEY_F, flanker::flight::player_action::flaps},
-          {GLFW_KEY_B, flanker::flight::player_action::airbrake}, {GLFW_KEY_K, flanker::flight::player_action::cobra},
-          {GLFW_KEY_A, flanker::flight::player_action::autopilot}, {GLFW_KEY_H, flanker::flight::player_action::altitude_hold},
-          {GLFW_KEY_1, flanker::flight::player_action::navigation}, {GLFW_KEY_BACKSPACE, flanker::flight::player_action::navigation_mode},
-          {GLFW_KEY_GRAVE_ACCENT, flanker::flight::player_action::next_waypoint}}}) {
-          if(display.pressed(key)) { player->action(action); }
-        }
-        bool const control{display.held(GLFW_KEY_LEFT_CONTROL) || display.held(GLFW_KEY_RIGHT_CONTROL)};
-        auto &input{player->input}; input.held = 0; input.trim_held = 0;
-        std::array<std::pair<int, uint16_t>, 8> const axes{{{GLFW_KEY_RIGHT, 1}, {GLFW_KEY_LEFT, 2}, {GLFW_KEY_UP, 4}, {GLFW_KEY_DOWN, 8}, {GLFW_KEY_KP_ADD, 16}, {GLFW_KEY_KP_SUBTRACT, 32}, {GLFW_KEY_Z, 64}, {GLFW_KEY_X, 128}}};
-        if(!control) { for(auto const &[key, bit] : axes) { if(display.held(key)) { input.held |= bit; } } }
-        if(control) {
-          std::array<std::pair<int, uint16_t>, 6> const trims{{{GLFW_KEY_SLASH, 1}, {GLFW_KEY_COMMA, 2}, {GLFW_KEY_SEMICOLON, 4}, {GLFW_KEY_PERIOD, 8}, {GLFW_KEY_Z, 16}, {GLFW_KEY_X, 32}}};
-          for(auto const &[key, bit] : trims) { if(display.held(key)) { input.trim_held |= bit; } }
-          if(display.pressed(GLFW_KEY_T)) { input.trim_roll = 0; input.trim_pitch = 0; input.trim_rudder = 0; }
-        }
-        player->wheel_brakes(display.held(GLFW_KEY_W));
-        for(auto const &[key, camera] : std::array<std::pair<int, flanker::flight_camera>, 4>{{
-          {GLFW_KEY_F1, flanker::flight_camera::cockpit}, {GLFW_KEY_F2, flanker::flight_camera::outside},
-          {GLFW_KEY_F3, flanker::flight_camera::tower}, {GLFW_KEY_F6, flanker::flight_camera::chase}}}) {
-          if(display.pressed(key)) { flight->select(camera); }
-        }
-        uint32_t const modifiers{(display.held(GLFW_KEY_LEFT_SHIFT) ? 1U : 0U) | (display.held(GLFW_KEY_RIGHT_SHIFT) ? 2U : 0U) | (control ? 4U : 0U) | ((display.held(GLFW_KEY_LEFT_ALT) || display.held(GLFW_KEY_RIGHT_ALT)) ? 16U : 0U)};
-        for(auto const &[key, code] : std::array<std::pair<int, int>, 14>{{
-          {GLFW_KEY_KP_7, 0x47}, {GLFW_KEY_KP_8, 0x48}, {GLFW_KEY_KP_9, 0x49},
-          {GLFW_KEY_KP_4, 0x4b}, {GLFW_KEY_KP_5, 0x4c}, {GLFW_KEY_KP_6, 0x4d},
-          {GLFW_KEY_KP_1, 0x4f}, {GLFW_KEY_KP_2, 0x50}, {GLFW_KEY_KP_3, 0x51},
-          {GLFW_KEY_KP_0, 0x52}, {GLFW_KEY_KP_DECIMAL, 0x53},
-          {GLFW_KEY_KP_MULTIPLY, 0x37}, {GLFW_KEY_KP_DIVIDE, 0x74}, {GLFW_KEY_F9, 0x43}}}) {
-          if(display.pressed(key)) { flight->key(code, modifiers); }
-        }
-        if(!paused) {
-          accumulated += elapsed;
-          while(accumulated >= 1.0 / 128) {
-            if(phase == 0) { player->main_tick(); }
-            player->movement_step(); phase = (phase + 1) & 7U; accumulated -= 1.0 / 128;
+        if(exit_menu) {
+          if(display.pressed(GLFW_KEY_Q)) { break; }
+          if(display.pressed(GLFW_KEY_R)) {
+            runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission);
+            flight = std::make_unique<flanker::flight_view>(data,directory); start_audio(); exit_menu = false;
+          } else if(display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE)) {
+            runtime->resume(); exit_menu = false;
           }
+          accumulated = 0;
+        } else {
+          for(auto const &event : display.keys) {
+            if(event.key == GLFW_KEY_PAUSE) { if(event.action == GLFW_PRESS) { runtime->pause(); } continue; }
+            if(auto const code = flanker::flight_key_code(event.key)) { runtime->key(*code | (event.action == GLFW_RELEASE ? 128U : 0U)); }
+          }
+          if(display.focus_lost) { runtime->release_keys(); }
+          if(runtime->world().get(0x47bac0) == 7) { exit_menu = true; runtime->release_keys(); accumulated = 0; }
+          if(!exit_menu && runtime->speed()) {
+            accumulated += elapsed * runtime->speed();
+            while(accumulated >= 1.0 / 128) { runtime->step(); accumulated -= 1.0 / 128; }
+          } else { accumulated = 0; }
         }
-        auto const state{player->telemetry()}; flight->draw(frame, state, player->ticks(), phase);
-        display.title("Su-27 Flanker C++ — " + mission.title + (paused ? " [paused]" : state.impacted ? " [ground impact]" : ""));
+        auto const events{runtime->take_events()};
+        for(auto const &event : events) { flight->event(event); }
+        if(audio) {
+          try { audio->update(*runtime,events,exit_menu); }
+          catch(std::exception const &error) { std::cerr << "Sound stopped: " << error.what() << '\n'; audio.reset(); }
+        }
+        flight->draw(frame,*runtime);
+        if(exit_menu) {
+          // Temporary mission controls until the original editor shell is connected.
+          font.draw(frame,160,184,"MISSION PAUSED",15);
+          font.draw(frame,160,208,"ENTER: RESUME",15);
+          font.draw(frame,160,224,"R: RESTART MISSION",15);
+          font.draw(frame,160,240,"Q: QUIT",15);
+        }
+        display.title("Su-27 Flanker C++ — " + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));
       } else {
         if(display.pressed(GLFW_KEY_PAGE_DOWN)) {
           index = (index + 1) % names.size();

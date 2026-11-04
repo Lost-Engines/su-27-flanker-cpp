@@ -15,6 +15,7 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/audio/mixer.cpp src/audio/mixer.h
   src/simulation/mission_runtime.cpp src/simulation/mission_runtime.h
   src/simulation/mission_telemetry.cpp
   src/simulation/detail/mission_runtime_state.h src/simulation/detail/mission_runtime_connections.cpp
@@ -79,6 +80,7 @@ add_library(flanker_core
   src/render/actor_animation.cpp src/render/actor_animation.h
   src/render/scene.h
   src/simulation/mission_scene.cpp
+  src/simulation/mission_input.cpp
   src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
   src/render/cockpit.cpp src/render/cockpit.h
@@ -230,13 +232,18 @@ add_executable(flanker_render_world tools/render_world.cpp)
 configure_first_party(flanker_render_world)
 target_link_libraries(flanker_render_world PRIVATE flanker_core)
 
+add_library(flanker_audio_device STATIC src/platform/miniaudio_implementation.c)
+target_include_directories(flanker_audio_device SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
+target_link_libraries(flanker_audio_device PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+
 add_executable(flanker
+  src/platform/audio_output.cpp src/platform/audio_output.h
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
   src/platform/window.cpp src/platform/window.h
 )
 configure_first_party(flanker)
-target_link_libraries(flanker PRIVATE flanker_core glfw OpenGL::GL)
+target_link_libraries(flanker PRIVATE flanker_audio_device flanker_core glfw OpenGL::GL)
 if(WIN32)
   target_link_libraries(flanker PRIVATE shell32 ole32)
 endif()
@@ -391,3 +398,11 @@ target_link_libraries(flanker_render_mission PRIVATE flanker_core)
 add_executable(flanker_keyboard_check tools/keyboard_check.cpp)
 configure_first_party(flanker_keyboard_check)
 target_link_libraries(flanker_keyboard_check PRIVATE flanker_core)
+
+add_executable(flanker_audio_check tools/audio_check.cpp)
+configure_first_party(flanker_audio_check)
+target_link_libraries(flanker_audio_check PRIVATE flanker_core)
+
+add_executable(flanker_audio_device_check tools/audio_device_check.cpp src/platform/audio_output.cpp)
+configure_first_party(flanker_audio_device_check)
+target_link_libraries(flanker_audio_device_check PRIVATE flanker_core flanker_audio_device)

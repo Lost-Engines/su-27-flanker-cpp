@@ -15,11 +15,13 @@ flight_view::flight_view(game_data const &data, std::filesystem::path const &dir
   for(uint32_t i{0}; i < data.metadata.size(); ++i) { c.put<int16_t>(0x47e9ac + i * 18, data.metadata[i].radius); }
   c.put<uint32_t>(0x51ae7c, subject_address); c.put<uint32_t>(0x482450, subject_address);
   c.put(subject_address + 4, 1);
-  for(auto const &[address, table] : std::array<std::pair<uint32_t, uint32_t>, 2>{{{0x484dc0, 0x45eb30}, {0x51ae68, 0x45eb60}}}) {
-    c.put<uint32_t>(address, table); c.put<uint16_t>(address + 4, 0x1010); c.put<uint16_t>(address + 6, 0x100); c.put<int16_t>(address + 12, 64);
+  for(auto const &row : std::array<std::array<uint32_t,4>,6>{{
+    {0x484dc0,0x45eb30,0x1010,0x100}, {0x51ae80,0x45eb30,0x810,0x200}, {0x484df0,0x45eb30,0x1110,0},
+    {0x484da8,0x45eb30,0xa10,0}, {0x51ae68,0x45eb60,0x1010,0x100}, {0x484e08,0x45eb60,0x1110,0}}}) {
+    auto const address{row[0]}; bool const chase{row[1] == 0x45eb60}; c.put<uint32_t>(address,row[1]); c.put<uint16_t>(address + 4,row[2]); c.put<uint16_t>(address + 6,row[3]);
+    c.put<int16_t>(address + 12,64); c.put<int16_t>(address + 14,chase ? 0 : -1365); c.put<int16_t>(address + 16,chase ? 0 : 455);
   }
-  c.put<int16_t>(0x484dce, -1365); c.put<int16_t>(0x484dd0, 455);
-  c.put<uint32_t>(0x30040000, 0x45e5e0); c.put<int16_t>(0x30040000 + 20, -1);
+  c.put<uint32_t>(0x484dd8,0x45e5e0); c.put<int16_t>(0x484dd8 + 20,-1);
   c.actor_class = [](uint32_t) { return 0x3006U; };
   c.lookup = [](int16_t) { return subject_address; };
   auto const palette{data.image.read(0x47e380, 708)}; std::copy(palette.begin(), palette.end(), lighting.palette.begin());
@@ -43,8 +45,8 @@ void flight_view::centre(bool const down) { head_x = 0; head_y = down ? -240 : 0
 void flight_view::select(flight_camera const camera) {
   if(camera_mode == camera) { cycle_subject = true; }
   else {
-    if(camera_mode == flight_camera::outside) { cameras.outside_key(controller(), 1); }
-    else if(camera_mode == flight_camera::chase) { cameras.chase_key(controller(), 1); }
+    if(outside_camera()) { cameras.outside_key(controller(), 1); }
+    else if(chase_camera()) { cameras.chase_key(controller(), 1); }
     camera_mode = camera; camera_changed = true; cycle_subject = false;
   }
 }
@@ -54,9 +56,34 @@ flight_camera flight_view::selected() const { return camera_mode; }
 uint32_t flight_view::controller() const {
   switch(camera_mode) {
   case flight_camera::outside: return 0x484dc0;
-  case flight_camera::tower: return 0x30040000;
+  case flight_camera::tower: return 0x484dd8;
+  case flight_camera::ground: return 0x51ae80;
+  case flight_camera::stores: return 0x484df0;
+  case flight_camera::stores_chase: return 0x484e08;
+  case flight_camera::ships: return 0x484da8;
   case flight_camera::chase: return 0x51ae68;
   default: return 0;
+  }
+}
+
+bool flight_view::outside_camera() const { return camera_mode == flight_camera::outside || camera_mode == flight_camera::ground || camera_mode == flight_camera::stores || camera_mode == flight_camera::ships; }
+bool flight_view::chase_camera() const { return camera_mode == flight_camera::chase || camera_mode == flight_camera::stores_chase; }
+
+void flight_view::event(simulation::runtime_event const &event) {
+  if(event.type != simulation::runtime_event::kind::camera_input) { return; }
+  auto const &v{event.values}; selection_modifiers = static_cast<uint32_t>(v[3]);
+  if(v[0] == 3) { if(camera_mode == flight_camera::cockpit) { centre(v[2] == 0x52); } return; }
+  if(v[0] == 2) { key(v[2],selection_modifiers); return; }
+  switch(v[1]) {
+  case 0x51ae94: select(flight_camera::cockpit); break;
+  case 0x484dc0: select(flight_camera::outside); break;
+  case 0x484dd8: select(flight_camera::tower); break;
+  case 0x51ae80: select(flight_camera::ground); break;
+  case 0x484df0: select(flight_camera::stores); break;
+  case 0x51ae68: select(flight_camera::chase); break;
+  case 0x484e08: select(flight_camera::stores_chase); break;
+  case 0x484da8: select(flight_camera::ships); break;
+  default: break;
   }
 }
 
@@ -81,7 +108,7 @@ void flight_view::camera_world(simulation::detail::world_state const &e) {
   auto &c{cameras};
   // Retain retired camera subjects until the original camera releases them.
   std::set<uint32_t> held;
-  for(auto p : {0x484dc8U,0x51ae70U,0x51afd8U,0x51afdcU,0x482344U}) { held.insert(c.get<uint32_t>(p)); }
+  for(auto p : {0x484dc8U,0x51ae88U,0x484df8U,0x484db0U,0x484e10U,0x51ae70U,0x51afd8U,0x51afdcU,0x482344U}) { held.insert(c.get<uint32_t>(p)); }
   for(auto it{c.blocks.lower_bound(0x20000000)}; it != c.blocks.end() && it->first < 0x30000000;) {
     if(held.contains(it->first)) { c.put<uint32_t>(it->first + 0x87,c.get<uint32_t>(it->first + 0x87) & ~0x8000U); ++it; }
     else { it = c.blocks.erase(it); }
@@ -108,10 +135,10 @@ void flight_view::update_camera(flight::player_telemetry const &p, int32_t const
   if(!world) { c.put<uint32_t>(subject_address + 0x87, p.visuals.actor_flags | 0x8000); } c.put<uint8_t>(subject_address + 18, p.visuals.side);
   c.put<uint8_t>(0x4643fc, p.visuals.side); c.put(0x462b70, tick);
   c.put(0x462b90, sub_tick ? tick - 1 : tick); c.put(0x462b94, sub_tick);
-  auto const address{controller()};
+  auto const address{controller()}; c.put<uint32_t>(0x462da0,selection_modifiers);
   auto const command{[&](int code) {
-    if(camera_mode == flight_camera::chase) { c.chase_key(address, code); }
-    else if(camera_mode == flight_camera::outside) { c.outside_key(address, code); }
+    if(chase_camera()) { c.chase_key(address, code); }
+    else if(outside_camera()) { c.outside_key(address, code); }
     else if(camera_mode == flight_camera::tower) { c.tower_key(address, code); }
   }};
   if(camera_mode == flight_camera::tower) {
@@ -122,8 +149,8 @@ void flight_view::update_camera(flight::player_telemetry const &p, int32_t const
   }
   for(auto const &[code, modifiers] : camera_keys) { c.put<uint32_t>(0x462da0, modifiers); command(code); }
   camera_keys.clear(); c.put(0x462da0, 0); camera_changed = false; cycle_subject = false;
-  if(camera_mode == flight_camera::outside) { c.outside_frame(address); }
-  else if(camera_mode == flight_camera::chase) { c.chase_frame(address); }
+  if(outside_camera()) { c.outside_frame(address); }
+  else if(chase_camera()) { c.chase_frame(address); }
   else if(camera_mode == flight_camera::tower) { c.tower_frame(address); }
 }
 

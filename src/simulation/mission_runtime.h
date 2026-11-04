@@ -10,7 +10,7 @@
 namespace flanker::simulation {
 
 struct runtime_event {
-  enum class kind { sound, sound_start, camera, contact, log, blast, crater, feedback };
+  enum class kind { sound, sound_start, camera, contact, log, blast, crater, feedback, camera_input, settings };
   kind type;
   int32_t tick{0};
   std::array<int32_t, 8> values{};
@@ -26,6 +26,10 @@ public:
   flight::controls input;
   void step(); // One 1/128-second movement step; actors update every eight steps.
   void key(uint32_t scan_code);
+  void release_keys();
+  int speed() const;
+  void pause();
+  void resume();
   void command(uint16_t actions, uint16_t navigation = 0);
   flight::player_telemetry telemetry() const;
   world_scene scene();

@@ -40,7 +40,7 @@ void mission_runtime::implementation::connect() {
   this->sensors.notify = [this](auto const &v) { e.enqueue(v); };
   this->sensors.scan_complete = [this] { record(runtime_event::kind::contact,{}); };
   this->sensors.sound = [this](int32_t a,int32_t b) { record(runtime_event::kind::sound,{a,b}); };
-  this->sensors.camera_key = [this](uint32_t a,uint32_t b) { record(runtime_event::kind::camera,{narrow32(a),narrow32(b)}); };
+  this->sensors.camera_key = [this](uint32_t a,uint32_t b) { record(runtime_event::kind::camera_input,{2,narrow32(a),narrow32(b),e.get(0x462da0)}); };
   surface_sensors.line_of_sight = [this](uint32_t a,uint32_t b) { return visible(a,b); };
   surface_sensors.random = [this](uint16_t n) { return random(n); };
   surface_sensors.notify = this->sensors.notify;
@@ -144,7 +144,7 @@ int32_t mission_runtime::implementation::player_call(player_request const kind,s
   case tail: return narrow32(formation_tail(e,player_address));
   case wingman_message: ai(static_cast<uint32_t>(argument(0))).message(argument(1)); break;
   case wingman_payload: return ai(static_cast<uint32_t>(argument(0))).select_payload(static_cast<uint32_t>(argument(1)));
-  case camera_key: record(runtime_event::kind::camera,{argument(0)}); break;
+  case camera_key: record(runtime_event::kind::camera_input,{2,e.get(0x465970),argument(0),e.get(0x462da0)}); break;
   case crash_feedback: record(runtime_event::kind::feedback,{}); break;
   case flight_completed: group_complete(player_address); break;
   case crash_effect: explode(player_address,player_address,0x4663c8); break;

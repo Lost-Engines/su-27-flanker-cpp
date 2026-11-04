@@ -37,7 +37,9 @@ void mission_runtime::implementation::connect_combat() {
   destruction.detach = [this](uint32_t a) { scenery.detach(a); }; destruction.update = e.update_placement; destruction.remove = [this](uint32_t a) { scenery.remove(a); };
 }
 uint32_t mission_runtime::implementation::make_effect(effect_request const &request) {
-  auto const a{allocate_actor(194)}; shape_effect v{e,a}; v.random = surface_sensors.random; v.initialise(request); e.register_actor(a); return a;
+  auto const a{allocate_actor(194)}; shape_effect v{e,a}; v.random = surface_sensors.random; v.initialise(request);
+  if(request.dropped_store) { e.put<uint32_t>(a,0x45e6c0); e.put<uint32_t>(a + 0x87,(e.get<uint32_t>(a + 0x87) & ~16U) | 256); }
+  e.register_actor(a); return a;
 }
 uint32_t mission_runtime::implementation::make_trail(uint32_t const parent,uint8_t const colour,uint8_t const width,int32_t const extent,uint8_t const flags,bool const insert,std::optional<vector3s> offset) {
   auto const a{allocate_actor(671)}; trail_actor{e,a}.initialise(parent,colour,width,extent,flags,offset); if(insert) { e.register_actor(a); } return a;
@@ -88,7 +90,7 @@ int32_t mission_runtime::implementation::tick_actor(uint32_t const a) {
     ballistic_actor v{e,a}; v.collision = [this,a] { return collision.step(a,a + 0xba); };
     v.explosion = [this,a](uint32_t d,uint32_t victim) { explode(a,a,d,victim); }; return v.tick();
   }
-  case 0x45e670: return shape_effect{e,a}.tick();
+  case 0x45e6c0: case 0x45e670: return shape_effect{e,a}.tick();
   case 0x45ec58: return blast_actor{e,a}.tick();
   case 0x45e000: return trail_actor{e,a}.tick();
   case 0x45e808: { ejection_actor v{e,a,data.trigonometry,angles}; v.eject = [this](uint32_t parent,int32_t mode) { ejection.eject(parent,mode); }; return v.tick(); }
@@ -106,7 +108,7 @@ void mission_runtime::implementation::move_actor(uint32_t const a) {
   case 0x45e0e8: player.movement_step(); break;
   case 0x45e710: detail::move_aircraft(e,a); break;
   case 0x45e4b0: case 0x45e1e8: case 0x45ebb0: move_projectile(e,a); break;
-  case 0x45e670: case 0x45e808: detail::move_actor(e,a); break;
+  case 0x45e6c0: case 0x45e670: case 0x45e808: detail::move_actor(e,a); break;
   default: throw format_error{"unknown actor movement"};
   }
 }

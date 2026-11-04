@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -17,6 +18,10 @@ public:
   glfw_runtime &operator=(glfw_runtime const &) = delete;
 };
 
+std::optional<uint8_t> flight_key_code(int key);
+
+struct key_event { int key; int action; };
+
 class window {
 public:
   explicit window(int scale = 0);
@@ -31,6 +36,8 @@ public:
   bool pressed(int key) const;
   std::array<double, 2> mouse_delta{};
   double wheel_delta{0};
+  std::vector<key_event> keys;
+  bool focus_lost{false};
   GLFWwindow *get() const;
 
 private:

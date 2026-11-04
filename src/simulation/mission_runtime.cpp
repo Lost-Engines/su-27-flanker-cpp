@@ -12,7 +12,7 @@ mission_runtime::implementation::implementation(game_data const &data, mission c
   : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
-    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e} {
+    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e} {
   auto const raw{data.image.read(0x462658, angles.size() * 2)};
   for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   // Load original constants and zero-initialised globals as data, never machine code.
@@ -27,7 +27,7 @@ mission_runtime::implementation::implementation(game_data const &data, mission c
     if(p + size > 0x30000000) { throw format_error{"temporary mission arena exhausted"}; }
     e.blocks.emplace(p,bytes(size)); return p;
   };
-  connect(); connect_combat(); initialise();
+  connect(); connect_combat(); connect_input(); initialise();
 }
 
 int32_t mission_runtime::implementation::random(uint16_t const bound) {
@@ -54,6 +54,8 @@ void mission_runtime::implementation::register_side(uint8_t const side) {
 void mission_runtime::implementation::initialise() {
   for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
   e.put<uint32_t>(0x4643f8,0x35314d46); e.put(0x464400,scenario.header[14] & 1);
+  e.put(0x464404,(scenario.header[14] & 2) ? 0 : 0x1001); e.put(0x464408,(scenario.header[14] & 4) != 0);
+  e.put(0x4643fc,scenario.header[10]); e.put(0x464414,scenario.header[11] == 1);
   e.put<uint32_t>(0x465768,binary_view{scenario.header}.read<uint32_t>(6));
   e.put(0x4645e0,1); e.put(0x4659c8,3); e.put(0x462b70,0); e.put(0x482860,0);
   e.put<uint32_t>(0x465de4,e.allocate(12)); guard = e.allocate(4);
@@ -77,6 +79,7 @@ void mission_runtime::implementation::initialise() {
   for(uint32_t j{0}; j < weather.size(); ++j) { e.put<int16_t>(0x465770 + j * 2,weather[j]); }
   for(auto const &r : scenario.records) { if(r.kind == 2) { surface(r.payload); } }
   for(auto const &flight : scenario.aircraft) { spawner.prepare(e.allocate(26),flight); }
+  e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.put<uint32_t>(0x465970,0x51ae94);
   tasks.advance(); input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
 }
 
@@ -102,7 +105,7 @@ void mission_runtime::implementation::surface(std::span<uint8_t const> descripto
 
 void mission_runtime::implementation::step() {
   if(!fine) {
-    input.update();
+    keys.latch(); input.update();
     e.put<int16_t>(0x462a34,input.pitch); e.put<int16_t>(0x462a36,input.roll); e.put<int16_t>(0x462a38,input.rudder); e.put<int16_t>(0x462a3a,input.throttle);
     e.put<int16_t>(0x462a3c,input.trim_roll); e.put<int16_t>(0x462a3e,input.trim_pitch); e.put<int16_t>(0x462a40,input.trim_rudder);
     tasks.advance(); e.main_tick(guard); input.pitch = e.get<int16_t>(0x462a34);
@@ -114,7 +117,11 @@ void mission_runtime::implementation::step() {
 mission_runtime::mission_runtime(game_data const &data, mission const &scenario) : state{std::make_unique<implementation>(data,scenario,input)} {}
 mission_runtime::~mission_runtime() = default;
 void mission_runtime::step() { state->step(); }
-void mission_runtime::key(uint32_t const key) { if(player_present()) { state->player.system_key(key); } }
+void mission_runtime::key(uint32_t const key) { state->keys.event(key); state->read_input(); }
+void mission_runtime::release_keys() { state->keys.release_all(); state->read_input(); }
+int mission_runtime::speed() const { return state->e.get<uint16_t>(0x462ba8); }
+void mission_runtime::pause() { state->keys.event(0x1f); }
+void mission_runtime::resume() { state->e.put<int16_t>(0x462ba8,1); state->e.put(0x47bac0,0); }
 void mission_runtime::command(uint16_t const actions, uint16_t const navigation) {
   auto &e{state->e}; e.put<uint16_t>(0x462a30,e.get<uint16_t>(0x462a30) | actions); e.put<uint16_t>(0x462a32,e.get<uint16_t>(0x462a32) | navigation);
 }

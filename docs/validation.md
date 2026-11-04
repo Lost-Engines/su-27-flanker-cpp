@@ -542,3 +542,29 @@ Local checkers and fixtures:
 
 Each takes an installation directory and a fixture path. Fixtures remain in the
 local analysis workspace.
+
+
+## Mutable scenery and complete scenery collision
+
+The C++ placement store, static-object constructor and spatial iterator match
+**19,500** native cases. Coverage includes adding/reusing/growing slots, moving
+objects between cells, removing/detaching actors, crater insertion, lazy creation
+of actors, model filters and collision candidate rejection. Of these, 1,500 run
+the complete original search and contact scheduler together; only the map-cache
+lookup and allocation interfaces are supplied.
+
+Another **2,048** comparisons load placements from 512 real map cells at all four
+scenery-detail settings. They compare the filtered slot bytes, initial health,
+headings and counts against the original loader. Both suites pass address and
+undefined-behaviour sanitizers.
+
+The reconstruction preserves the search's sea-level altitude component and its
+strict range boundary. It also retains the different legacy/SCE rotations when
+creating an object's collision basis. Rendering and collision poses are distinct
+in that path. The in-memory cache keeps changed cells for the mission; original
+disk-cache eviction and save-file integration are separate work.
+
+`flanker_scenery_check INSTALLATION FIXTURES` reads local SCY1 captures:
+
+- `scenery.scy`: `3c279d243808c4794ea38694a7e7a4b566a15bc5160e0838f0ca2a0fc9e6eecb`.
+- `scenery-resources.scy`: `c6571d160c92899deb53c9bea988c7bac9ea76fcc93a13d18ac26f043da21e01`.

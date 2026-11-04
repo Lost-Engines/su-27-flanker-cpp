@@ -35,7 +35,7 @@ flight::player_telemetry mission_runtime::telemetry() const {
     p.get<uint16_t>(0x7f),e.get<uint32_t>(0x481d34),e.get(0x47bac0) != 0,p.get<int16_t>(0xef),p.get<int16_t>(0xeb),p.get<int16_t>(0xed),
     p.vector(0x95),p.vector(0xf3),p.vector(0x2fa),p.basis(0x21c),{e.get(0x463c8c),e.get(0x463c90)},p.get(0x304),p.get(0x1c2),
     e.get<uint16_t>(0x481d10),p.get(0x33a),p.get<int16_t>(0x2f8),p.vector(0x2dc),p.basis(0x23a),nav,
-    narrow32(int64_t{binary_view{state->scenario.header}.read<int32_t>(2)} + ticks()),e.get(0x4657a0),e.get(0x465798),
+    e.get(0x462b70),e.get(0x4657a0),e.get(0x465798),
     binary_view{state->scenario.header}.read<uint32_t>(6),
     {p.get<uint32_t>(0x87),p.get<uint16_t>(0xf9),p.get<uint16_t>(0x107),p.get<uint8_t>(0x12),p.get<uint8_t>(0xea),
       {e.get<int16_t>(0x481b72),e.get<int16_t>(0x481b70),e.get<int16_t>(0x481b74)},e.get(0x463824),

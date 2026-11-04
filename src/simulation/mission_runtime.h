@@ -36,7 +36,7 @@ public:
   void command(uint16_t actions, uint16_t navigation = 0);
   flight::player_telemetry telemetry() const;
   world_scene scene();
-  int32_t ticks() const;
+  int32_t ticks() const; // Elapsed ticks; telemetry().mission_time is the absolute mission clock.
   uint8_t substep() const;
   bool player_present() const;
   detail::world_state const &world() const;
@@ -44,6 +44,10 @@ public:
   std::vector<runtime_event> take_events();
   debrief_log const &debrief() const;
   mission recorded_mission() const;
+  bool can_save_recording() const;
+  bool can_recover() const;
+  void recover();
+  mission saved_mission(); // Original tactical save, not a suspended-machine snapshot.
   bool replaying() const;
   bool replay_finished() const;
 private:

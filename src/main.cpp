@@ -207,12 +207,19 @@ int main(int const argc, char const *const *const argv) {
           if(display.pressed(GLFW_KEY_M)) {
             browsing = true; audio.reset(); missions->reload(); display.capture(false); continue;
           }
-          if(display.pressed(GLFW_KEY_F)) {
+          if(display.pressed(GLFW_KEY_S) && !runtime->replaying()) {
+            try {
+              auto const path{flanker::save_user_file("saves","situation",".mis",flanker::encode_mission(runtime->saved_mission()))};
+              flight_notice = "SAVED: " + path.filename().string();
+            } catch(std::exception const &error) { flight_notice = "Could not save situation"; std::cerr << error.what() << '\n'; }
+          }
+          if(display.pressed(GLFW_KEY_F) && runtime->can_save_recording()) {
             try {
               auto const path{flanker::save_user_file("recordings","flight",".mis",flanker::encode_mission(runtime->recorded_mission()))};
               flight_notice = "SAVED: " + path.filename().string();
             } catch(std::exception const &error) { flight_notice = "Could not save recording"; std::cerr << error.what() << '\n'; }
           }
+          if(display.pressed(GLFW_KEY_C) && runtime->can_recover()) { runtime->recover(); exit_menu = false; }
           if(display.pressed(GLFW_KEY_R)) {
             launch(runtime->replaying()); exit_menu = false;
           } else if(!runtime->replay_finished() && (display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE))) {
@@ -260,9 +267,11 @@ int main(int const argc, char const *const *const argv) {
           font.draw(frame,160,224,"R: RESTART MISSION",15);
           font.draw(frame,160,240,"M: CHOOSE ANOTHER MISSION",15);
           font.draw(frame,160,256,"D: MISSION DEBRIEF",15);
-          font.draw(frame,160,272,"F: SAVE FLIGHT RECORDING",15);
-          font.draw(frame,160,288,"O: FLIGHT OPTIONS",15);
-          font.draw(frame,160,304,"Q: QUIT",15);
+          if(runtime->can_save_recording()) { font.draw(frame,160,272,"F: SAVE FLIGHT RECORDING",15); }
+          if(!runtime->replaying()) { font.draw(frame,160,288,"S: SAVE SITUATION",15); }
+          font.draw(frame,160,304,"O: FLIGHT OPTIONS",15);
+          if(runtime->can_recover()) { font.draw(frame,160,320,"C: RECOVER AIRCRAFT",15); }
+          font.draw(frame,160,336,"Q: QUIT",15);
           if(!flight_notice.empty()) { font.draw(frame,16,448,flight_notice,15); }
         }
         display.title(std::string{"Su-27 Flanker C++ — "} + (runtime->replaying() ? "Recording: " : "") + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));

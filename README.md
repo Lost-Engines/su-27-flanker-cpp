@@ -3,7 +3,7 @@
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
 1.5. Missions now run with aircraft, ground units, weapons, sensors, damage,
 live cockpit instruments and sound. This is still a work in progress: the
-mission editor and complete world-state save/load are not yet connected.
+mission editor and multiplayer are not yet connected.
 
 The program reads an existing installation. Original game assets, executables,
 disc images and extracted resources are not included in this repository.
@@ -101,6 +101,14 @@ saved under `~/.local/share/flanker-cpp/recordings` on Linux, or beneath
 They replay the flight from its starting mission; they are not resumable saves.
 Network recordings are not yet supported. Use the same ground-detail setting
 when replaying: the original recording format does not store this preference.
+
+S saves the current situation from the pause menu. Load it from **Saved situations**
+in the mission browser. These use the original tactical-save format: aircraft,
+stores, routes, ground units and lasting damage survive; in-flight projectiles
+and transient effects do not. Files go in the `saves` subdirectory alongside
+recordings. C recovers the aircraft after a crash or ejection when the mission
+permits it. Recovery is not represented in the original recording format, so
+recording export is unavailable afterwards; saving the situation still works.
 
 ## Resource inspectors
 

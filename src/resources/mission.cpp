@@ -75,9 +75,9 @@ mission decode_mission(std::span<uint8_t const> const data) {
       switch(kind) {
       case 2: file.require(size == (legacy ? 18 : 21), "surface unit length"); break;
       case 4: file.require(!legacy || size == 12, "legacy point length"); break;
-      case 8: file.require(size == 10, "map reference length"); break;
+      case 8: file.require(size == 10, "scheduled failure length"); break;
       case 10: file.require(size == 52, "weather length"); break;
-      case 12: file.require(size == 13, "point length"); break;
+      case 12: file.require(size == 13, "scenery target length"); break;
       case 21: file.require(size == 20, "saved blast record length"); break;
       case 22: file.require(size == 20, "saved crater record length"); break;
       default: break;

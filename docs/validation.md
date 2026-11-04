@@ -1105,3 +1105,65 @@ tests are retained. `flanker_scenery_history_check INSTALL FIXTURE` reads local
 HST1 captures, SHA256
 `f5f99117ff4b43a7b1a7d76a3ae560c81ba643a5dd79fc76c8ac9d4116141d8a`.
 These component checks do not establish complete saved-mission export.
+
+
+## Mission clock, timed tasks and tactical saving
+
+The mission clock starts at the header's absolute time, using the original
+millisecond/fine-clock conversion and even-tick rounding. Recordings and public
+elapsed-tick counters use a separate origin. Header permissions, random seed,
+system health and player strength match 5,000 native `0x42a780` cases, including
+32-bit fine-clock wrap. MRL1 SHA-256:
+`5668281def10dc69144ad17bd34daf2b80b076020ca33f633ff44197e5dc0118`.
+The rules fixture and a joystick record/replay scenario pass ASan/UBSan.
+
+Record 8 schedules a system failure; record 12 assigns allegiance to a scenery
+target selected three ticks later. Constructors, queue changes, handlers and
+reference counts match 6,000 native cases. MTS1 SHA-256:
+`f0bd4ca11f75fb6b858836cc17d213521596daeb3f8993606bac38b4b0cab74f`.
+The native long-failure-delay rescheduling and neutral-target side rules are
+preserved. SURVLNCE matches 1,600 native ticks through several failures;
+RUNWAY/TIMED1 matches all 5,676 ticks with its two target tasks enabled.
+
+`flanker_mission_save_check` compares 5,000 native writers: current aircraft,
+pending launches, failures, complete active/retired/destroyed actor selection,
+and queued-task selection. Both emitted records and all supplied state bytes
+match. MSV1 SHA-256:
+`9158b18773386349f9fbb4f3eeed6383f0aefad41614ecf6dca0edec406c7d66`.
+The task and writer fixtures also pass ASan/UBSan.
+
+Saves are original FM15 tactical situations, not suspended processes. The
+pending-failure writer subtracts the absolute clock from its remaining-duration
+field rather than its deadline; its unsigned wrap is retained. Projectile and
+transient-effect actors are omitted by the original writer. Save/load checks
+run each valid non-recorded installed mission for 1,600 ticks, save and decode
+its output, reload it, then continue for 256 ticks. This establishes bounded
+continuation, not equality with the unsaved flight. A virtual-display test
+checks the pause-menu action, exclusive user file creation, mission-browser
+category and continued flight after reload.
+
+## Aircraft recovery and shared-route lifetime
+
+`flanker_recovery_check` compares 3,000 native `0x407dd0` calls with replacement
+task construction and scheduling. Actor/trail retirement, retained route,
+minimum altitude/speed, fresh descriptor, allocation order and country registration
+match. RCV1 SHA-256:
+`c84960632a9055957d6b1db17ce95e6e011abd9261850021aea61fa2951d8555`.
+It passes ASan/UBSan. `flanker_recovery_flight_check` ejects, recovers, continues,
+saves and reloads the replacement, also under sanitizers. Mission permissions
+and playback restrictions gate the menu action. Native recovery is not encoded
+in the input stream; recording export is disabled afterwards rather than writing
+a flight that cannot replay. Tactical saves remain available.
+
+FURBALL exposed an original shared-route lifetime bug. An attack-count write to
+waypoint zero (`0x439fd7`) replaces the route-owner count. The original AI
+destructor (`0x433225`–`0x433237`) then decrements that field and frees the route
+while surviving aircraft still reference it. Native execution confirms the
+write at elapsed tick 734; an isolated native destructor from the tick-1523
+state requests freeing it with three other owners. The longer original trace
+currently stops at tick 852 on a terrain-cache allocation mismatch and is not
+claimed as a complete FURBALL comparison.
+
+The reconstruction preserves the original field arithmetic but retains route
+storage while another aircraft or queued launch uses it. This deliberately
+avoids the undefined original access. FURBALL now saves and reloads successfully.

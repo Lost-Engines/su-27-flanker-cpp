@@ -8,7 +8,7 @@
 
 namespace flanker {
 namespace {
-constexpr std::array<std::string_view,7> categories{"All","Training","Pilot","Squadron leader","General","Unclassified","Recordings"};
+constexpr std::array<std::string_view,8> categories{"All","Training","Pilot","Squadron leader","General","Unclassified","Recordings","Saved situations"};
 constexpr size_t visible_rows{22}, text_rows{35};
 std::vector<std::string> wrap(std::string_view const source,size_t const width) {
   std::vector<std::string> lines; std::string line,word;
@@ -30,7 +30,7 @@ std::vector<std::string> wrap(std::string_view const source,size_t const width) 
 void fill(framebuffer &frame,int left,int top,int right,int bottom,uint8_t colour) {
   for(int y{top}; y <= bottom; ++y) { std::fill(frame.pixels.begin() + y * frame.width + left,frame.pixels.begin() + y * frame.width + right + 1,colour); }
 }
-int classification(mission const &m) { if(!m.recording.empty()) { return 6; } return m.header[11] >= 1 && m.header[11] <= 4 ? m.header[11] : 5; }
+int classification(mission_choice const &entry) { if(entry.saved) { return 7; } auto const &m{entry.scenario}; if(!m.recording.empty()) { return 6; } return m.header[11] >= 1 && m.header[11] <= 4 ? m.header[11] : 5; }
 }
 
 mission_menu::mission_menu(game_data const &data,std::filesystem::path const &directory)
@@ -49,14 +49,16 @@ void mission_menu::reload() {
   std::vector<std::filesystem::path> locations{missions}; locations.insert(locations.end(),extras.begin(),extras.end());
   auto const recordings{user_data_directory() / "recordings"};
   if(std::filesystem::is_directory(recordings)) { locations.push_back(recordings); }
+  auto const saves{user_data_directory() / "saves"};
+  if(std::filesystem::is_directory(saves)) { locations.push_back(saves); }
   for(auto const &location : locations) { for(auto const &entry : std::filesystem::recursive_directory_iterator{location}) {
     if(!entry.is_regular_file() || lower_ascii(entry.path().extension().string()) != ".mis") { continue; }
-    try { choices.push_back({entry.path(),decode_mission(read_file(entry.path()))}); }
+    try { choices.push_back({entry.path(),decode_mission(read_file(entry.path())),location == saves}); }
     catch(format_error const &error) { std::cerr << entry.path().filename().string() << ": " << error.what() << '\n'; }
   }
   }
   std::ranges::sort(choices,[](mission_choice const &a,mission_choice const &b) {
-    int const ca{classification(a.scenario)},cb{classification(b.scenario)};
+    int const ca{classification(a)},cb{classification(b)};
     return ca != cb ? ca < cb : lower_ascii(a.path.generic_string()) < lower_ascii(b.path.generic_string());
   });
   if(choices.empty()) { throw format_error{"no readable missions in MISSION"}; }
@@ -78,7 +80,7 @@ void mission_menu::prepare() {
 }
 void mission_menu::filter() {
   filtered.clear();
-  for(size_t i{0}; i < choices.size(); ++i) { if(!category || classification(choices[i].scenario) == category) { filtered.push_back(i); } }
+  for(size_t i{0}; i < choices.size(); ++i) { if(!category || classification(choices[i]) == category) { filtered.push_back(i); } }
   selection = scroll = 0; prepare();
 }
 void mission_menu::move(int const amount) {
@@ -96,7 +98,7 @@ mission_menu::action mission_menu::update(window const &input) {
   if(input.pressed(GLFW_KEY_M)) { mirrors = !mirrors; }
   if(input.pressed(GLFW_KEY_ESCAPE)) { return action::quit; }
   if(input.pressed(GLFW_KEY_LEFT) || input.pressed(GLFW_KEY_RIGHT)) {
-    category = (category + (input.pressed(GLFW_KEY_RIGHT) ? 1 : 6)) % 7; filter();
+    category = (category + (input.pressed(GLFW_KEY_RIGHT) ? 1 : 7)) % 8; filter();
   }
   if(input.pressed(GLFW_KEY_DOWN)) { move(1); } if(input.pressed(GLFW_KEY_UP)) { move(-1); }
   if(input.pressed(GLFW_KEY_HOME)) { move(-static_cast<int>(choices.size())); }
@@ -111,7 +113,7 @@ mission_menu::action mission_menu::update(window const &input) {
       if(x >= 500 && y < 30) { return action::options; }
       else if(x >= 360 && y < 30) { mirrors = !mirrors; }
       else if(x < 472 && y >= 460 && replay_available) { return action::replay; }
-      else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 6 : 1)) % 7; filter(); }
+      else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 7 : 1)) % 8; filter(); }
       else if(x < 248 && y >= 64 && y < 64 + static_cast<int>(visible_rows) * 16) {
         size_t const row{scroll + static_cast<size_t>((y - 64) / 16)};
         if(row < filtered.size()) { selection = row; prepare(); }
@@ -141,7 +143,7 @@ void mission_menu::draw(framebuffer &target) const {
   if(!filtered.empty()) {
     auto const &entry{selected()}; auto const title{wrap(entry.scenario.title,45)};
     for(size_t j{0}; j < std::min<size_t>(2,title.size()); ++j) { small.draw(target,264,64 + static_cast<int>(j) * 10,title[j],15); }
-    small.draw(target,264,90,std::string{categories[static_cast<size_t>(classification(entry.scenario))]},14);
+    small.draw(target,264,90,std::string{categories[static_cast<size_t>(classification(entry))]},14);
     small.draw(target,264,104,entry.path.filename().string().substr(0,45),7);
     for(size_t j{0}; j < text_rows && j + text_scroll < briefing.size(); ++j) { small.draw(target,264,130 + static_cast<int>(j) * 8,briefing[j + text_scroll],7); }
     if(briefing.size() > text_rows) { small.draw(target,264,423,"PAGE UP/DOWN: MORE BRIEFING",14); }

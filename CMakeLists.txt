@@ -17,6 +17,10 @@ endfunction()
 add_library(flanker_core
   src/audio/mixer.cpp src/audio/mixer.h
   src/simulation/mission_runtime.cpp src/simulation/mission_runtime.h
+  src/simulation/detail/mission_save.cpp src/simulation/detail/mission_save.h
+  src/simulation/detail/mission_tasks.cpp src/simulation/detail/mission_tasks.h
+  src/simulation/detail/mission_rules.cpp src/simulation/detail/mission_rules.h
+  src/simulation/mission_persistence.cpp
   src/simulation/mission_telemetry.cpp
   src/simulation/detail/mission_runtime_state.h src/simulation/detail/mission_runtime_connections.cpp
   src/simulation/detail/mission_runtime_combat.cpp src/simulation/detail/mission_runtime_lifetime.cpp
@@ -450,3 +454,26 @@ target_link_libraries(flanker_joystick_check PRIVATE flanker_core)
 add_executable(flanker_scenery_history_check tools/scenery_history_check.cpp)
 configure_first_party(flanker_scenery_history_check)
 target_link_libraries(flanker_scenery_history_check PRIVATE flanker_core)
+
+add_executable(flanker_mission_rules_check tools/mission_rules_check.cpp)
+configure_first_party(flanker_mission_rules_check)
+target_link_libraries(flanker_mission_rules_check PRIVATE flanker_core)
+
+add_executable(flanker_mission_tasks_check tools/mission_tasks_check.cpp)
+configure_first_party(flanker_mission_tasks_check)
+target_link_libraries(flanker_mission_tasks_check PRIVATE flanker_core)
+
+add_executable(flanker_mission_save_check tools/mission_save_check.cpp)
+configure_first_party(flanker_mission_save_check)
+target_link_libraries(flanker_mission_save_check PRIVATE flanker_core)
+
+add_executable(flanker_save_roundtrip_check tools/save_roundtrip_check.cpp)
+configure_first_party(flanker_save_roundtrip_check)
+target_link_libraries(flanker_save_roundtrip_check PRIVATE flanker_core)
+
+add_executable(flanker_recovery_flight_check tools/recovery_flight_check.cpp)
+target_link_libraries(flanker_recovery_flight_check PRIVATE flanker_core)
+configure_first_party(flanker_recovery_flight_check)
+add_executable(flanker_recovery_check tools/recovery_check.cpp)
+configure_first_party(flanker_recovery_check)
+target_link_libraries(flanker_recovery_check PRIVATE flanker_core)

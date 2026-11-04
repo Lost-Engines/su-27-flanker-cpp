@@ -16,7 +16,23 @@ void mission_runtime::implementation::destroy_actor(uint32_t const a) {
   case 0x45ec58: release(0xa2); break;
   case 0x45e710: {
     auto const route{e.get<uint32_t>(a + 0x103)};
-    if(route) { e.put<int16_t>(route + 16,e.get<int16_t>(route + 16) - 1); if(e.get<int16_t>(route + 16) <= 0) { e.blocks.erase(route); } }
+    if(route) {
+      e.put<int16_t>(route + 16,e.get<int16_t>(route + 16) - 1);
+      if(e.get<int16_t>(route + 16) <= 0) {
+        // Waypoint-zero attack counts can overwrite the original route's owner
+        // count. Retain its bounded storage while another aircraft or queued
+        // launch still refers to it, instead of reproducing a dangling pointer.
+        bool shared{e.get<uint32_t>(player_address + 0x103) == route};
+        for(auto const &[p,bytes] : e.blocks) {
+          if(shared) { break; }
+          if(p < 0x20000000 || p == a || bytes.size() < 20) { continue; }
+          binary_view const raw{bytes}; auto const kind{raw.read<uint32_t>(0)};
+          shared = (kind == 0x45e710 && bytes.size() >= 0x107 && raw.read<uint32_t>(0x103) == route)
+            || (kind == 0x45e5b0 && raw.read<uint32_t>(16) == route);
+        }
+        if(!shared) { e.blocks.erase(route); }
+      }
+    }
     release(0x252); release(0x24e); release(0x24a); e.blocks.erase(e.get<uint32_t>(a + 0x17d)); release(0x171); break;
   }
   case 0x45e2f8: {

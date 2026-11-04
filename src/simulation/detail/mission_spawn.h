@@ -28,6 +28,7 @@ public:
   std::function<void(uint32_t)> initial_spawn;
   void prepare(uint32_t task, aircraft_definition const &flight);
   int32_t spawn(uint32_t task);
+  void recover(uint32_t actor);
 private:
   world_state &e;
   game_data const &data;

@@ -4,6 +4,7 @@
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/ai_vectors.h"
 #include "simulation/detail/formation.h"
+#include "render/actor_animation.h"
 
 namespace flanker::simulation::detail {
 namespace {
@@ -106,6 +107,30 @@ void mission_spawner::prepare(uint32_t const task, aircraft_definition const &fl
   }
   auto const delay{e.get<uint32_t>(descriptor + 16)};
   schedule(task, e.get<uint32_t>(0x4643f8) > 0x32314d46 || delay ? delay : 1);
+}
+
+void mission_spawner::recover(uint32_t const actor) {
+  // 0x407dd0 retires the old aircraft and its attached plumes/trails, then
+  // schedules a single replacement with the original route and starting stores.
+  auto const retire{[&](uint32_t p) { e.put(0x4645f8,int64_t{e.get(0x4645f8)} + 1); e.put<uint32_t>(p + 0x87,e.get<uint32_t>(p + 0x87) & ~0x8000U); }};
+  if(e.get<uint32_t>(actor + 0x87) & 0x8000) { retire(actor); }
+  auto p{e.get<uint32_t>(0x482450)};
+  for(size_t n{0}; p; p = e.get<uint32_t>(p + 8),++n) {
+    check_chain(n); auto const kind{actor_class(e,p)};
+    if((kind == 0x300d && e.get<uint32_t>(p + 0xa2) == actor) || (kind == 0x300e && e.get<uint32_t>(p + 0xb7) == actor)) { retire(p); }
+  }
+  auto const descriptor{e.allocate(68)}; auto const original{e.read_bytes(actor + 0xa6,68)}; std::ranges::copy(original,e.mutable_bytes(descriptor,68).begin());
+  e.put(descriptor + 16,1); e.put<uint8_t>(descriptor + 4,0);
+  auto const count{e.get<uint8_t>(actor + 0xac)};
+  if(!count || count > 32) { throw format_error{"invalid player recovery route"}; }
+  e.put<uint8_t>(descriptor + 6,count); auto const route{e.allocate(count * 18U)};
+  auto position{e.vector<int32_t>(actor + 0x25)}; position[1] = std::max(32000,position[1]); e.set_vector(route,position);
+  e.put<int16_t>(route + 12,std::max(444,int{e.get<int16_t>(actor + 0x91)})); e.put<int16_t>(route + 14,0); e.put<int16_t>(route + 16,1);
+  auto const rest{e.read_bytes(e.get<uint32_t>(actor + 0x103) + 18,(count - 1U) * 18)}; std::ranges::copy(rest,e.mutable_bytes(route + 18,rest.size()).begin());
+  auto const task{e.allocate(26)}; e.put<uint32_t>(task,0x45e5b0); e.put<int16_t>(task + 20,0); e.put<uint8_t>(task + 23,0);
+  e.put<int16_t>(task + 24,e.get<int16_t>(actor + 0xff)); e.put<uint32_t>(task + 12,descriptor); e.put<uint32_t>(task + 16,route); e.put<uint8_t>(task + 22,1); e.put<uint8_t>(descriptor + 8,4);
+  e.put(0x46440c,int64_t{e.get(0x46440c)} + 1);
+  auto const mode{e.get<uint8_t>(0x482860)}; register_side(e.get<uint8_t>(descriptor + 2) | ((mode & 1) && !(mode & 2) ? 128 : 0)); schedule(task,1);
 }
 
 void mission_spawner::note_player_member(uint32_t const actor) {

@@ -183,7 +183,7 @@ void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission
   if(camera_mode == flight_camera::cockpit) {
     mission.prepare_cockpit(); head_x = mission.world().get<int16_t>(0x4631a0); head_y = mission.world().get<int16_t>(0x4631a4);
   }
-  draw_scene(target,mission.telemetry(),mission.ticks(),mission.substep(),&mission);
+  draw_scene(target,mission.telemetry(),mission.world().get(0x462b70),mission.substep(),&mission);
 }
 
 void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::mission_runtime *mission) {

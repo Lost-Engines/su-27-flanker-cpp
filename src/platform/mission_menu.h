@@ -9,6 +9,7 @@ namespace flanker {
 struct mission_choice {
   std::filesystem::path path;
   mission scenario;
+  bool saved{false};
 };
 
 // A portable entry point to the original missions and briefings. The original

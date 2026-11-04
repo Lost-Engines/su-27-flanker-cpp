@@ -11,6 +11,7 @@
 #include "simulation/detail/destruction.h"
 #include "simulation/detail/ejection.h"
 #include "simulation/detail/mission_spawn.h"
+#include "simulation/detail/mission_tasks.h"
 #include "simulation/detail/player_aircraft.h"
 #include "simulation/detail/player_sensors.h"
 #include "simulation/detail/surface_batteries.h"
@@ -33,6 +34,7 @@ struct mission_runtime::implementation {
   detail::scenery_history history;
   detail::collision_schedule collision;
   detail::task_queue tasks;
+  detail::mission_tasks special_tasks;
   detail::player_aircraft player;
   detail::player_sensors sensors;
   detail::weapon_deployment deployment;
@@ -50,9 +52,11 @@ struct mission_runtime::implementation {
   debrief_log flight_log;
   input_recorder recorder;
   std::optional<input_playback> playback;
+  uint32_t start_tick{0};
   uint32_t host_modifiers{0};
   std::array<bool,128> held_keys{};
   bool playback_complete{false};
+  bool recording_interrupted{false};
   std::optional<flight::joystick_sample> stick;
   flight::joystick_profile stick_profile;
   uint8_t ground_detail{3};

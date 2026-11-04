@@ -17,6 +17,10 @@ void mission_runtime::implementation::connect() {
     record(runtime_event::kind::log,{narrow32(code),narrow32(a),narrow32(source)});
   };
   tasks.run = [this](uint32_t p) { return run_task(p); }; tasks.release = [this](uint32_t p) { release_task(p); };
+  special_tasks.schedule = [this](uint32_t task,uint32_t delay) { tasks.schedule(task,delay); };
+  special_tasks.random = [this](uint16_t limit) { return static_cast<uint16_t>(random(limit)); };
+  special_tasks.fail_systems = [this](uint16_t mask) { player.fail_systems(mask); };
+  special_tasks.select_target = [this](uint32_t out,auto const &position,int32_t radius,uint16_t include,uint16_t exclude) { scenery.select_target(out,position,radius,include,exclude); };
   collision.scenery = [this](uint32_t a,int32_t radius,bool skip) { return scenery.contact(a,radius,skip); };
   spawner.allocate_actor = [this](size_t n) { return allocate_actor(n); };
   ejection.allocate_actor = spawner.allocate_actor;
@@ -178,6 +182,8 @@ int32_t mission_runtime::implementation::expire_contacts(uint32_t const country)
 uint32_t mission_runtime::implementation::run_task(uint32_t const task) {
   switch(e.get<uint32_t>(task)) {
   case 0x45e5b0: return static_cast<uint32_t>(spawner.spawn(task));
+  case 0x45e5a0: return special_tasks.failure(task);
+  case 0x45e5c0: return special_tasks.target(task);
   case 0x45e620: return static_cast<uint32_t>(destruction.aircraft_step(task));
   case 0x45e610: return static_cast<uint32_t>(destruction.scenery_step(task));
   case 0x45e288: return static_cast<uint32_t>(e.ownership_check(task));

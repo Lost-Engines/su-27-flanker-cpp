@@ -1521,3 +1521,29 @@ Release and ASan/UBSan pass. SSP1 SHA-256:
 The native harness supplies allocation and transport, and observes clock-set
 requests. Its platform clock advances one millisecond per read. Session command
 handlers and actor registration remain outside this comparison.
+
+
+## Peer protocol
+
+`flanker_transport_check FIXTURE` matches **4,000** original IPv4 transport
+transitions: peer addition/removal, sends, retry passes, receive dispatch, peer
+failure, peer-list broadcasts and leave announcements. Comparisons cover
+complete defined peer state, duplicate windows, pending queue order, packet
+bytes and shared reference counts, emitted addresses and delivered payloads.
+Nested failures retain the original operation order, including a retry pass
+already in progress when a nested send stops the connection.
+
+Release and ASan/UBSan pass. NTP1 SHA-256:
+`7755cd7e8c232b6c5396cabe5962deab1581e50ae511b7e4589eeced10dd9008`.
+Socket, allocator, clock, local-address matching and the fatal connection-loss
+UI are supplied. No real network traffic occurs. A separate in-memory two-peer
+exchange checks acknowledgement, duplicate suppression and queue release.
+Truncated peer lists, invalid leave indices and oversized sequence numbers are
+rejected safely.
+
+The original host writes a receive timestamp through peer index −1 before
+adding an unknown joining peer (`4481c6`–`4481d2`), 86 bytes before the transport
+object. The reconstruction skips that write. Native comparisons exclude this
+out-of-object write and seed the full duplicate window to avoid dependence on
+the original partial-clear fault. These checks do not yet cover initial client
+discovery, IPX packet padding or complete mission synchronisation.

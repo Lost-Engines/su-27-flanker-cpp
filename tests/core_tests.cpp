@@ -10,6 +10,7 @@
 #include "network/datagram.h"
 #include "network/reliability.h"
 #include "network/session_protocol.h"
+#include "network/transport.h"
 #include "render/clip.h"
 #include "render/raster.h"
 #include "resources/archive.h"
@@ -82,6 +83,26 @@ void network_tests() {
   outbox.send = [&](auto const &packet) { sent.push_back(packet); };
   outbox.append(true,0,1,bytes(300)); outbox.append(true,1,2,bytes(300)); outbox.flush();
   check(sent.size()==2 && sent[0].payload.size()==312 && sent[1].payload.size()==312,"large messages flush before overflow");
+  network::transport host,client; host.host = true; client.local_slot = 1;
+  host.local_address[4] = 1; client.local_address[4] = 2;
+  std::vector<bytes> host_output,client_output;
+  for(auto *endpoint : {&host,&client}) {
+    endpoint->milliseconds = [] { return 1000U; }; endpoint->add(host.local_address); endpoint->add(client.local_address);
+  }
+  host.emit = [&](auto const &,auto data) { host_output.emplace_back(data.begin(),data.end()); };
+  client.emit = [&](auto const &,auto data) { client_output.emplace_back(data.begin(),data.end()); };
+  host.send({0,network::packet_kind::data,0,0,{1,2,3}},1,true);
+  check(host_output.size()==1 && host.peers[1].pending.packets.size()==1,"reliable peer send");
+  auto delivered{client.receive(host.local_address,host_output.front())};
+  check(delivered && delivered->payload==bytes({1,2,3}) && client_output.size()==1,"peer delivery and acknowledgement");
+  host.receive(client.local_address,client_output.front());
+  check(host.peers[1].pending.packets.empty() && host.peers[1].queued.empty(),"acknowledged packet released");
+  check(!client.receive(host.local_address,host_output.front()) && client_output.size()==2,"duplicate acknowledged without redelivery");
+  client.receive(host.local_address,network::encode_datagram({0,network::packet_kind::leave,0,0,{255,255,255,255}}));
+  check(!client.stopped && client.peers[0].active && client.peers[1].active,"invalid leave index ignored");
+  for(size_t size{0}; size<320; ++size) { client.receive(host.local_address,network::encode_datagram({0,network::packet_kind::peers,0,0,bytes(size)})); }
+  check(!client.stopped && client.peers[0].active && client.peers[1].active,"truncated peer lists ignored");
+  check(!client.receive(host.local_address,network::encode_datagram({1,network::packet_kind::data,65535,0,{1}})),"invalid peer sequence bounded");
   network::duplicate_window window;
   check(window.observe(1) && !window.observe(1),"network duplicate suppression");
   check(window.observe(513) && window.observe(1),"native opposite-half duplicate expiry");

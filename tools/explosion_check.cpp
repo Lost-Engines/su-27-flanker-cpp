@@ -2,6 +2,7 @@
 #include <fstream>
 #include <iostream>
 #include "simulation/detail/explosions.h"
+#include "network/session_actions.h"
 
 namespace {
 using namespace flanker;
@@ -13,7 +14,8 @@ int main(int argc, char const *const *argv) {
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_explosion_check INSTALLATION FIXTURES"}; }
     executable const image{find_file(argv[1], "fsim.lbb")}; std::ifstream stream{argv[2], std::ios::binary};
-    if(read(stream, 4) != bytes{'E','X','P','1'}) { throw format_error{"not an EXP1 fixture"}; } size_t count{0};
+    auto const magic{read(stream,4)}; bool const online{magic==bytes{'E','X','P','2'}};
+    if(!online && magic!=bytes{'E','X','P','1'}) { throw format_error{"not an EXP1/EXP2 fixture"}; } size_t count{0};
     while(stream.peek() != std::char_traits<char>::eof()) {
       auto const h{read(stream, 8)}; auto const before{read(stream, binary_view{h}.read<uint32_t>(0))}, expected{read(stream, binary_view{h}.read<uint32_t>(4))}; binary_reader r{binary_view{before}};
       auto const source{r.read<uint32_t>()}, definition{r.read<uint32_t>()}, contact{r.read<uint32_t>()}; vector3i position{r.read<int32_t>(), r.read<int32_t>(), r.read<int32_t>()};
@@ -35,10 +37,20 @@ int main(int argc, char const *const *argv) {
       explosion.record_blast=[&](vector3i const &p,int16_t power,int16_t radius,int32_t tick) { record({8,p[0],p[1],p[2],power,radius,tick}); };
       explosion.area_damage=[&](vector3i const &p,int16_t power,int16_t radius,int16_t kind,int16_t from) { record({9,p[0],p[1],p[2],power,radius,kind,from}); };
       explosion.direct_damage=[&](uint32_t actor,int16_t power,int16_t from) { record({10,actor,power,from}); };
+      network::session_outbox outbox; network::session_actions actions{e,outbox}; std::vector<network::session_packet> packets; uint32_t services{0};
+      outbox.send = [&](auto const &p) { packets.push_back(p); }; outbox.service = [&] { ++services; };
+      explosion.network_retire = [&](uint16_t id) { actions.retire(id); };
+      explosion.network_direct_damage = [&](uint16_t id,int16_t power,uint16_t from) { actions.direct_damage(id,power,from); };
+      explosion.network_area_damage = [&](auto const &p,int16_t power,int16_t radius,int16_t kind,uint16_t from) { actions.area_damage(p,power,radius,kind,from); };
       explosion.explode(source,position,definition,contact);
       bytes actual; for(auto const &[p,raw] : e.blocks) { actual.insert(actual.end(),raw.begin(),raw.end()); }
       auto const append{[&](uint32_t v) { for(size_t j{0}; j<4; ++j) { actual.push_back(static_cast<uint8_t>(v>>(j*8))); } }};
       for(auto v:position) { append(static_cast<uint32_t>(v)); }append(static_cast<uint32_t>(events.size()));for(auto const &event:events) { for(auto v:event) { append(v); } }
+      if(online) {
+        auto const blob{[&](bytes const &data) { append(static_cast<uint32_t>(data.size())); actual.insert(actual.end(),data.begin(),data.end()); }};
+        append(static_cast<uint32_t>(packets.size())); for(auto const &p:packets) { append(p.recipient); append(p.reliable); blob(p.payload); } append(services);
+        blob(outbox.pending(true)); blob(outbox.pending(false));
+      }
       if(actual!=expected) {
         size_t at{0};while(at<std::min(actual.size(),expected.size())&&actual[at]==expected[at]) { ++at; }std::cerr<<"explosion case "<<count<<" differs at "<<at;size_t base{0};
         for(auto const &[p,raw]:e.blocks) { if(at>=base&&at<base+raw.size()) { std::cerr<<" address 0x"<<std::hex<<(p+at-base)<<std::dec; }base+=raw.size(); }

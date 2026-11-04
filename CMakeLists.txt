@@ -16,6 +16,7 @@ endfunction()
 
 add_library(flanker_core
   src/network/session_flow.cpp src/network/session_flow.h
+  src/network/session_actions.cpp src/network/session_actions.h
   src/network/session_commands.cpp src/network/session_commands.h
   src/network/actor_replication.cpp src/network/actor_replication.h
   src/network/transport.cpp src/network/transport.h

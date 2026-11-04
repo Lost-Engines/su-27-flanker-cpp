@@ -49,12 +49,18 @@ void explosion_system::explode(uint32_t const source, vector3i &position, uint32
     if(replacement) { auto const point{e.vector<int32_t>(source + 0x25)}; auto const heading{e.get<int16_t>(source + 0x8d)}; crater(replacement, point, heading); record_crater(replacement, point, heading, e.get(0x462b70)); }
   }
   if(e.get<uint32_t>(source + 0x87) & 0x80000) { return; }
+  if(e.get<uint8_t>(0x482860) & 4) { network_retire(e.get<uint16_t>(source + 16)); }
   e.log(0x104, source, 0); auto const identifier{e.get<int16_t>(source + 0x10)};
-  if(contact && !(e.get<uint32_t>(contact + 0x87) & 0x800)) { direct_damage(contact, power, identifier); return; }
+  auto const hit{[&](uint32_t a,int16_t amount) {
+    direct_damage(a,amount,identifier);
+    if(e.get<uint8_t>(0x482860) & 4) { network_direct_damage(e.get<uint16_t>(a + 16),amount,static_cast<uint16_t>(identifier)); }
+  }};
+  if(contact && !(e.get<uint32_t>(contact + 0x87) & 0x800)) { hit(contact,power); return; }
+  if(e.get<uint8_t>(0x482860) & 4) { network_area_damage(position,power,radius,kind,static_cast<uint16_t>(identifier)); }
   area_damage(position, power, radius, kind, identifier); record_blast(position, power, radius, e.get(0x462b70));
   auto cursor{e.get<uint32_t>(0x482450)};
   while(auto const target{e.next_actor(cursor, 0x11000)}) {
-    if(e.get(target + 0x83) > 0 && approximate_distance(ai_difference(e.vector<int32_t>(target + 0x25), position)) < (radius + 10) * 32) { direct_damage(target, source == 0x481d50 && target == source ? int16_t{1000} : power, identifier); }
+    if(e.get(target + 0x83) > 0 && approximate_distance(ai_difference(e.vector<int32_t>(target + 0x25), position)) < (radius + 10) * 32) { hit(target, source == 0x481d50 && target == source ? int16_t{1000} : power); }
   }
 }
 

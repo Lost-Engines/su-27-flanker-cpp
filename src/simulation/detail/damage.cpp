@@ -5,6 +5,11 @@
 
 namespace flanker::simulation::detail {
 
+void remember_area_damage(world_state &e,vector3i const &position,int16_t const radius,int16_t const power,int16_t const kind,uint16_t const source) {
+  auto const p{e.allocate(24)}; e.set_vector(p,position); e.put<int16_t>(p + 12,radius); e.put<int16_t>(p + 14,power);
+  e.put<int16_t>(p + 16,kind); e.put<uint16_t>(p + 18,source); e.put<uint32_t>(p + 20,e.get<uint32_t>(0x46285c)); e.put<uint32_t>(0x46285c,p);
+}
+
 void damage_system::direct(uint32_t const actor, int16_t const power, uint16_t const source) {
   auto const identifier{e.get<uint16_t>(actor + 0x10)}; uint32_t code{0x10};
   if(e.get(actor + 0x83) > 0) {

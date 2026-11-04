@@ -4,6 +4,8 @@
 
 namespace flanker::simulation::detail {
 
+void remember_area_damage(world_state &world,vector3i const &position,int16_t radius,int16_t power,int16_t kind,uint16_t source);
+
 class damage_system {
 public:
   damage_system(world_state &world, scenery_store &scenery, flight::airports const &airports) : e{world}, scenery{scenery}, airports{airports} {}

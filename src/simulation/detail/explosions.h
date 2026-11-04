@@ -28,6 +28,9 @@ public:
   std::function<void(vector3i const &, int16_t, int16_t, int32_t)> record_blast = [](auto const &, int16_t, int16_t, int32_t) { throw format_error{"blast recording is not connected"}; };
   std::function<void(uint32_t, int16_t, int16_t)> direct_damage = [](uint32_t, int16_t, int16_t) { throw format_error{"explosion direct damage is not connected"}; };
   std::function<void(vector3i const &, int16_t, int16_t, int16_t, int16_t)> area_damage = [](auto const &, int16_t, int16_t, int16_t, int16_t) { throw format_error{"explosion area damage is not connected"}; };
+  std::function<void(uint16_t)> network_retire = [](uint16_t) { throw format_error{"explosion retirement transport is not connected"}; };
+  std::function<void(uint16_t,int16_t,uint16_t)> network_direct_damage = [](uint16_t,int16_t,uint16_t) { throw format_error{"explosion direct damage transport is not connected"}; };
+  std::function<void(vector3i const &,int16_t,int16_t,int16_t,uint16_t)> network_area_damage = [](auto const &,int16_t,int16_t,int16_t,uint16_t) { throw format_error{"explosion area damage transport is not connected"}; };
   void explode(uint32_t source, vector3i &position, uint32_t definition, uint32_t contact = 0, uint32_t position_address = 0);
 private:
   world_state &e;

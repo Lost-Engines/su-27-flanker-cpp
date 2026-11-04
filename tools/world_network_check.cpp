@@ -1,5 +1,7 @@
 #include <iostream>
 #include "network/actor_replication.h"
+#include "network/session_actions.h"
+#include "simulation/detail/damage.h"
 #include "simulation/detail/shared_contacts.h"
 #include "resources/game_data.h"
 
@@ -24,7 +26,8 @@ int main(int argc,char **argv) {
       e.log = [&](uint32_t code,uint32_t actor,uint32_t source) { events.push_back({0,{code,actor,source}}); };
       network::actor_codec codec{e,data.trigonometry,angles}; network::session_outbox outbox; network::actor_replication actors{e,codec,outbox}; actors.connect_registry();
       outbox.send = [&](auto const &p) { sent.push_back(p); }; outbox.service = [&] { ++services; };
-      auto const contact{[&](int16_t id,uint8_t mask) { std::array<uint8_t,4> const b{23,static_cast<uint8_t>(id),static_cast<uint8_t>(static_cast<uint16_t>(id)>>8),mask}; outbox.append(true,e.get<uint32_t>(0x462b88),0xf000,b); }};
+      network::session_actions actions{e,outbox};
+      auto const contact{[&](int16_t id,uint8_t mask) { actions.contact(id,mask); }};
       uint32_t result{0};
       switch(op) {
       case 0: e.enqueue({v[0],v[1],v[2],v[3]}); break;
@@ -32,6 +35,7 @@ int main(int argc,char **argv) {
       case 2: e.remove_actor(pointer); break;
       case 3: result = static_cast<uint32_t>(simulation::detail::expire_shared_contacts(e,angles,country,contact)); break;
       case 4: simulation::detail::report_shared_contact(e,angles,country,pointer,v[2]&15,contact); break;
+      case 5: simulation::detail::remember_area_damage(e,e.vector<int32_t>(pointer + 0x25),v[0],v[1],v[2],static_cast<uint16_t>(v[3])); break;
       default: throw format_error{"unknown network world operation"};
       }
       if(result!=wanted_result || sent!=wanted_sent || events!=wanted_events || services!=wanted_services || outbox.pending(true)!=wanted_pending[0] || outbox.pending(false)!=wanted_pending[1]) { throw format_error{"network world result or side effect differs"}; }

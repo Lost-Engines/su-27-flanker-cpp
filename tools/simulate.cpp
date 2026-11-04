@@ -25,17 +25,22 @@ void snapshot(std::ostream &out, flight::player const &player) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc < 4 || argc > 6) { throw std::invalid_argument{"usage: flanker_simulate INSTALLATION MISSION TICKS [neutral|takeoff|turn] [STATE_FILE]"}; }
+    if(argc < 4 || argc > 6) { throw std::invalid_argument{"usage: flanker_simulate INSTALLATION MISSION TICKS [neutral|takeoff|turn|route|return|modes] [STATE_FILE]"}; }
     flanker::game_data const data{argv[1]};
     auto const mission{flanker::decode_mission(flanker::read_file(argv[2]))};
     int const count{std::stoi(argv[3])}; std::string const profile{argc > 4 ? argv[4] : "neutral"};
-    if(count < 0 || count > 1000000 || (profile != "neutral" && profile != "takeoff" && profile != "turn")) { throw std::invalid_argument{"invalid simulation count or profile"}; }
+    if(count < 0 || count > 1000000 || (profile != "neutral" && profile != "takeoff" && profile != "turn" && profile != "route" && profile != "return" && profile != "modes")) { throw std::invalid_argument{"invalid simulation count or profile"}; }
     std::ofstream trace;
     if(argc > 5) { trace.open(argv[5], std::ios::binary); if(!trace) { throw std::runtime_error{"cannot open simulation trace"}; } trace.write("FPT1", 4); }
     flanker::flight::player player{data, mission};
     std::cout << "tick,north,height,east,speed,heading,pitch,bank,regime,fuel,impact\n";
     for(int tick{0}; tick <= count; ++tick) {
       if(tick) {
+        if(profile == "route" || profile == "return" || profile == "modes") {
+          if(tick == 1 || (profile == "return" && tick == 2) || (profile == "modes" && (tick == 160 || tick == 320 || tick == 480 || tick == 640))) { player.action(flight::player_action::navigation_mode); }
+          if(tick == 2) { player.action(flight::player_action::autopilot); }
+          if((profile == "route" || profile == "modes") && tick % 400 == 0) { player.action(flight::player_action::next_waypoint); }
+        }
         if(profile == "takeoff") {
           player.input.held = 16;
           if(tick >= 272 && tick < 287) { player.input.held |= 8; }

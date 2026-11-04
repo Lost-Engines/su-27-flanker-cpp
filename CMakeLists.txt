@@ -23,6 +23,7 @@ add_library(flanker_core
   src/flight/detail/environment.cpp src/flight/detail/environment.h
   src/flight/detail/initialise.cpp
   src/flight/detail/movement.cpp src/flight/detail/movement.h
+  src/flight/detail/navigation.cpp src/flight/detail/navigation.h
   src/flight/detail/preparation.cpp
   src/flight/detail/player_state.h src/flight/detail/player_probe.h
   src/flight/engines.cpp src/flight/engines.h
@@ -30,6 +31,7 @@ add_library(flanker_core
   src/flight/terrain_queries.cpp src/flight/terrain_queries.h
   src/flight/input.cpp src/flight/input.h
   src/io/binary.cpp src/io/binary.h
+  src/io/state_record.h
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
   src/render/flight_view.cpp src/render/flight_view.h
@@ -78,6 +80,10 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_navigation_check tools/navigation_check.cpp)
+configure_first_party(flanker_navigation_check)
+target_link_libraries(flanker_navigation_check PRIVATE flanker_core)
 
 add_executable(flanker_simulate tools/simulate.cpp)
 configure_first_party(flanker_simulate)

@@ -96,7 +96,7 @@ FPT1 trace records the player state, mapped globals and events once per main tic
 airport queries for the local comparison harness.
 
 This runner is a flight integration tool. Formation startup, runway reservations,
-predictive actor/scenery collision scheduling, navigation, sensors, combat,
+predictive actor/scenery collision scheduling, sensors, combat,
 mission completion and full cockpit integration are still separate work. Terrain
 segment testing is available but not yet connected to the complete actor collision
 scheduler. The current player uses the original periodic terrain-height query
@@ -137,8 +137,37 @@ provides a deterministic local capture path. `flanker_hud_check`,
 `flanker_instrument_check`, `flanker_hdd_check` and `flanker_instrument_pixels`
 read local HDC1, GDC1, HDD1 and IPX1 fixture files respectively; none of those fixtures are distributed.
 
-The flight window currently connects the head-down navigation grid and airport
-symbols to the live player position. Route guidance, radar contacts, weapon
-selection, mirrors, head tracking and time-dependent palette updates still need
-mission integration. TV camera commands are checked, but complete TV images,
+The flight window connects route guidance, airport symbols, steering cues and
+ILS needles to the live flight and selected navigation mode. Radar contacts,
+weapon selection, mirrors, head tracking and time-dependent palette updates
+still need mission integration. TV camera commands are checked, but complete TV images,
 including target-focus traversal and moving actors, have not been validated.
+
+
+## Navigation and automatic flight
+
+Approach construction, initialisation, mode changes, altitude/heading control,
+localiser control, waypoint geometry and full guidance updates match 5,500
+original-code cases. Comparisons include the complete navigation record and all
+supplied globals, covering 19 combinations of initial and final mode/phase.
+AddressSanitizer and UndefinedBehaviorSanitizer pass these cases and a connected
+2,000-tick automatic flight.
+
+Continuous original-code comparisons add 2,000 route-guidance ticks, 2,000 return
+ticks and 601 ticks cycling navigation modes through to impact. Together with the
+manual and takeoff profiles, 6,864 ticks match complete aircraft, guidance,
+automatic-controller and tracked global records. An isolated X11 test also
+exercises the navigation keys, waypoint selection, pause and cockpit look-down.
+These checks still stop short of actor collision, combat and mission completion.
+
+The comparison caught a write-width mistake in our earlier Python reference:
+the original resets the landing phase with a byte write. A wider write also
+cleared the neighbouring HUD steering cue when the navigation controller used
+its normal global location. Both ports are corrected, and the independent cases
+now seed those neighbouring bytes as well as checking continuous flights.
+
+The original waypoint-skip loop can run forever if a route contains only takeoff
+and landing points. This reconstruction reports that invalid route instead.
+`flanker_navigation_check INSTALLATION FIXTURES` reads the local NAV1 fixtures.
+The simulation tool also accepts `route`, `return` and `modes` profiles;
+`flanker_render_flight` accepts a final navigation mode after its two look offsets.

@@ -45,6 +45,7 @@ cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path 
     images.emplace(name, panel(read_file(find_file(directory, name)), data));
   }
   images.emplace("htan.img", panel(data.cockpit_archive.at("htan.img"), data));
+  values.blocks.emplace(0x20000000, bytes(32 * 18)); values.blocks.emplace(0x20010000, bytes(40));
   values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
   values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
   values.put<int16_t>(0x463818, 128); values.put<int16_t>(0x46381c, 128);
@@ -158,6 +159,18 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
       values.put<int16_t>(0x481f6c + (i * 3 + j) * 2, p.flight_path_basis[i][j]);
     }
   }
+  auto const &nav{p.navigation};
+  values.put(0x481d28, nav.mode); values.put(0x481d30, nav.display_flags); values.put<uint16_t>(0x482090, nav.course);
+  values.put<int8_t>(0x48209c, nav.landing_phase); values.put<int16_t>(0x48209d, nav.steering_yaw); values.put<int16_t>(0x48209f, nav.steering_pitch);
+  values.put<int16_t>(0x4820a1, nav.requested_speed); values.put<int16_t>(0x4820a3, nav.requested_height); values.put<uint16_t>(0x4820a5, nav.bearing);
+  values.put(0x4820a7, nav.desired_altitude); values.put(0x4820af, nav.range); values.put<int16_t>(0x4820b3, nav.heading_error);
+  values.put<int16_t>(0x4820b7, nav.localiser); values.put<int16_t>(0x4820b9, nav.glideslope); values.put<int16_t>(0x481b62, nav.target_bank); values.put(0x481b78, nav.hold_altitude);
+  values.put<int16_t>(0x481e4f, nav.waypoint_index); values.put<int16_t>(0x481e51, static_cast<int64_t>(nav.route.size())); values.put<uint32_t>(0x481e53, 0x20000000);
+  for(size_t i{0}; i < nav.route.size(); ++i) {
+    uint32_t const at{0x20000000 + static_cast<uint32_t>(i) * 18}; auto const &w{nav.route[i]};
+    values.set_vector(at, w.position); values.put<int16_t>(at + 12, w.speed); values.put<uint16_t>(at + 14, w.command); values.put<uint16_t>(at + 16, w.argument);
+  }
+  values.put<uint32_t>(0x482094, 0x20010000); values.set_vector(0x20010000, nav.airport_centre); values.set_vector(0x2001001c, nav.approach_point);
   point const origin{-head_x, head_y};
   for(int i{0}; i < 5; ++i) { image(target, images.at(std::format("sw{:02}.img", i)), origin); }
   auto const widget{[&](std::vector<command> list, point const position, rectangle const clip) {

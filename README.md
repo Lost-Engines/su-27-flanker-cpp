@@ -72,13 +72,17 @@ throttle. G operates the gear, F the flaps, B the airbrake and W holds the wheel
 brakes. A engages automatic flight, H altitude hold, and K requests a Cobra
 when its flight conditions permit it. S or Pause pauses the simulation.
 
+Backspace cycles route, return and landing guidance; the backtick key skips to
+the next waypoint or airfield. The 1 key returns to neutral navigation mode.
+Guidance feeds the HUD, compass/ILS and head-down route display. A engages the
+autopilot using the current guidance; throttle remains under manual control.
+
 Keypad 1–9 moves the cockpit view. Keypad 5 centres it; keypad 0 or decimal looks
 down at the lower instruments. Escape exits this preview. Pitch retains its
 position when released, following the original keyboard controls.
 
 The HUD, needles, attitude indicator, compass and actuator lamps use the live
-flight state. The head-down display shows the navigation grid and airports.
-Mission routes, combat/sensor inputs, mirrors, mission completion and full
-collision scheduling remain integration work. This is not
-yet a complete playable mission. See [validation](docs/validation.md) for the
+flight state. The head-down display shows the mission route and selected airfield. Combat and
+sensors, mirrors, mission completion and full collision scheduling remain
+integration work. This is not yet a complete playable mission. See [validation](docs/validation.md) for the
 original-code comparisons and their limits.

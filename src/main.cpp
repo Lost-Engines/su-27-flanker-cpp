@@ -133,10 +133,12 @@ int main(int const argc, char const *const *const argv) {
       previous = now;
       if(flight_mode) {
         if(display.pressed(GLFW_KEY_PAUSE) || display.pressed(GLFW_KEY_S)) { paused = !paused; accumulated = 0; }
-        for(auto const &[key, action] : std::array<std::pair<int, flanker::flight::player_action>, 6>{{
+        for(auto const &[key, action] : std::array<std::pair<int, flanker::flight::player_action>, 9>{{
           {GLFW_KEY_G, flanker::flight::player_action::gear}, {GLFW_KEY_F, flanker::flight::player_action::flaps},
           {GLFW_KEY_B, flanker::flight::player_action::airbrake}, {GLFW_KEY_K, flanker::flight::player_action::cobra},
-          {GLFW_KEY_A, flanker::flight::player_action::autopilot}, {GLFW_KEY_H, flanker::flight::player_action::altitude_hold}}}) {
+          {GLFW_KEY_A, flanker::flight::player_action::autopilot}, {GLFW_KEY_H, flanker::flight::player_action::altitude_hold},
+          {GLFW_KEY_1, flanker::flight::player_action::navigation}, {GLFW_KEY_BACKSPACE, flanker::flight::player_action::navigation_mode},
+          {GLFW_KEY_GRAVE_ACCENT, flanker::flight::player_action::next_waypoint}}}) {
           if(display.pressed(key)) { player->action(action); }
         }
         bool const control{display.held(GLFW_KEY_LEFT_CONTROL) || display.held(GLFW_KEY_RIGHT_CONTROL)};

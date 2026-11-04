@@ -21,6 +21,22 @@ public:
     return std::span{it->second}.subspan(offset, size);
   }
 
+  bytes read_bytes(uint32_t address, size_t size) const {
+    auto it{blocks.upper_bound(address)};
+    if(it != blocks.begin()) {
+      --it; size_t const offset{address - it->first};
+      if(offset <= it->second.size() && size <= it->second.size() - offset) {
+        auto const source{std::span{it->second}.subspan(offset,size)}; return {source.begin(),source.end()};
+      }
+    }
+    return image.read(address,size);
+  }
+
+  void copy_from(address_space const &source, uint32_t address, size_t size) {
+    auto const copy{source.read_bytes(address,size)}; auto dest{mutable_bytes(address,size)};
+    std::copy(copy.begin(),copy.end(),dest.begin());
+  }
+
   template<typename value_type = int32_t>
   value_type get(uint32_t address) const {
     auto it{blocks.upper_bound(address)};

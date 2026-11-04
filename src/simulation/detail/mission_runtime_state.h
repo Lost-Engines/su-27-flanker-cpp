@@ -1,5 +1,6 @@
 #pragma once
 #include "simulation/mission_runtime.h"
+#include "render/actor_animation.h"
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/collision_schedule.h"
 #include "simulation/detail/damage.h"
@@ -37,6 +38,7 @@ struct mission_runtime::implementation {
   detail::destruction_system destruction;
   detail::ejection_system ejection;
   detail::mission_spawner spawner;
+  actor_animation appearance;
   std::vector<runtime_event> events;
   std::vector<waypoint> display_route;
   uint32_t guard{0};

@@ -12,7 +12,7 @@ mission_runtime::implementation::implementation(game_data const &data, mission c
   : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
-    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons} {
+    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e} {
   auto const raw{data.image.read(0x462658, angles.size() * 2)};
   for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   // Load original constants and zero-initialised globals as data, never machine code.
@@ -122,6 +122,7 @@ int32_t mission_runtime::ticks() const { return state->e.get(0x462b70); }
 uint8_t mission_runtime::substep() const { return state->fine; }
 bool mission_runtime::player_present() const { return state->e.get(0x462428) != 0; }
 detail::world_state const &mission_runtime::world() const { return state->e; }
+detail::world_state &mission_runtime::presentation_state() { return state->e; }
 std::vector<runtime_event> mission_runtime::take_events() { auto result{std::move(state->events)}; state->events.clear(); return result; }
 
 } // namespace flanker::simulation

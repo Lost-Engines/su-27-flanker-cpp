@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include "flight/input.h"
+#include "render/scene.h"
 #include "flight/player.h"
 #include "resources/game_data.h"
 #include "resources/mission.h"
@@ -27,10 +28,12 @@ public:
   void key(uint32_t scan_code);
   void command(uint16_t actions, uint16_t navigation = 0);
   flight::player_telemetry telemetry() const;
+  world_scene scene();
   int32_t ticks() const;
   uint8_t substep() const;
   bool player_present() const;
   detail::world_state const &world() const;
+  detail::world_state &presentation_state(); // Original instrument drawing also updates targeting state.
   std::vector<runtime_event> take_events();
 private:
   friend struct mission_probe;

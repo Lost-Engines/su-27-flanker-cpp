@@ -4,6 +4,7 @@
 #include "render/detail/cameras.h"
 #include "render/lighting.h"
 #include "render/world.h"
+#include "simulation/mission_runtime.h"
 
 namespace flanker {
 
@@ -19,6 +20,7 @@ public:
   flight_camera selected() const;
   std::array<rgb, 256> const &palette() const;
   void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick = 0);
+  void draw(framebuffer &target, simulation::mission_runtime &mission);
 private:
   game_data const &data;
   world_renderer world;
@@ -30,7 +32,10 @@ private:
   std::vector<std::pair<int, uint32_t>> camera_keys;
   static constexpr uint32_t subject_address{0x481d50};
   uint32_t controller() const;
-  void update_camera(flight::player_telemetry const &player, int32_t tick, unsigned sub_tick);
+  void update_camera(flight::player_telemetry const &player, int32_t tick, unsigned sub_tick, simulation::detail::world_state const *world);
+  void draw_scene(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick, simulation::mission_runtime *mission);
+  void camera_world(simulation::detail::world_state const &world);
+  uint32_t followed_actor{subject_address};
   cockpit_renderer cockpit;
   time_lighting time_of_day;
   lighting_state lighting;

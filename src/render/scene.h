@@ -1,0 +1,25 @@
+#pragma once
+#include <map>
+#include <variant>
+#include "render/actors.h"
+#include "render/plumes.h"
+#include "render/trails.h"
+
+namespace flanker {
+
+struct trail_view {
+  smoke_trail value;
+  std::function<void(smoke_trail const &)> commit;
+};
+using scene_item = std::variant<actor_view, trail_view, smoke_plume>;
+
+/// One presentation pass. Callbacks retain the original render-time state updates.
+/// A scene is valid only until the simulation advances again.
+struct world_scene {
+  std::vector<actor_view> actors;
+  std::vector<scene_item> late;
+  std::map<std::array<uint16_t, 2>, terrain_node> placements;
+  std::function<void(uint32_t, model_transform &, std::vector<int16_t> &)> compose;
+};
+
+} // namespace flanker

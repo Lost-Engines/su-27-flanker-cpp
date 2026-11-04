@@ -68,13 +68,17 @@ add_library(flanker_core
   src/flight/engines.cpp src/flight/engines.h
   src/flight/player.cpp src/flight/player.h
   src/flight/terrain_queries.cpp src/flight/terrain_queries.h
-  src/flight/input.cpp src/flight/input.h
+  src/flight/input.cpp
+  src/flight/keyboard.cpp src/flight/input.h
   src/io/binary.cpp src/io/binary.h
   src/io/state_record.h src/io/address_space.h
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
   src/render/detail/cameras.cpp src/render/detail/cameras.h
   src/render/animation.cpp src/render/animation.h
+  src/render/actor_animation.cpp src/render/actor_animation.h
+  src/render/scene.h
+  src/simulation/mission_scene.cpp
   src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
   src/render/cockpit.cpp src/render/cockpit.h
@@ -375,3 +379,15 @@ target_link_libraries(flanker_sensor_tick_check PRIVATE flanker_core)
 add_executable(flanker_ejection_check tools/ejection_check.cpp)
 configure_first_party(flanker_ejection_check)
 target_link_libraries(flanker_ejection_check PRIVATE flanker_core)
+
+add_executable(flanker_scene_animation_check tools/scene_animation_check.cpp)
+configure_first_party(flanker_scene_animation_check)
+target_link_libraries(flanker_scene_animation_check PRIVATE flanker_core)
+
+add_executable(flanker_render_mission tools/render_mission.cpp)
+configure_first_party(flanker_render_mission)
+target_link_libraries(flanker_render_mission PRIVATE flanker_core)
+
+add_executable(flanker_keyboard_check tools/keyboard_check.cpp)
+configure_first_party(flanker_keyboard_check)
+target_link_libraries(flanker_keyboard_check PRIVATE flanker_core)

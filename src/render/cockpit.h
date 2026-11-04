@@ -11,12 +11,13 @@ namespace flanker {
 class cockpit_renderer {
 public:
   cockpit_renderer(game_data const &data, std::filesystem::path const &directory);
-  void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, int head_x = 0, int head_y = 0);
+  void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, int head_x = 0, int head_y = 0, address_space *mission = nullptr, world_scene *scene = nullptr);
   void brightness(int32_t value);
   void commands(framebuffer &target, std::span<instruments::command const> commands, instruments::point origin);
   void image(framebuffer &target, indexed_image const &image, instruments::point point) const;
 
 private:
+  world_scene *live_scene{nullptr};
   game_data const &data;
   instruments::state values;
   angle_table atans;

@@ -862,3 +862,34 @@ regression suites continue to pass, including sanitizer runs on affected paths.
 `flanker_mission_trace` writes local comparison snapshots containing original
 data. These are ignored by Git and must not be distributed. The snapshots and
 native harness remain in the local investigation workspace.
+
+## Live mission scenes
+
+The scene adapter now reads the running actor lists, render-time poses, smoke
+histories and modified terrain cells. Aircraft and surface animation state
+matches **7,000** native cases, including every supplied state byte after the
+pose writer. This covers player aircraft, turret-capable AI and all 30 surface
+definitions; it does not establish whole-frame equivalence.
+
+`flanker_render_mission INSTALL MISSION TICKS OUTPUT.ppm [CAMERA [HUD_MODE]]`
+advances and renders the joined simulation without a display. All 52 missions
+pass startup captures with four cameras and all six combat/navigation HUD modes
+(**468 cases**). Delayed player launches display a waiting clock until their
+scheduled spawn. The placeholder waiting-screen labels are not yet a complete
+reconstruction of the original UI. A 160-tick S_LEAD_5 capture exercises the
+player crash, smoke and changed scenery under address/undefined-behaviour
+sanitizers. Captures remain local.
+
+HUD/HDD drawing receives the shared mission state and returns its targeting and
+instrument-state changes. Camera controllers currently cover cockpit, outside,
+chase and flyby views. Camera-held snapshots and the complete set of original
+view controllers still need integration checks.
+
+## Keyboard dispatcher
+
+All 256 translated scan codes are covered across **8,192** native comparisons.
+The checks compare supplied state bytes and ordered calls after dispatch and
+held-action latching. They include modifier/release handling, sensor controls,
+time acceleration, camera routing and rearm/jettison gates. Player-system,
+payload, smoke, calibration, sound UI and camera operations are observed at
+interfaces in this suite; their implementations have separate checks.

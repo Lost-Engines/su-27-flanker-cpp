@@ -1,5 +1,7 @@
 #include "flight_view.h"
 #include <algorithm>
+#include <set>
+#include "render/actor_animation.h"
 
 namespace flanker {
 
@@ -7,9 +9,9 @@ flight_view::flight_view(game_data const &data, std::filesystem::path const &dir
   world.sun_enabled = true;
   auto &c{cameras};
   c.blocks.emplace(0x462000, data.image.read(0x462000, 0x4000));
-  for(auto const &[address, size] : std::array<std::pair<uint32_t, size_t>, 7>{{
-    {0x47e900, 0x2600}, {subject_address, 0x110}, {0x482300, 0x200}, {0x484d80, 0x100},
-    {0x4cfe40, 0x40}, {0x51ae00, 0x220}, {0x20f10000, 24}}}) { c.blocks.emplace(address, bytes(size)); }
+  for(auto const &[address, size] : std::array<std::pair<uint32_t, size_t>, 8>{{
+    {0x47e200, 0x800}, {0x47e900, 0x2600}, {subject_address, 0x340}, {0x482300, 0x200}, {0x484d80, 0x100},
+    {0x4cfe40, 0x40}, {0x51ae00, 0x220}, {0x30040000, 24}}}) { c.blocks.emplace(address, bytes(size)); }
   for(uint32_t i{0}; i < data.metadata.size(); ++i) { c.put<int16_t>(0x47e9ac + i * 18, data.metadata[i].radius); }
   c.put<uint32_t>(0x51ae7c, subject_address); c.put<uint32_t>(0x482450, subject_address);
   c.put(subject_address + 4, 1);
@@ -17,7 +19,7 @@ flight_view::flight_view(game_data const &data, std::filesystem::path const &dir
     c.put<uint32_t>(address, table); c.put<uint16_t>(address + 4, 0x1010); c.put<uint16_t>(address + 6, 0x100); c.put<int16_t>(address + 12, 64);
   }
   c.put<int16_t>(0x484dce, -1365); c.put<int16_t>(0x484dd0, 455);
-  c.put<uint32_t>(0x20f10000, 0x45e5e0); c.put<int16_t>(0x20f10000 + 20, -1);
+  c.put<uint32_t>(0x30040000, 0x45e5e0); c.put<int16_t>(0x30040000 + 20, -1);
   c.actor_class = [](uint32_t) { return 0x3006U; };
   c.lookup = [](int16_t) { return subject_address; };
   auto const palette{data.image.read(0x47e380, 708)}; std::copy(palette.begin(), palette.end(), lighting.palette.begin());
@@ -52,7 +54,7 @@ flight_camera flight_view::selected() const { return camera_mode; }
 uint32_t flight_view::controller() const {
   switch(camera_mode) {
   case flight_camera::outside: return 0x484dc0;
-  case flight_camera::tower: return 0x20f10000;
+  case flight_camera::tower: return 0x30040000;
   case flight_camera::chase: return 0x51ae68;
   default: return 0;
   }
@@ -75,12 +77,35 @@ void flight_view::key(int const code, uint32_t const modifiers) {
   }
 }
 
-void flight_view::update_camera(flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick) {
+void flight_view::camera_world(simulation::detail::world_state const &e) {
   auto &c{cameras};
+  // Retain retired camera subjects until the original camera releases them.
+  std::set<uint32_t> held;
+  for(auto p : {0x484dc8U,0x51ae70U,0x51afd8U,0x51afdcU,0x482344U}) { held.insert(c.get<uint32_t>(p)); }
+  for(auto it{c.blocks.lower_bound(0x20000000)}; it != c.blocks.end() && it->first < 0x30000000;) {
+    if(held.contains(it->first)) { c.put<uint32_t>(it->first + 0x87,c.get<uint32_t>(it->first + 0x87) & ~0x8000U); ++it; }
+    else { it = c.blocks.erase(it); }
+  }
+  for(auto it{e.blocks.lower_bound(0x20000000)}; it != e.blocks.end() && it->first < 0x2fe00000; ++it) { c.blocks.insert_or_assign(it->first,it->second); }
+  c.copy_from(e,subject_address,0x340); c.copy_from(e,0x47e9a8,0x2400); c.copy_from(e,0x482450,4);
+  c.actor_class = [&c](uint32_t a) { return flanker::actor_class(c,a); };
+  c.lookup = [&e](int16_t id) { return id ? e.find(id) : e.get<uint32_t>(0x51ae7c); };
+  auto const followed{e.get<uint32_t>(0x51ae7c)};
+  if(followed != followed_actor) {
+    followed_actor = followed; c.put<uint32_t>(0x51ae7c,followed);
+    if(camera_mode == flight_camera::cockpit) { select(flight_camera::outside); }
+    else { camera_changed = true; }
+  }
+  if(camera_mode == flight_camera::cockpit && (e.get<uint32_t>(subject_address + 0x87) & 0x8000) == 0) { select(flight_camera::outside); }
+}
+
+void flight_view::update_camera(flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::detail::world_state const *world) {
+  auto &c{cameras};
+  if(world) { camera_world(*world); }
   c.set_basis(subject_address + 0x13, p.basis); c.set_basis(subject_address + 0x31, p.basis);
   c.set_vector(subject_address + 0x25, p.position); c.set_vector(subject_address + 0x43, p.position);
   c.set_vector(subject_address + 0x95, p.velocity); c.put(subject_address + 0x7f, p.model);
-  c.put<uint32_t>(subject_address + 0x87, p.visuals.actor_flags | 0x8000); c.put<uint8_t>(subject_address + 18, p.visuals.side);
+  if(!world) { c.put<uint32_t>(subject_address + 0x87, p.visuals.actor_flags | 0x8000); } c.put<uint8_t>(subject_address + 18, p.visuals.side);
   c.put<uint8_t>(0x4643fc, p.visuals.side); c.put(0x462b70, tick);
   c.put(0x462b90, sub_tick ? tick - 1 : tick); c.put(0x462b94, sub_tick);
   auto const address{controller()};
@@ -103,7 +128,29 @@ void flight_view::update_camera(flight::player_telemetry const &p, int32_t const
 }
 
 void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick) {
-  update_camera(p, tick, sub_tick);
+  draw_scene(target,p,tick,sub_tick,nullptr);
+}
+
+void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission) {
+  if(!mission.player_present()) {
+    // Delayed player launches have no camera subject yet. Keep the simulation
+    // running and use the original clock digits until the scheduled spawn.
+    target.clear(0); colours = data.palette;
+    bitmap_font const font{data.cockpit_archive.at("font8x8.fnt")};
+    font.draw(target,240,188,"WAITING FOR TAKE-OFF",15); font.draw(target,281,220,"DAY",15);
+    uint32_t const time{static_cast<uint32_t>(mission.telemetry().mission_time)};
+    for(auto const &digit : cameras.launch_clock(time)) {
+      auto const pointer{data.image.read(0x468ff0 + static_cast<uint32_t>(digit[0]) * 4,4)};
+      target.bitmap(data.image.read(binary_view{pointer}.read<uint32_t>(0),1024),{narrow16(digit[1] - target.origin[0]),narrow16(digit[2] - target.origin[1])},15);
+    }
+    font.draw(target,304,248,":",15); font.draw(target,334,248,":",15); light_initialised = false; return;
+  }
+  draw_scene(target,mission.telemetry(),mission.ticks(),mission.substep(),&mission);
+}
+
+void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::mission_runtime *mission) {
+  update_camera(p,tick,sub_tick,mission ? &mission->world() : nullptr);
+  auto scene{mission ? mission->scene() : world_scene{}};
   auto const update_light{[&] {
     return time_of_day.update(lighting, p.mission_time, [&] { cockpit.brightness(time_of_day.panel_brightness(static_cast<uint32_t>(p.mission_time))); }) != 0;
   }};
@@ -124,6 +171,7 @@ void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, i
   std::vector<actor_view> actors;
   if(camera_mode != flight_camera::cockpit) {
     position = cameras.vector<int32_t>(0x51aed0 + 0xb3); basis = cameras.basis(0x51aed0 + 0xa1);
+    if(!mission) {
     actor_view actor; actor.model = p.model; actor.flags = p.visuals.actor_flags | 0x8000; actor.type = 0x3006;
     actor.pose.basis = p.basis; actor.pose.position = p.position;
     actor.compose = [&](model_transform &transform, std::vector<int16_t> &parameters) {
@@ -137,10 +185,11 @@ void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, i
       transform = pose.transform; parameters.assign(pose.parameters.begin(), pose.parameters.begin() + pose.count);
     };
     actors.push_back(std::move(actor));
+    }
   }
   auto const camera{camera_transform(view, position, basis, lighting.direction)};
-  target.clear(8); world.draw(view, camera, target, true, actors);
-  if(camera_mode == flight_camera::cockpit) { cockpit.draw(target, p, tick, head_x, head_y); }
+  target.clear(8); world.draw(view,camera,target,true,actors,{},mission ? &scene : nullptr,camera_mode == flight_camera::cockpit ? subject_address : 0);
+  if(camera_mode == flight_camera::cockpit) { cockpit.draw(target,p,tick,head_x,head_y,mission ? &mission->presentation_state() : nullptr,mission ? &scene : nullptr); }
   effects.frame(lighting, camera_mode == flight_camera::cockpit ? (p.g_load ? p.g_load : 1) : 2, world.glare, update_light, [&](game_palette const &palette) { colours = display_palette(palette); }, [] {});
 }
 

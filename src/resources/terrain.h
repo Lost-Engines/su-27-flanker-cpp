@@ -13,6 +13,7 @@ struct scenery_placement {
   vector3s position{};
   uint16_t model{0};
   uint16_t angle{0};
+  uint32_t live_actor{0}; // Runtime association; absent from the ten-byte disk record.
 };
 
 struct terrain_face {

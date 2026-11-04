@@ -31,7 +31,7 @@ cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path 
   }
   original_images.emplace("htan.img", data.cockpit_archive.at("htan.img"));
   brightness(16384);
-  values.blocks.emplace(0x20000000, bytes(32 * 18)); values.blocks.emplace(0x20010000, bytes(40));
+  values.blocks.emplace(0x30010000, bytes(32 * 18)); values.blocks.emplace(0x30020000, bytes(40));
   values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
   values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
   values.put<int16_t>(0x463818, 128); values.put<int16_t>(0x46381c, 128);
@@ -102,7 +102,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
           auto const camera{camera_transform(view, position, basis, light)};
           int const width{record.read<int16_t>(8)}, height{record.read<int16_t>(10)};
           framebuffer scene{width, height}; scene.origin = {narrow16(width / 2), narrow16(height / 2)}; scene.clear(69);
-          scenery.draw(view, camera, scene);
+          scenery.draw(view,camera,scene,true,{},{},live_scene,0x481d50);
           for(int y{0}; y < height; ++y) { for(int x{0}; x < width; ++x) {
             int const tx{x + scratch.origin[0] - width / 2}, ty{y + scratch.origin[1] - height / 2};
             if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.pixels[static_cast<size_t>(ty * scratch.width + tx)] = scene.pixels[static_cast<size_t>(y * width + x)]; }
@@ -122,7 +122,8 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
   }
 }
 
-void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, int const head_x, int const head_y) {
+void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, int const head_x, int const head_y, address_space *mission, world_scene *scene) {
+  live_scene = scene;
   values.put(0x462b70, tick); values.put(0x481de1, p.speed); values.put(0x481ddd, p.heading);
   values.put(0x481f02, p.bank); values.put(0x481f06, p.pitch); values.put(0x481f0a, p.altitude_above_ground);
   values.put(0x481f12, p.filtered_altitude); values.put(0x481f28, p.regime); values.put(0x482054, p.air_density);
@@ -151,12 +152,21 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   values.put<int16_t>(0x4820a1, nav.requested_speed); values.put<int16_t>(0x4820a3, nav.requested_height); values.put<uint16_t>(0x4820a5, nav.bearing);
   values.put(0x4820a7, nav.desired_altitude); values.put(0x4820af, nav.range); values.put<int16_t>(0x4820b3, nav.heading_error);
   values.put<int16_t>(0x4820b7, nav.localiser); values.put<int16_t>(0x4820b9, nav.glideslope); values.put<int16_t>(0x481b62, nav.target_bank); values.put(0x481b78, nav.hold_altitude);
-  values.put<int16_t>(0x481e4f, nav.waypoint_index); values.put<int16_t>(0x481e51, static_cast<int64_t>(nav.route.size())); values.put<uint32_t>(0x481e53, 0x20000000);
+  values.put<int16_t>(0x481e4f, nav.waypoint_index); values.put<int16_t>(0x481e51, static_cast<int64_t>(nav.route.size())); values.put<uint32_t>(0x481e53, 0x30010000);
   for(size_t i{0}; i < nav.route.size(); ++i) {
-    uint32_t const at{0x20000000 + static_cast<uint32_t>(i) * 18}; auto const &w{nav.route[i]};
+    uint32_t const at{0x30010000 + static_cast<uint32_t>(i) * 18}; auto const &w{nav.route[i]};
     values.set_vector(at, w.position); values.put<int16_t>(at + 12, w.speed); values.put<uint16_t>(at + 14, w.command); values.put<uint16_t>(at + 16, w.argument);
   }
-  values.put<uint32_t>(0x482094, 0x20010000); values.set_vector(0x20010000, nav.airport_centre); values.set_vector(0x2001001c, nav.approach_point);
+  values.put<uint32_t>(0x482094, 0x30020000); values.set_vector(0x30020000, nav.airport_centre); values.set_vector(0x3002001c, nav.approach_point);
+  std::array<bytes,2> shared_before;
+  if(mission) {
+    for(auto it{values.blocks.lower_bound(0x20000000)}; it != values.blocks.end() && it->first < 0x30000000;) { it = values.blocks.erase(it); }
+    for(auto it{mission->blocks.lower_bound(0x20000000)}; it != mission->blocks.end() && it->first < 0x2fe00000; ++it) { values.blocks.emplace(it->first,it->second); }
+    values.copy_from(*mission,0x462000,0x4000); values.copy_from(*mission,0x481b60,0x7d0);
+    shared_before = {values.read_bytes(0x462000,0x4000),values.read_bytes(0x481b60,0x7d0)};
+    // Country contact tables are global pointers, not part of the cockpit buffer.
+    values.blocks.insert_or_assign(0x468fd0,mission->read_bytes(0x468fd0,32));
+  }
   point const origin{-head_x, head_y};
   for(int i{0}; i < 5; ++i) { image(target, images.at(std::format("sw{:02}.img", i)), origin); }
   auto const widget{[&](std::vector<command> list, point const position, rectangle const clip) {
@@ -200,6 +210,14 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   }
   commands(target, hdd(data.cockpit_archive.at("tv.dat"), values, data.trigonometry, atans, 1), {547 + origin[0], 403 + origin[1]});
   commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
+  if(mission) {
+    // Preserve feedback from native instrument routines without overwriting actor
+    // changes made while the TV view was rendered.
+    for(size_t k{0}; k < shared_before.size(); ++k) {
+      uint32_t const base{k == 0 ? 0x462000U : 0x481b60U}; auto const &before{shared_before[k]}; auto const after{values.read_bytes(base,before.size())};
+      for(uint32_t j{0}; j < before.size(); ++j) { if(before[j] != after[j]) { mission->put<uint8_t>(base + j,after[j]); } }
+    }
+  }
 }
 
 } // namespace flanker

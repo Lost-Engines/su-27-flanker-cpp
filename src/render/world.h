@@ -6,6 +6,7 @@
 #include "render/models.h"
 #include "render/raster.h"
 #include "render/trails.h"
+#include "render/scene.h"
 
 namespace flanker {
 
@@ -15,7 +16,7 @@ vector3i transform_position(model_transform const &transform, vector3i const &po
 class world_renderer {
 public:
   explicit world_renderer(game_data const &data);
-  void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true, std::span<actor_view const> actors = {}, std::span<smoke_trail> trails = {});
+  void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true, std::span<actor_view const> actors = {}, std::span<smoke_trail> trails = {}, world_scene *scene = nullptr, uint32_t hidden_actor = 0);
   cloud_layer clouds;
   bool sun_enabled{false};
   int32_t sun_strength{0};
@@ -44,6 +45,7 @@ private:
   void scenery(terrain_node const &node, prepared_model const &context, view_context const &view);
   void marks(std::vector<point2s> points, int16_t depth, uint8_t colour, uint32_t bitmap);
   void polygon(std::vector<point2s> points, int16_t depth, uint8_t mode, uint8_t colour, uint8_t background, uint8_t edge, uint16_t pattern);
+  world_scene *live_scene{nullptr};
   game_data const &data;
   std::vector<queued_item> queue;
   indexed_image sun_image;

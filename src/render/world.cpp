@@ -93,8 +93,8 @@ class terrain_traversal {
 public:
   using draw_function = std::function<void(terrain_node const &, prepared_model const &)>;
 
-  terrain_traversal(game_data const &data, view_context const &view, model_transform const &base, std::array<uint16_t, 7> const &radii, draw_function draw, std::function<void(prepared_model const &)> ground)
-    : data{data}, view{view}, base{base}, radii{radii}, emit{std::move(draw)}, ground{std::move(ground)} {
+  terrain_traversal(game_data const &data, view_context const &view, model_transform const &base, std::array<uint16_t, 7> const &radii, draw_function draw, std::function<void(prepared_model const &)> ground, world_scene const *scene)
+    : data{data}, view{view}, base{base}, radii{radii}, emit{std::move(draw)}, ground{std::move(ground)}, scene{scene} {
     model.basis = {base.basis[2], base.basis[0], base.basis[1]};
     model.projection_mode = 0;
     for(size_t i{0}; i < 3; ++i) {
@@ -169,6 +169,11 @@ private:
     if(!node) {
       return;
     }
+    draw(&*node,shift,clipping);
+  }
+
+  void draw(terrain_node const *node, int16_t const shift, int const clipping) {
+    if(!node) { return; }
     auto context{prepare(model, view, shift)};
     if(!clipping) {
       fast_projection(context, view);
@@ -234,7 +239,10 @@ private:
         return;
       }
       auto const &cell{tile->cells[static_cast<size_t>((north & 3) * 4 + (east & 3))]};
-      draw(cell.geometry, 3, clipping); draw(cell.placements, 3, clipping);
+      draw(cell.geometry, 3, clipping);
+      auto const replacement{scene ? scene->placements.find({static_cast<uint16_t>(east),static_cast<uint16_t>(north)}) : std::map<std::array<uint16_t,2>,terrain_node>::const_iterator{}};
+      if(scene && replacement != scene->placements.end()) { draw(&replacement->second,3,clipping); }
+      else { draw(cell.placements,3,clipping); }
       if(!(view.flags & 0x200)) {
         return;
       }
@@ -265,6 +273,7 @@ private:
   std::array<uint16_t, 7> const &radii;
   draw_function emit;
   std::function<void(prepared_model const &)> ground;
+  world_scene const *scene;
   model_transform model;
   vector3i east_step{}, north_step{}, ground_offset{};
   std::array<int32_t, 7> limits{};
@@ -399,6 +408,7 @@ void world_renderer::scenery(terrain_node const &node, prepared_model const &con
     auto const model{static_cast<uint16_t>(placement.model & 511)};
     if(!data.registry.contains(model)) { continue; }
     auto const &metadata{data.metadata[model]};
+    if((view.flags & 0x4000) && !(metadata.flags & 0xf7ff)) { continue; }
     auto depth{narrow16(model_distance(context, placement.position, view.detail_shift))};
     if(depth > metadata.maximum_distance) { continue; }
     int const shift{5 - context.scaled_shift};
@@ -428,6 +438,7 @@ void world_renderer::scenery(terrain_node const &node, prepared_model const &con
       vector3i p;
       for(size_t i{0}; i < 3; ++i) { p[i] = int32_t{placement.position[i]} * 8; }
       item.transform.position = transform_position(context.source, p);
+      if(placement.live_actor && live_scene && live_scene->compose) { live_scene->compose(placement.live_actor,item.transform,item.parameters); }
     }
     if(metadata.flags & 0xc0) { depth = (metadata.flags & 0x40) ? 0x7f9a : 0x7ffa; }
     item.depth = depth; queue.push_back(std::move(item));
@@ -564,10 +575,11 @@ void world_renderer::actor(actor_view const &a, view_context const &view, model_
   queue.push_back(std::move(item));
 }
 
-void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors, std::span<smoke_trail> const trails) {
-  queue.clear();
+void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors, std::span<smoke_trail> const trails, world_scene *scene, uint32_t const hidden_actor) {
+  queue.clear(); live_scene = scene;
   model_renderer renderer{data, std::move(view)};
   renderer.globals = parameters;
+  if(scene) { for(auto const &a : scene->actors) { if(a.address != hidden_actor) { actor(a,renderer.view,camera); } } }
   clouds.draw(renderer.view.camera_position, [&](actor_view const &a) { actor(a, renderer.view, camera); });
   if(with_sky) { sky(renderer.view); }
   glare = 0;
@@ -581,13 +593,30 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
     }
   }
   for(auto const &a : actors) { actor(a, renderer.view, camera); }
-  terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); }};
+  terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); },scene};
   traversal.run();
   materials colours{data.image}; colours.base = palette_base;
   auto const raw_indices{data.image.read(0x4628c0, 8)}; std::array<uint16_t, 4> indices;
   for(size_t i{0}; i < indices.size(); ++i) { indices[i] = binary_view{raw_indices}.read<uint16_t>(i * 2); }
   for(auto &trail : trails) {
     for(auto &p : render_trail(trail, renderer.view, camera, colours, indices).polygons) { polygon(std::move(p.points), p.depth, 2, p.colour, 255, 255, static_cast<uint16_t>(p.pattern)); }
+  }
+  if(scene) {
+    for(auto &item : scene->late) {
+      std::visit([&](auto &value) {
+        using type = std::decay_t<decltype(value)>;
+        if constexpr(std::is_same_v<type,actor_view>) { if(value.address != hidden_actor) { actor(value,renderer.view,camera); } }
+        else if constexpr(std::is_same_v<type,trail_view>) {
+          for(auto &p : render_trail(value.value,renderer.view,camera,colours,indices).polygons) { polygon(std::move(p.points),p.depth,2,p.colour,255,255,static_cast<uint16_t>(p.pattern)); }
+          if(value.commit) { value.commit(value.value); }
+        } else {
+          for(auto const &p : project_plume(value,renderer.view,camera)) {
+            auto const back{static_cast<uint8_t>((p.colours >> 4) & 15)};
+            polygon(plume_outline(p),p.depth,back ? 1 : 2,static_cast<uint8_t>(p.colours & 15),back,255,static_cast<uint16_t>(p.pattern));
+          }
+        }
+      },item);
+    }
   }
   queued_count = queue.size();
   std::vector<size_t> order(queue.size());

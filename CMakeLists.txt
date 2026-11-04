@@ -19,7 +19,7 @@ add_library(flanker_core
   src/simulation/detail/ai_formation.cpp src/simulation/detail/ai_combat.cpp
   src/simulation/ballistics.cpp src/simulation/ballistics.h
   src/simulation/detail/ai_ground_attack.cpp src/simulation/detail/ai_defence.cpp
-  src/simulation/detail/ai_tick.cpp
+  src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp
   src/simulation/detail/ground_collision.cpp src/simulation/detail/ground_collision.h
   src/simulation/sensor_math.cpp src/simulation/sensor_math.h
   src/simulation/detail/formation.cpp src/simulation/detail/formation.h
@@ -222,3 +222,7 @@ target_link_libraries(flanker_ai_defence_check PRIVATE flanker_core)
 add_executable(flanker_ai_sequence_check tools/ai_sequence_check.cpp)
 configure_first_party(flanker_ai_sequence_check)
 target_link_libraries(flanker_ai_sequence_check PRIVATE flanker_core)
+
+add_executable(flanker_ai_event_check tools/ai_event_check.cpp)
+configure_first_party(flanker_ai_event_check)
+target_link_libraries(flanker_ai_event_check PRIVATE flanker_core)

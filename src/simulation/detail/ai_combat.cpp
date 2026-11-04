@@ -13,7 +13,11 @@ uint32_t radar_profile(int16_t const radar) { return radar == 0x2001 ? 0x47bb00 
 }
 
 void ai_aircraft::send(uint32_t const recipient, int16_t const code, int16_t const value) {
-  actor_event const event{get<int16_t>(0x10), e.get<int16_t>(recipient + 0x10), code, value};
+  send_from(a, recipient, code, value);
+}
+
+void ai_aircraft::send_from(uint32_t const sender, uint32_t const recipient, int16_t const code, int16_t const value) {
+  actor_event const event{e.get<int16_t>(sender + 0x10), e.get<int16_t>(recipient + 0x10), code, value};
   if(emit_event) { emit_event(event); } else { e.enqueue(event); }
 }
 

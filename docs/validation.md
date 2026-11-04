@@ -438,5 +438,23 @@ sanitizers.
 These are solo flight scenarios. The collision branch handles terrain; scenery
 and other-aircraft queries are deliberately not due, and are rejected if they
 reach this isolated scheduler. Threat search has no targets; group/audio/effect
-requests are recorded. Full mission population, object collision, actor event
-routing and projectile integration still need their own checks.
+requests are recorded. Full mission population, object collision and projectile integration still need their own checks. Actor
+event routing has the separate comparisons below.
+
+
+## Aircraft orders and event routing
+
+Ground-target assignment matches 3,000 native cases, direct threat handling 4,000,
+wingman reassignment 4,000 and the complete event handler 22,000, including all
+22 event codes. These compare every supplied actor and table byte and ordered
+messages, claims, waypoint changes, ejection requests and forwarded events.
+AI-to-AI forwarding executes recursively; player forwarding and effect creation
+are recorded interfaces. Spatial search and random draws are controlled.
+`flanker_ai_event_check` reads local AIE1 fixtures; all 33,000 cases also pass
+address and undefined-behaviour sanitizers.
+
+The port preserves two unusual original behaviours: ordered ground attacks can
+claim a target with the target itself as reservation owner, and an unsuccessful
+wingman reassignment can restore the wingman's previous weapon on the aircraft
+handling the order. Neither rule has been silently corrected. Complete mission
+combat still needs integration beyond these component comparisons.

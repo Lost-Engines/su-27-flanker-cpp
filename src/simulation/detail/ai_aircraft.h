@@ -29,7 +29,7 @@ public:
   std::function<void()> request_missile;
   std::function<void(uint32_t, int32_t)> launch_weapon = [](uint32_t, int32_t) { throw format_error{"AI weapon creation is not connected"}; };
   std::function<uint32_t(vector3i const &, int32_t, uint16_t, uint16_t)> find_ground_target = [](vector3i const &, int32_t, uint16_t, uint16_t) -> uint32_t { throw format_error{"AI ground-target lookup is not connected"}; };
-  std::function<void(uint32_t, int32_t)> schedule_claim = [](uint32_t, int32_t) { throw format_error{"AI target-claim scheduling is not connected"}; };
+  std::function<void(uint32_t, uint32_t, int32_t)> schedule_claim = [](uint32_t, uint32_t, int32_t) { throw format_error{"AI target-claim scheduling is not connected"}; };
   std::function<void(int32_t, uint32_t)> release_store = [](int32_t, uint32_t) { throw format_error{"AI store release is not connected"}; };
   std::function<void(uint32_t, vector3s const &, vector3i const &, int32_t)> spawn_gun = [](uint32_t, vector3s const &, vector3i const &, int32_t) { throw format_error{"AI gun creation is not connected"}; };
   std::function<void(uint32_t, int32_t)> enter_other_waypoint = [](uint32_t, int32_t) { throw format_error{"AI wingman waypoint entry is not connected"}; };
@@ -41,6 +41,13 @@ public:
   int32_t advance_route();
   int32_t manoeuvre(flight::terrain_queries const &terrain, flight::airports const &airports);
   int32_t tick(flight::terrain_queries const &terrain, flight::airports const &airports);
+  std::function<void(int32_t)> eject = [](int32_t) { throw format_error{"AI ejection is not connected"}; };
+  void assign_ground_target(uint32_t target);
+  void direct_threat(actor_event const &event, uint32_t target);
+  void group_departure();
+  void reassign_wingman(int16_t identifier);
+  void delegated_threat(actor_event const &event, uint32_t target);
+  void handle_event(actor_event const &event);
   void incoming_missile(uint32_t missile);
   int32_t evade(flight::terrain_queries const &terrain);
   void report_contact(uint32_t country, uint32_t target, uint16_t flags);
@@ -50,7 +57,7 @@ public:
   void release_attack_target(int32_t delay);
   uint16_t select_definition(uint32_t definition);
   void reset_task();
-  void claim_target(uint32_t target);
+  void claim_target(uint32_t target, uint32_t owner = 0);
   void target_timeout(uint32_t target, int32_t delay);
   std::pair<vector3s, vector3i> aim_weapon(uint32_t weapon, uint32_t target) const;
   void fire_cannon();
@@ -106,6 +113,8 @@ private:
   bool missile_guided(uint32_t missile) const;
   uint32_t assigned_member(int16_t target) const;
   void send(uint32_t recipient, int16_t code, int16_t value);
+  void send_from(uint32_t sender, uint32_t recipient, int16_t code, int16_t value);
+  void save_attack_count();
   void leave(int16_t target);
   void detach(int16_t target);
   void note_player_member(uint32_t actor);

@@ -27,8 +27,8 @@ void ai_aircraft::reset_task() {
   put(0x1a0, 16); put(0x1f0, e.get(get<uint32_t>(0xfb) + 0x37)); actuate(false, 0x77); put<uint32_t>(0x216, get<uint32_t>(0x216) & 0xfffffd01U);
 }
 
-void ai_aircraft::claim_target(uint32_t const target) {
-  if(!e.get<int16_t>(target + 0xa2)) { e.put<int16_t>(target + 0xa2, -1); schedule_claim(target, 64); }
+void ai_aircraft::claim_target(uint32_t const target, uint32_t const owner) {
+  if(!e.get<int16_t>(target + 0xa2)) { e.put<int16_t>(target + 0xa2, -1); schedule_claim(owner ? owner : a, target, 64); }
 }
 
 void ai_aircraft::target_timeout(uint32_t const target, int32_t const delay) {

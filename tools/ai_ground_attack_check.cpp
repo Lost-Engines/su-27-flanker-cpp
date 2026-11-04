@@ -46,7 +46,7 @@ int main(int const argc, char const *const *const argv) {
       ai.random = [&](int16_t bound) { events.push_back({4, bound}); return (static_cast<int32_t>(case_number) * 37 + draws++ * 17) % std::max(1, int{bound}); };
       ai.release_store = [&](int32_t slot, uint32_t target) { auto const direction{e.vector(actor + 0x13)}; events.push_back({5, narrow32(actor), slot, narrow32(target), direction[0], direction[1], direction[2]}); };
       ai.spawn_gun = [&](uint32_t weapon, vector3s const &direction, vector3i const &position, int32_t life) { events.push_back({6, narrow32(actor), narrow32(weapon), direction[0], direction[1], direction[2], position[0], position[1], position[2], life}); };
-      ai.schedule_claim = [&](uint32_t target, int32_t ticks) { events.push_back({7, narrow32(actor), narrow32(target), ticks}); };
+      ai.schedule_claim = [&](uint32_t owner, uint32_t target, int32_t ticks) { events.push_back({7, narrow32(owner), narrow32(target), ticks}); };
       ai.find_ground_target = [&](vector3i const &position, int32_t radius, uint16_t include, uint16_t exclude) {
         events.push_back({8, position[0], position[2], radius, include, exclude});
         return case_number % 7 == 0 || ((include & 0x800) && case_number % 5 == 0) ? 0U : actors.at(1);

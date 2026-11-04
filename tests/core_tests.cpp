@@ -9,6 +9,7 @@
 #include "math/fixed.h"
 #include "network/datagram.h"
 #include "network/reliability.h"
+#include "network/session_protocol.h"
 #include "render/clip.h"
 #include "render/raster.h"
 #include "resources/archive.h"
@@ -70,6 +71,17 @@ void network_tests() {
   }
   encoded.push_back(0); check(!network::decode_datagram(encoded),"oversized datagram");
   message.payload.push_back(0); rejects([&] { network::encode_datagram(message); },"oversized outgoing datagram");
+  bytes invalid_marker{0xff,0xff,0xd1,0xd3,0x32,0x37,0,0};
+  rejects([&] { binary_reader reader{binary_view{invalid_marker}}; network::find_session_marker(reader); },"oversized marker length");
+  for(size_t length{0}; length<=6; ++length) {
+    binary_reader reader{binary_view{std::span{invalid_marker}.first(length)}};
+    check(!network::find_session_marker(reader) && reader.position()==0,"short marker scan");
+  }
+  rejects([&] { network::session_message(0,0,bytes(489)); },"oversized session message");
+  network::session_outbox outbox; std::vector<network::session_packet> sent;
+  outbox.send = [&](auto const &packet) { sent.push_back(packet); };
+  outbox.append(true,0,1,bytes(300)); outbox.append(true,1,2,bytes(300)); outbox.flush();
+  check(sent.size()==2 && sent[0].payload.size()==312 && sent[1].payload.size()==312,"large messages flush before overflow");
   network::duplicate_window window;
   check(window.observe(1) && !window.observe(1),"network duplicate suppression");
   check(window.observe(513) && window.observe(1),"native opposite-half duplicate expiry");

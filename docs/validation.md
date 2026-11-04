@@ -1499,3 +1499,25 @@ Release and ASan/UBSan pass. RNA1 SHA-256:
 The original mathematical and atmosphere routines execute. The harness supplies
 the numeric CRT conversion and unused event-sender lookup. These isolated
 transitions do not establish complete host/client interoperability.
+
+
+## Session messages and clocks
+
+`flanker_session_protocol_check INSTALL FIXTURE` matches **21,000** original
+operations: 12,000 initialisation/timestamp/clock transitions, 5,000 marker scans
+and 4,000 consecutive mixed-reliability buffer operations. Comparisons include
+all supplied state, byte-exact packets, recipients, delivery mode, flush order,
+pending bytes, idle transport-service calls and clock correction requests.
+Cases cover signed and unsigned wraparound and exact timing boundaries.
+
+The original code scans for marker bytes before using their counted length; it
+does not require that length to equal four. The reconstruction retains this
+within packet bounds and rejects an overrun. It also flushes before a large
+message would overflow a packet even when the original 100-byte threshold would
+allow the write. Separate safety tests cover both cases.
+
+Release and ASan/UBSan pass. SSP1 SHA-256:
+`8daf0960684e68e57abac0aa752741281a2726374476c461565b0246fa557772`.
+The native harness supplies allocation and transport, and observes clock-set
+requests. Its platform clock advances one millisecond per read. Session command
+handlers and actor registration remain outside this comparison.

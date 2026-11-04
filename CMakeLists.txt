@@ -19,8 +19,8 @@ add_library(flanker_core
   src/simulation/detail/ai_formation.cpp src/simulation/detail/ai_combat.cpp
   src/simulation/ballistics.cpp src/simulation/ballistics.h
   src/simulation/detail/ai_ground_attack.cpp src/simulation/detail/ai_defence.cpp
-  src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp src/simulation/detail/player_aircraft.cpp src/simulation/detail/player_systems.cpp src/simulation/detail/player_keys.cpp
-  src/simulation/detail/ground_collision.cpp src/simulation/detail/ground_collision.h
+  src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp src/simulation/detail/player_aircraft.cpp src/simulation/detail/player_systems.cpp src/simulation/detail/player_keys.cpp src/simulation/detail/player_tick.cpp
+  src/simulation/detail/ground_collision.cpp src/simulation/detail/object_contact.cpp src/simulation/detail/collision_schedule.cpp src/simulation/detail/ground_collision.h
   src/simulation/sensor_math.cpp src/simulation/sensor_math.h
   src/simulation/detail/formation.cpp src/simulation/detail/formation.h
   src/simulation/detail/ai_airport.cpp
@@ -242,3 +242,15 @@ target_link_libraries(flanker_player_start_check PRIVATE flanker_core)
 add_executable(flanker_player_systems_check tools/player_systems_check.cpp)
 configure_first_party(flanker_player_systems_check)
 target_link_libraries(flanker_player_systems_check PRIVATE flanker_core)
+
+add_executable(flanker_player_tick_check tools/player_tick_check.cpp)
+configure_first_party(flanker_player_tick_check)
+target_link_libraries(flanker_player_tick_check PRIVATE flanker_core)
+
+add_executable(flanker_object_contact_check tools/object_contact_check.cpp)
+configure_first_party(flanker_object_contact_check)
+target_link_libraries(flanker_object_contact_check PRIVATE flanker_core)
+
+add_executable(flanker_collision_schedule_check tools/collision_schedule_check.cpp)
+configure_first_party(flanker_collision_schedule_check)
+target_link_libraries(flanker_collision_schedule_check PRIVATE flanker_core)

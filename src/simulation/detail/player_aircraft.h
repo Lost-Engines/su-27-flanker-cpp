@@ -8,9 +8,10 @@ namespace flanker::simulation::detail {
 enum class player_request : uint32_t {
   engine_failure, radar, eos, depart_flight, system_key, group_departure, reassign,
   nav_next, sensor_reset, sensor_mode, sensor_next, detach_chute, navigation,
-  sensors, autopilot, stall, send_event, terrain, contact, sound, cobra, eject,
+  sensors, autopilot, ground_warning, send_event, terrain, contact, sound, cobra, eject,
   sensor_recentre, sensor_track_mode, countermeasures, all_order, one_order,
-  assigned, tail, wingman_message, wingman_payload
+  assigned, tail, wingman_message, wingman_payload, camera_key, crash_feedback,
+  flight_completed, crash_effect, detach_engine_effect
 };
 
 /// The original single local player, backed by the mission's shared state.
@@ -23,6 +24,14 @@ public:
     uint32_t descriptor, uint32_t route, int16_t waypoint, uint32_t leader);
   std::function<int32_t(player_request, std::span<int32_t const>)> request;
   std::function<int16_t(int16_t)> random;
+  int32_t main_tick();
+  void movement_step(bool fine = true);
+  void automatic_control();
+  void navigation_tick();
+  void next_navigation();
+  bool ground_warning() const;
+  void cobra();
+  void depart_flight();
   void update_actuators();
   void warning(int32_t kind, int32_t duration);
   void radio_message(int32_t member, uint8_t message);

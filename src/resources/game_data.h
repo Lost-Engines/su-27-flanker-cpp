@@ -16,6 +16,7 @@ class game_data {
 public:
   explicit game_data(std::filesystem::path const &directory);
   struct model_metadata {
+    vector3s extents{};
     int16_t radius{0};
     int16_t field_02{0};
     int16_t maximum_distance{0};

@@ -43,6 +43,7 @@ game_data::game_data(std::filesystem::path const &directory)
     if(models.contains(name)) {
       registry.emplace(static_cast<uint16_t>(i + 1), name);
       auto &entry{metadata.at(i + 1)};
+      for(size_t j{0}; j < 3; ++j) { entry.extents[j] = records.read<int16_t>(i * 29 + 9 + j * 2); }
       entry.radius = records.read<int16_t>(i * 29 + 15);
       entry.field_02 = records.read<int16_t>(i * 29 + 17);
       entry.maximum_distance = records.read<int16_t>(i * 29 + 19);

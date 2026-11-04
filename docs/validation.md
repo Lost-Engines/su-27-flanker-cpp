@@ -508,3 +508,37 @@ Local fixture checksums:
 The checkers are `flanker_player_start_check` and `flanker_player_systems_check`;
 both accept the original installation directory and a local fixture path.
 Original captures and assets are not included in this repository.
+
+
+## Complete player updates and object contact
+
+Nine continuous player sequences match **6,551 main ticks and 48,482 movement
+steps**, comparing the complete shared state and ordered external requests after
+each update. The original executes the full player coordinator, flight forces,
+actuators, automatic control, navigation and terrain queries. Sequences cover
+manual turns, automatic flight, system keys, ground starts and crash exits.
+Sensors, scenery contact, runway eligibility and sound/effect delivery remain
+supplied interfaces in this suite. The routine at `0x404e30` predicts terrain
+clearance during recovery from a descent; it is a ground warning, not a stall
+warning.
+
+Another **11,000** native cases cover swept bounding boxes and oriented object
+contact, including the player's five contact points, movement to the impact
+fraction and delayed rechecks. The complete collision scheduler matches **6,000**
+cases with real terrain tests, actor enumeration and object contact. The spatial
+scenery iterator supplies candidate objects at its interface. These cases include
+534 terrain hits, 609 scenery hits and 500 aircraft hits. The closing-speed
+estimate uses the original approximate distance calculation.
+
+All three suites pass address and undefined-behaviour sanitizers. These are
+component and continuous-state comparisons; the interactive application still
+uses the earlier single-player flight preview.
+
+Local checkers and fixtures:
+
+- `flanker_player_tick_check`: PTC1, SHA256 `2782fbf6b00a869698939a05e60b29c0ada8987a3c54f375e0eb02fa676f4256`.
+- `flanker_object_contact_check`: OBC1, SHA256 `f3f4fc54cc2204498724b675ada5e07b0b28e6bc9d40cfde61ced5d924a1329f`.
+- `flanker_collision_schedule_check`: CQS1, SHA256 `bf1db8ab72183b11162ea596307f6b38dea10c5c74d59e9aa944a8f35a6d8b08`.
+
+Each takes an installation directory and a fixture path. Fixtures remain in the
+local analysis workspace.

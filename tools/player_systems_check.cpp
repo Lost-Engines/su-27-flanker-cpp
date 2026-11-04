@@ -39,7 +39,7 @@ int main(int const argc, char const *const *const argv) {
         std::array<int32_t, 6> event{static_cast<int32_t>(request)}; std::ranges::copy(args, event.begin() + 1); events.push_back(event);
         using operation = simulation::detail::player_request;
         switch(request) {
-        case operation::contact: return returns[0]; case operation::terrain: return returns[1]; case operation::stall: return returns[2];
+        case operation::contact: return returns[0]; case operation::terrain: return returns[1]; case operation::ground_warning: return returns[2];
         case operation::assigned: return returns[3]; case operation::tail: return returns[4]; case operation::wingman_payload: return returns[5];
         default: return 0;
         }

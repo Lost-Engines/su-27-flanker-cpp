@@ -158,7 +158,7 @@ int32_t player_aircraft::systems_tick() {
     auto const value{e.get<int16_t>(0x482046)};
     if(e.get(0x46381c) < value) { e.put(0x46381c, value); } else if(value < e.get(0x463818)) { e.put(0x463818, value); }
     if(!(tick & 7)) {
-      if(call(operation::stall)) { warning(2, 16); e.put<uint16_t>(0x463820, e.get<uint16_t>(0x463820) | 8192); }
+      if(call(operation::ground_warning)) { warning(2, 16); e.put<uint16_t>(0x463820, e.get<uint16_t>(0x463820) | 8192); }
       else { e.put<uint16_t>(0x463820, e.get<uint16_t>(0x463820) & ~8192U); }
       if(e.get<uint8_t>(address + 0x107) & 32) { if(e.get(0x463c84) < 4101) { actuate(flight::actuator_change::clear, 32); } }
       else if(e.get(0x463c84) > 4100) { actuate(flight::actuator_change::set, 32); }

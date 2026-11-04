@@ -54,7 +54,7 @@ struct terrain_tile {
   std::array<terrain_cell, 16> cells;
 };
 
-terrain_tile decode_terrain(std::span<uint8_t const> data, std::string const &name);
+terrain_tile decode_terrain(std::span<uint8_t const> data, std::string const &name, bool alternate = false);
 std::string cell_filename(int32_t east, int32_t north, int level);
 std::array<int32_t, 2> cell_origin(int32_t east, int32_t north, int level = 2);
 

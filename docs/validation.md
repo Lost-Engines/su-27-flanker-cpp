@@ -1291,3 +1291,29 @@ saves the resulting flight situation. The authored FM15 object stream is checked
 through the original editor read/write routines. These checks use temporary user
 directories; installation files are untouched. Generated missions and comparison
 fixtures are not committed.
+
+
+## Alternate flat-terrain loader
+
+`flanker_terrain_partition_check FIXTURE` compares all **13,473** distinct flat
+polygons from the installed MAP and MAP0 archives. The original group reader
+`0x43d130` and convex partitioner `0x45b3d0` produce **17,690** ordered pieces;
+825 source polygons split and 12,648 remain whole. Both the partition indices
+and the complete decoded group records match, including material, radius and
+cutoff fields. Release and ASan/UBSan pass. TPC1 SHA-256:
+`5f9b62e2e058c224622ad117a36401612ed2cb3804cf18000be9ae3b760d5263`.
+
+The native capture supplies stream, allocation and group-size interfaces. Its
+allocator provides sixteen zero bytes beyond each logical allocation because
+`0x45ae25` reads past the reflex-vertex list. The corpus executes 15,135 such
+reads across 722 inputs. A controlled 60-vertex case produces a different piece
+order with tightly adjacent allocations; the actual retail heap contents are
+not established. C++ uses bounded membership checks, matching the zero-padded
+capture without reproducing undefined memory access.
+
+The loader also special-cases a 202-vertex polygon: it removes eleven coordinate
+pairs before partitioning but retains the original identity indices when
+emitting geometry. This defined index mismatch is preserved, including its
+84 emitted pieces. Neither behaviour affects the standard indexed loader.
+The alternate loader is available through `decode_terrain`; complete alternate
+scene rendering remains a separate integration task.

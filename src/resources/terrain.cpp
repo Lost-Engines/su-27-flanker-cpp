@@ -1,4 +1,5 @@
 #include "terrain.h"
+#include "detail/terrain_partition.h"
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -7,7 +8,7 @@
 namespace flanker {
 namespace {
 
-std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin, size_t const depth = 0) {
+std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin, bool alternate, size_t const depth = 0) {
   if(depth > 128) {
     throw format_error{"excessive terrain nesting"};
   }
@@ -28,12 +29,25 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     auto const count{payload.read<uint16_t>()}, stored{payload.read<uint16_t>()};
     size_t actual{0};
     for(size_t i{0}; i < count; ++i) {
-      auto child{read_node(payload, offset + 2, depth + 1)};
+      auto child{read_node(payload, offset + 2, alternate, depth + 1)};
       data.require(child.has_value(), "empty child geometry");
       actual += child->stored_size - 2;
       node.children.push_back(std::move(*child));
     }
     data.require(actual == stored, "incorrect group payload size");
+    if(alternate) {
+      std::vector<terrain_node> converted;
+      for(auto &child : node.children) {
+        if(child.kind != 0x2005) { converted.push_back(std::move(child)); continue; }
+        std::vector<point2s> points; for(auto p : child.vertices) { points.push_back({p[0],p[1]}); }
+        for(auto const &part : partition_flat_terrain(points)) {
+          auto piece{child}; piece.vertices.clear();
+          for(auto i : part) { piece.vertices.push_back(child.vertices[i]); }
+          converted.push_back(std::move(piece));
+        }
+      }
+      node.children = std::move(converted);
+    }
     break;
   }
   case 0x2004: {
@@ -134,7 +148,7 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
 
 } // namespace
 
-terrain_tile decode_terrain(std::span<uint8_t const> const data, std::string const &name) {
+terrain_tile decode_terrain(std::span<uint8_t const> const data, std::string const &name, bool const alternate) {
   binary_view const file{data, name};
   binary_reader reader{file};
   terrain_tile tile;
@@ -147,11 +161,11 @@ terrain_tile decode_terrain(std::span<uint8_t const> const data, std::string con
       tile.height_bounds.push_back(reader.read<int16_t>());
     }
   }
-  tile.geometry = read_node(reader, 0);
+  tile.geometry = read_node(reader, 0, alternate);
   if(tile.detailed) {
     for(auto &cell : tile.cells) {
-      cell.geometry = read_node(reader, 0);
-      cell.placements = read_node(reader, 0);
+      cell.geometry = read_node(reader, 0, alternate);
+      cell.placements = read_node(reader, 0, alternate);
     }
   }
   reader.done();

@@ -20,6 +20,7 @@ class session_outbox {
 public:
   std::function<void(session_packet const &)> send;
   std::function<void()> service;
+  void prepare(bool reliable);
   void append(bool reliable,uint32_t timestamp,uint16_t identifier,std::span<uint8_t const> body);
   void flush();
   bytes const &pending(bool reliable) const { return buffers[reliable ? 0 : 1]; }

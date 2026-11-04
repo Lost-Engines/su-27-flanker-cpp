@@ -73,7 +73,7 @@ void actor_replication::receive(uint8_t const owner,uint16_t const identifier,bi
   }
 }
 void actor_replication::send_update(uint32_t const a,bool const reliable) {
-  auto const payload{codec.encode(a,network_layout(e,a))}; outbox.append(reliable,e.get<uint32_t>(0x462b88),e.get<uint16_t>(a+16),payload);
+  outbox.prepare(reliable); auto const payload{codec.encode(a,network_layout(e,a))}; outbox.append(reliable,e.get<uint32_t>(0x462b88),e.get<uint16_t>(a+16),payload);
 }
 void actor_replication::activate(uint16_t const identifier) {
   if(auto const a{e.find(narrow16(identifier))}) { e.put<uint32_t>(a+0x87,e.get<uint32_t>(a+0x87)|0x6000); }

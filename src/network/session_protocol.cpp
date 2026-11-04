@@ -29,6 +29,9 @@ bytes session_message(uint32_t const timestamp,uint16_t const identifier,std::sp
   if(body.size() > capacity - 12) { throw format_error{"session message exceeds datagram capacity"}; }
   bytes result; write(result,timestamp); append_message(result,identifier,body); return result;
 }
+void session_outbox::prepare(bool const reliable) {
+  auto const &out{buffers[reliable ? 0 : 1]}; if(!out.empty() && capacity-out.size()<100) { flush(); }
+}
 void session_outbox::append(bool const reliable,uint32_t const timestamp,uint16_t const identifier,std::span<uint8_t const> const body) {
   if(body.size() > capacity - 12) { throw format_error{"session message exceeds datagram capacity"}; }
   auto &out{buffers[reliable ? 0 : 1]};

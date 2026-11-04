@@ -1598,3 +1598,30 @@ weather, player descriptors/routes, clocks, start, full-update requests, direct
 and area damage, actor retirement, faction state, static scenery and contact
 reports. Original no-op and unknown selectors consume only their command byte.
 Session command parsing alone does not establish host/client interoperability.
+
+
+## Host synchronisation and world updates
+
+`flanker_session_flow_check INSTALL FIXTURE` matches **4,000** native transitions:
+1,000 each for host join stages, main world updates, contact broadcasts and
+received packet dispatch. Every supplied state byte, sent packet, pending buffer,
+peer query, timer request and clock adjustment is compared. Native actor encoders
+and command handlers run; transport delivery, peer status, timer enqueue and
+clock adjustment remain supplied interfaces. Release and ASan/UBSan pass, as do
+the affected 21,000 session-buffer and 8,048 actor-dispatch comparisons.
+
+A joining peer receives the mission header and weather, a load command, the
+scenery/blast/actor snapshot, then time and start commands. The host waits for
+reliable packets to be acknowledged between these stages. Contact lists follow
+on two scheduled broadcasts. Updates preserve the original reliable/unreliable
+buffer ordering and dirty-state clearing.
+
+The snapshot refill helper at `0x428490` writes the **tick count** to a new
+packet, although the first snapshot packet and ordinary packets carry
+milliseconds. This original unit mismatch is preserved in the wire format;
+lag compensation in the receiver consequently sees a large apparent delay and
+usually clamps it away. These isolated checks do not establish a working
+multiplayer mission or native-client interoperability.
+
+NSF1 SHA-256:
+`8033ea14a2bbcc5d08050ca23147f8eb18320b9e54092f358692d135646f4a9e`.

@@ -71,6 +71,7 @@ add_library(flanker_core
   src/render/lighting.cpp src/render/lighting.h
   src/render/models.cpp src/render/models.h
   src/render/raster.cpp src/render/raster.h
+  src/render/plumes.cpp src/render/plumes.h
   src/render/trails.cpp src/render/trails.h
   src/render/types.h
   src/render/world.cpp src/render/world.h
@@ -306,3 +307,7 @@ target_link_libraries(flanker_trail_actor_check PRIVATE flanker_core)
 add_executable(flanker_destruction_check tools/destruction_check.cpp)
 configure_first_party(flanker_destruction_check)
 target_link_libraries(flanker_destruction_check PRIVATE flanker_core)
+
+add_executable(flanker_plume_check tools/plume_check.cpp)
+configure_first_party(flanker_plume_check)
+target_link_libraries(flanker_plume_check PRIVATE flanker_core)

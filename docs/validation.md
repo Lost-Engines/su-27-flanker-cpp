@@ -674,3 +674,17 @@ take an installation directory and fixture path:
 - `flanker_effect_check`: EFX1, SHA256 `c900a2ffdea6bf7723ab66433c5069fec41573fedc1ddbeffdb8c2da9736f103`.
 - `flanker_trail_actor_check`: TRA1, SHA256 `c6be686e9ca4e8c9604c1edb961bbe2e48ebcd6e281cadc6330c5b6edf6e09a2`.
 - `flanker_destruction_check`: DST1, SHA256 `5671e4c0ce24fb45e56612241c573362e5e712d1e6c3fbcada495e86b24974e6`.
+
+
+## Procedural fire and smoke plumes
+
+Blast-actor constructors and lifetime handling, plume projection and octagonal
+outline construction match **11,000** native calls. The projection cases produce
+7,077 queued discs, with matching positions, radii, depth, colours and stipple
+patterns. Coverage includes attached and stationary plumes, delayed starts,
+clipping, distance scaling and the stationary actor's 4,800-tick lifetime.
+Allocation and final drawing are observed boundaries; this suite checks geometry
+and queue records rather than final pixels. Both normal and sanitizer builds pass.
+
+`flanker_plume_check INSTALLATION FIXTURES` reads local PLM1 captures, SHA256
+`a160455c946b60577a11fce65300b3aa9954392730fde9d76eea84e25d47541d`.

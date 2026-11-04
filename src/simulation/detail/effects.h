@@ -16,6 +16,17 @@ private:
   uint32_t a;
 };
 
+class blast_actor {
+public:
+  blast_actor(world_state &world, uint32_t actor) : e{world}, a{actor} {}
+  void initialise(uint32_t parent, int16_t radius);
+  void initialise(vector3i const &position, int16_t radius, int32_t age);
+  int32_t tick();
+private:
+  world_state &e;
+  uint32_t a;
+};
+
 class trail_actor {
 public:
   trail_actor(world_state &world, uint32_t actor) : e{world}, a{actor} {}

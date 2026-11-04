@@ -62,6 +62,24 @@ void shape_effect::render_state(uint32_t const state) const {
   if(e.get(a + 0xae)) { auto const scale{e.get<int16_t>(a + 0xae)}; for(uint32_t offset{10}; offset < 28; offset += 2) { e.put<int16_t>(state + offset, e.get<int16_t>(state + offset) * scale >> 14); } }
 }
 
+void blast_actor::initialise(uint32_t const parent, int16_t const radius) {
+  construct_actor(e, a, 0, false);
+  e.put<uint32_t>(a + 0xa2, 0); e.put<int16_t>(a + 0xa6, radius >> 2); e.put(a + 0xa8, 0);
+  e.put<uint32_t>(a, 0x45ec58); e.reference(a + 0xa2, parent); e.put(a + 0x87, 0x2000);
+}
+
+void blast_actor::initialise(vector3i const &position, int16_t const radius, int32_t const age) {
+  initialise(0, radius); e.put(a + 0xa8, age);
+  e.set_vector(a + 0x25, position); e.set_vector(a + 0x43, position);
+  for(uint32_t i{0}; i < 3; ++i) { e.put(a + 0x73 + i * 4, int64_t{position[i]} * 8); }
+}
+
+int32_t blast_actor::tick() {
+  e.put(a + 0xa8, int64_t{e.get(a + 0xa8)} + 1);
+  auto const parent{e.get<uint32_t>(a + 0xa2)};
+  return parent ? !(e.get<uint32_t>(parent + 0x87) & 0x8000) : e.get(a + 0xa8) >= 4800;
+}
+
 void trail_actor::initialise(uint32_t const parent, uint8_t const colour, uint8_t const width, int32_t const extent, uint8_t const flags, std::optional<vector3s> const offset) {
   construct_actor(e, a, 0, false); put<uint32_t>(0, 0x45e000); put<uint8_t>(0xa2, offset ? flags | 4 : flags & ~4); put<uint8_t>(0xa3, width); put<uint8_t>(0xa4, colour); put(0xb3, extent); put<uint32_t>(0xb7, 0); e.reference(a + 0xb7, parent);
   if(offset) { auto p{*offset}; for(auto &v : p) { v = narrow16(v >> 3); } e.set_vector(a + 0xa5, p); }

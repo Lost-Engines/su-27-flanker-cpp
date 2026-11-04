@@ -1061,3 +1061,30 @@ a second-angle-only change is written as bit 6. A corrected codec option exists
 for experiments, but reading existing recordings always follows their bytes.
 Network packet framing is decoded; playback rejects network recordings until
 network simulation is available. A recording is not a suspended world-state save.
+
+
+## Joystick integration and saved preferences
+
+The input adapter samples an explicitly selected GLFW device, then runs the
+original trim, quadratic axis response, piecewise throttle curve and button-mask
+merge. `flanker_joystick_check FIXTURE` matches 8,000 native calls to `0x411620`
+and `0x411280`, with only WinMM hardware polling replaced. The fixture includes
+optional rudder/throttle axes, varied calibration and throttle knots, mixed
+keyboard/joystick commands and unchanged button states. JOY1 SHA-256:
+`d043aff5dc9b6b911851dc1b519b3f7d67bb1237873fa53f55e38fad7c420fab`.
+The original skips button merging when the mapped mask is unchanged; unconditionally
+restoring it would repeat actions the simulation had already consumed.
+
+The fixture and a 1,600-tick joystick/disconnection/record/replay scenario pass
+ASan/UBSan. The existing 48,642 keyboard/flight cases still pass. A separate
+virtual-display test uses a simulated device to exercise selection, calibration,
+saving, cancellation, reload, and flight without the remembered device. It
+checks the portable adapter and UI, not a physical joystick or its driver.
+
+The portable options file is separate from original SU27.INI and JOYWIN.INI;
+original installations are never changed. Writes use an exclusively created
+temporary file and atomic rename. Sound, mirrors and input changes take effect
+on Apply; ground detail takes effect on the next flight and filters both mutable
+scenery and drawing. The null sound backend verifies saved mute/effects/all
+settings survive player startup and Ctrl+S cycling. Playback does not overwrite
+saved host preferences or recalibrate hardware from recorded keys.

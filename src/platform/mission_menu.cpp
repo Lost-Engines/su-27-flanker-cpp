@@ -92,6 +92,7 @@ mission_choice const &mission_menu::selected() const { return choices.at(filtere
 size_t mission_menu::size() const { return choices.size(); }
 
 mission_menu::action mission_menu::update(window const &input) {
+  if(input.pressed(GLFW_KEY_O)) { return action::options; }
   if(input.pressed(GLFW_KEY_M)) { mirrors = !mirrors; }
   if(input.pressed(GLFW_KEY_ESCAPE)) { return action::quit; }
   if(input.pressed(GLFW_KEY_LEFT) || input.pressed(GLFW_KEY_RIGHT)) {
@@ -107,7 +108,8 @@ mission_menu::action mission_menu::update(window const &input) {
     auto const [x,y]{*p};
     if(input.wheel_delta != 0) { if(x < 252) { move(input.wheel_delta > 0 ? -3 : 3); } else { page(input.wheel_delta > 0 ? -3 : 3); } }
     if(input.clicked) {
-      if(x >= 360 && y < 30) { mirrors = !mirrors; }
+      if(x >= 500 && y < 30) { return action::options; }
+      else if(x >= 360 && y < 30) { mirrors = !mirrors; }
       else if(x < 472 && y >= 460 && replay_available) { return action::replay; }
       else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 6 : 1)) % 7; filter(); }
       else if(x < 248 && y >= 64 && y < 64 + static_cast<int>(visible_rows) * 16) {
@@ -125,6 +127,7 @@ void mission_menu::draw(framebuffer &target) const {
   target.clear(19); fill(target,0,0,639,55,24); fill(target,251,64,252,431,35);
   large.draw(target,16,9,"SU-27 FLANKER",15);
   small.draw(target,360,13,mirrors ? "M: MIRRORS ON" : "M: MIRRORS OFF",14);
+  small.draw(target,504,13,"O: OPTIONS",14);
   auto const filter_label{std::format("<  {}  >     {} missions",categories[static_cast<size_t>(category)],filtered.size())};
   small.draw(target,16,38,filter_label,14);
   for(size_t row{0}; row < visible_rows && row + scroll < filtered.size(); ++row) {

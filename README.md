@@ -38,6 +38,14 @@ scaling and square pixels.
 Press M in mission selection to enable the rear-view mirrors, or launch with
 `--mirrors`.
 
+Press O in mission selection or the pause menu to choose controls, sound,
+mirrors and ground detail. Keyboard is the default. For a joystick, select the
+device, assign its axes and centre the stick before pressing C to calibrate.
+Rudder and throttle can remain on the keyboard. Enter saves; Escape cancels.
+If the selected device is disconnected, flight falls back to the keyboard.
+Settings live in `~/.config/flanker-cpp/settings` (or under `XDG_CONFIG_HOME`),
+and `%APPDATA%/Lost Engines/flanker-cpp/settings` on Windows.
+
 ## Flight controls
 
 | Keys | Action |
@@ -61,6 +69,7 @@ Press M in mission selection to enable the rear-view mirrors, or launch with
 | S or Pause | Pause / resume |
 | Ctrl+A | Increase time acceleration |
 | Ctrl+S | Cycle all sound, effects only and silence |
+| Ctrl+C | Recalibrate the selected joystick centres |
 | Ctrl+Q | Mission exit controls |
 
 Keyboard pitch retains its position after release, following the original.
@@ -90,7 +99,8 @@ views during playback. `--replay FILE` opens a recording directly. Recordings ar
 saved under `~/.local/share/flanker-cpp/recordings` on Linux, or beneath
 `XDG_DATA_HOME` when set. On Windows they use `%APPDATA%/Lost Engines/flanker-cpp`.
 They replay the flight from its starting mission; they are not resumable saves.
-Network recordings are not yet supported.
+Network recordings are not yet supported. Use the same ground-detail setting
+when replaying: the original recording format does not store this preference.
 
 ## Resource inspectors
 

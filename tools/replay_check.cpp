@@ -20,7 +20,8 @@ uint64_t fingerprint(flanker::simulation::mission_runtime const &run) {
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 3 || argc > 4) { throw std::invalid_argument{"usage: flanker_replay_check INSTALL MISSION [TICKS]"}; }
+    if(argc < 3 || argc > 5) { throw std::invalid_argument{"usage: flanker_replay_check INSTALL MISSION [TICKS] [--joystick]"}; }
+    bool const joystick{argc == 5 && std::string{argv[4]} == "--joystick"};
     auto const file{read_file(argv[2])}; auto scenario{decode_mission(file)};
     if(encode_mission(scenario) != file) { throw format_error{"mission codec differs"}; }
     game_data data{argv[1],!scenario.recording.empty() && scenario.format == "FM10"};
@@ -34,6 +35,13 @@ int main(int argc,char **argv) {
       simulation::mission_runtime live{data,scenario}; std::vector<uint64_t> hashes; std::vector<bool> trim_lamps;
       if(live.speed() != 1) { throw format_error{"new flight did not start at normal speed"}; }
       for(uint32_t tick{0}; tick < ticks; ++tick) {
+        if(joystick) {
+          flight::joystick_profile profile; profile.rudder = profile.throttle = true;
+          flight::joystick_sample sample;
+          sample.axes = {narrow16(static_cast<int32_t>(tick % 80) * 200 - 8000),narrow16(static_cast<int32_t>(tick % 120) * 160 - 9600),narrow16(static_cast<int32_t>(tick % 40) * 300 - 6000),narrow16(static_cast<int32_t>(tick % 200) * 120 - 12000)};
+          sample.buttons = tick % 120 < 8 ? 1 : tick % 80 < 4 ? 16 : 0;
+          live.joystick(tick >= 260 && tick < 280 ? std::nullopt : std::optional{sample},profile);
+        }
         if(tick == 8) { live.key(0x69); } if(tick == 16) { live.key(0x68); } if(tick == 24) { live.key(0xe8); }
         if(tick == 32) { live.key(0x6b); } if(tick == 40) { live.key(0xeb); }
         if(tick == 48) { live.key(0x1e); } if(tick == 80) { live.key(0x17); }

@@ -9,11 +9,12 @@
 namespace flanker::simulation {
 using namespace detail;
 
-mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay)
+mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay,uint8_t const detail)
   : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
     ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e}, head{e,data.trigonometry} {
+  ground_detail = detail & 3;
   auto const raw{data.image.read(0x462658, angles.size() * 2)};
   for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   // Load original constants and zero-initialised globals as data, never machine code.
@@ -67,7 +68,7 @@ void mission_runtime::implementation::initialise() {
   e.put(0x464404,(scenario.header[14] & 2) ? 0 : 0x1001); e.put(0x464408,(scenario.header[14] & 4) != 0);
   e.put(0x4643fc,scenario.header[10]); e.put(0x464414,scenario.header[11] == 1);
   e.put<uint32_t>(0x465768,binary_view{scenario.header}.read<uint32_t>(6));
-  e.put(0x4645e0,1); e.put(0x4659c8,3); e.put(0x462b70,0); e.put(0x482860,0);
+  e.put(0x4645e0,1); e.put(0x4659c8,ground_detail); e.put(0x462b70,0); e.put(0x482860,0);
   e.put(0x462b7c,0); e.put(0x462bac,5); e.put<uint16_t>(0x462ba8,1); // Original timer startup, 0x416c30.
   e.put<uint32_t>(0x465de4,e.allocate(12)); guard = e.allocate(4);
   for(auto const &[model,name] : data.registry) {
@@ -130,7 +131,12 @@ void mission_runtime::implementation::step() {
     } else {
       // 0x438451 gates device polling and trim accumulation after pilot loss.
       if(e.get(0x481dd3) > 0 && !(e.get<uint8_t>(0x463821) & 128)) {
-        input.update(); keys.latch();
+        if(stick) {
+          input.update_joystick(stick_profile,*stick);
+          e.put<uint16_t>(0x462a32,flight::merge_joystick_buttons(e.get<uint16_t>(0x462a32),e.get<uint16_t>(0x462a54),stick->buttons));
+          e.put<uint16_t>(0x462a54,stick->buttons);
+        } else { input.update(); }
+        keys.latch();
         e.put<int16_t>(0x462a34,input.pitch); e.put<int16_t>(0x462a36,input.roll); e.put<int16_t>(0x462a38,input.rudder); e.put<int16_t>(0x462a3a,input.throttle);
         e.put<int16_t>(0x462a3c,input.trim_roll); e.put<int16_t>(0x462a3e,input.trim_pitch); e.put<int16_t>(0x462a40,input.trim_rudder);
       }
@@ -146,7 +152,7 @@ void mission_runtime::implementation::step() {
   fine = static_cast<uint8_t>((fine + 1) & 7);
 }
 
-mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay) : state{std::make_unique<implementation>(data,scenario,input,replay)} {}
+mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay,uint8_t const detail) : state{std::make_unique<implementation>(data,scenario,input,replay,detail)} {}
 mission_runtime::~mission_runtime() = default;
 debrief_log const &mission_runtime::debrief() const { return state->flight_log; }
 bool mission_runtime::replaying() const { return state->playback.has_value(); }
@@ -189,6 +195,14 @@ void mission_runtime::release_keys() {
   if(state->e.get<uint32_t>(0x462da0) & 0x1000) { key(0x80); }
   for(uint32_t code{1}; code < 128; ++code) { if(state->held_keys[code]) { key(code | 128U); } }
   state->keys.release_all(); state->read_input();
+}
+void mission_runtime::joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile) {
+  if(state->playback) { return; }
+  if(state->stick && !sample) {
+    auto &e{state->e}; e.put<uint16_t>(0x462a32,flight::merge_joystick_buttons(e.get<uint16_t>(0x462a32),e.get<uint16_t>(0x462a54),0)); e.put<uint16_t>(0x462a54,0);
+    input.pitch = input.trim_pitch; input.roll = input.trim_roll; input.rudder = input.trim_rudder;
+  }
+  state->stick = std::move(sample); state->stick_profile = profile;
 }
 int mission_runtime::speed() const { return state->e.get<uint16_t>(0x462ba8); }
 void mission_runtime::pause() { state->keys.event(0x1f); }

@@ -250,6 +250,7 @@ add_executable(flanker
   src/platform/mission_menu.cpp src/platform/mission_menu.h
   src/platform/debrief_menu.cpp src/platform/debrief_menu.h
   src/platform/user_files.cpp src/platform/user_files.h
+  src/platform/settings.cpp src/platform/settings.h
   src/platform/window.cpp src/platform/window.h
 )
 configure_first_party(flanker)
@@ -440,3 +441,7 @@ target_link_libraries(flanker_recording_check PRIVATE flanker_core)
 add_executable(flanker_replay_check tools/replay_check.cpp)
 configure_first_party(flanker_replay_check)
 target_link_libraries(flanker_replay_check PRIVATE flanker_core)
+
+add_executable(flanker_joystick_check tools/joystick_check.cpp)
+configure_first_party(flanker_joystick_check)
+target_link_libraries(flanker_joystick_check PRIVATE flanker_core)

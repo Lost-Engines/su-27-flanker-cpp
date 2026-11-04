@@ -3,7 +3,7 @@
 namespace flanker::simulation {
 
 world_scene mission_runtime::scene() {
-  auto &e{state->e}; world_scene result;
+  auto &e{state->e}; world_scene result; result.detail_level = static_cast<uint8_t>(e.get<uint32_t>(0x4659c8) & 3);
   result.compose = [this](uint32_t a, model_transform &transform, std::vector<int16_t> &parameters) {
     shape_pose pose; pose.transform = transform;
     state->appearance.write(a,pose); transform = pose.transform;

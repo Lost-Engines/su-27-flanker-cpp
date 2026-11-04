@@ -19,7 +19,7 @@
 namespace flanker::simulation {
 
 struct mission_runtime::implementation {
-  implementation(game_data const &data, mission const &scenario, flight::controls &input,bool replay);
+  implementation(game_data const &data, mission const &scenario, flight::controls &input,bool replay,uint8_t detail);
   game_data const &data;
   mission scenario;
   flight::controls &input;
@@ -51,6 +51,9 @@ struct mission_runtime::implementation {
   uint32_t host_modifiers{0};
   std::array<bool,128> held_keys{};
   bool playback_complete{false};
+  std::optional<flight::joystick_sample> stick;
+  flight::joystick_profile stick_profile;
+  uint8_t ground_detail{3};
   std::vector<waypoint> display_route;
   uint32_t guard{0};
   uint8_t fine{0};

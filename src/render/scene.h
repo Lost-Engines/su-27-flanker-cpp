@@ -16,6 +16,7 @@ using scene_item = std::variant<actor_view, trail_view, smoke_plume>;
 /// One presentation pass. Callbacks retain the original render-time state updates.
 /// A scene is valid only until the simulation advances again.
 struct world_scene {
+  uint8_t detail_level{3};
   std::vector<actor_view> actors;
   std::vector<scene_item> late;
   std::map<std::array<uint16_t, 2>, terrain_node> placements;

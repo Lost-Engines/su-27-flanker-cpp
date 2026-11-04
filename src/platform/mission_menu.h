@@ -15,7 +15,7 @@ struct mission_choice {
 // Windows editor supplied this shell; simulation permissions stay in the data.
 class mission_menu {
 public:
-  enum class action { none, fly, replay, quit };
+  enum class action { none, fly, replay, options, quit };
   mission_menu(game_data const &data,std::filesystem::path const &directory);
   action update(window const &input);
   void reload();

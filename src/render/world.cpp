@@ -408,6 +408,7 @@ void world_renderer::scenery(terrain_node const &node, prepared_model const &con
     auto const model{static_cast<uint16_t>(placement.model & 511)};
     if(!data.registry.contains(model)) { continue; }
     auto const &metadata{data.metadata[model]};
+    if(live_scene && ((metadata.flags >> 12) & 3) > live_scene->detail_level) { continue; }
     if((view.flags & 0x4000) && !(metadata.flags & 0xf7ff)) { continue; }
     auto depth{narrow16(model_distance(context, placement.position, view.detail_shift))};
     if(depth > metadata.maximum_distance) { continue; }

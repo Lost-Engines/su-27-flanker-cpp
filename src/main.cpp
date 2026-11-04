@@ -10,6 +10,7 @@
 #include "platform/data_directory.h"
 #include "platform/mission_menu.h"
 #include "platform/user_files.h"
+#include "platform/settings.h"
 #include "platform/debrief_menu.h"
 #include "platform/window.h"
 #include "platform/audio_output.h"
@@ -87,6 +88,7 @@ int main(int const argc, char const *const *const argv) {
         throw std::invalid_argument{"unknown option: " + option};
       }
     }
+    auto settings{flanker::load_settings()}; if(mirrors) { settings.mirrors = true; } mirrors = settings.mirrors;
     auto const directory{flanker::select_data_directory(supplied)};
     flanker::game_data data{directory};
     if(remember) {
@@ -120,6 +122,7 @@ int main(int const argc, char const *const *const argv) {
     if(replay) { data.select_terrain(directory,mission.format == "FM10"); }
     std::unique_ptr<flanker::mission_menu> missions;
     std::unique_ptr<flanker::debrief_menu> debrief;
+    std::unique_ptr<flanker::settings_menu> options;
     if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); missions->mirrors = mirrors; }
     bool browsing{flight_mode && !direct_mission};
     std::string flight_notice;
@@ -134,7 +137,7 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::simulation::mission_runtime> runtime;
     std::unique_ptr<flanker::flight_view> flight;
     if(flight_mode) {
-      runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission,replay);
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission,replay,static_cast<uint8_t>(settings.detail));
       flight = std::make_unique<flanker::flight_view>(data, directory);
       runtime->presentation_state().put<uint8_t>(0x4645d0,mirrors ? 3 : 0);
     }
@@ -142,14 +145,14 @@ int main(int const argc, char const *const *const argv) {
     auto const start_audio{[&] {
       audio.reset();
       if(sound && flight_mode && !browsing) {
-        try { audio = std::make_unique<flanker::audio_output>(data); }
+        try { audio = std::make_unique<flanker::audio_output>(data,false,settings.sound); }
         catch(std::exception const &error) { std::cerr << "Sound unavailable: " << error.what() << '\n'; }
       }
     }};
     auto const launch{[&](bool replaying) {
       audio.reset(); flight.reset(); runtime.reset(); browsing = false;
       data.select_terrain(directory,replaying && mission.format == "FM10");
-      runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission,replaying);
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission,replaying,static_cast<uint8_t>(settings.detail));
       runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
       flight = std::make_unique<flanker::flight_view>(data,directory); flight_notice.clear(); start_audio();
     }};
@@ -170,11 +173,24 @@ int main(int const argc, char const *const *const argv) {
       }
       double const now{glfwGetTime()}, elapsed{std::min(.1, now - previous)};
       previous = now;
-      if(browsing) {
+      if(options) {
+        auto const action{options->update(display)};
+        if(action != flanker::settings_menu::action::none) {
+          if(action == flanker::settings_menu::action::apply) {
+            settings = options->value; missions->mirrors = settings.mirrors;
+            runtime->presentation_state().put<uint8_t>(0x4645d0,settings.mirrors ? 3 : 0);
+            if(audio) { audio->options(settings.sound); }
+            try { flanker::save_settings(settings); } catch(std::exception const &error) { std::cerr << "Options not saved: " << error.what() << '\n'; }
+          }
+          options.reset(); accumulated = 0; previous = glfwGetTime(); continue;
+        }
+        options->draw(frame); display.title("Su-27 Flanker C++ — Flight options");
+      } else if(browsing) {
         auto const action{missions->update(display)};
         if(action == flanker::mission_menu::action::quit) { break; }
+        if(action == flanker::mission_menu::action::options) { settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
         if(action == flanker::mission_menu::action::fly || action == flanker::mission_menu::action::replay) {
-          mission = missions->selected().scenario; launch(action == flanker::mission_menu::action::replay);
+          settings.mirrors = missions->mirrors; mission = missions->selected().scenario; launch(action == flanker::mission_menu::action::replay);
           exit_menu = false; accumulated = 0; previous = glfwGetTime(); continue;
         }
         missions->draw(frame); display.title("Su-27 Flanker C++ — Choose a mission");
@@ -183,6 +199,7 @@ int main(int const argc, char const *const *const argv) {
         debrief->draw(frame); display.title("Su-27 Flanker C++ — Mission debrief");
       } else if(flight_mode) {
         if(exit_menu) {
+          if(display.pressed(GLFW_KEY_O)) { if(audio) { settings.sound = audio->options(); } settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
           if(display.pressed(GLFW_KEY_Q)) { break; }
           if(display.pressed(GLFW_KEY_D)) {
             debrief = std::make_unique<flanker::debrief_menu>(data,directory,runtime->debrief()); continue;
@@ -203,6 +220,7 @@ int main(int const argc, char const *const *const argv) {
           }
           accumulated = 0;
         } else {
+          runtime->joystick(glfwGetWindowAttrib(display.get(),GLFW_FOCUSED) ? flanker::sample_joystick(settings) : std::nullopt,settings.profile());
           for(auto const &event : display.keys) {
             if(event.key == GLFW_KEY_PAUSE) { if(event.action == GLFW_PRESS) { runtime->pause(); } continue; }
             if(auto const code = flanker::flight_key_code(event.key)) { runtime->key(*code | (event.action == GLFW_RELEASE ? 128U : 0U)); }
@@ -215,10 +233,21 @@ int main(int const argc, char const *const *const argv) {
           } else { accumulated = 0; }
         }
         auto const events{runtime->take_events()};
-        for(auto const &event : events) { flight->event(event); }
+        bool settings_changed{false};
+        for(auto const &event : events) {
+          flight->event(event);
+          if(event.type == flanker::simulation::runtime_event::kind::settings && !runtime->replaying()) {
+            if(event.values[0] == 0) { settings_changed = true; }
+            else if(event.values[0] == 1 && settings.joystick && flanker::calibrate_joystick(settings)) { settings_changed = true; }
+          }
+        }
         if(audio) {
           try { audio->update(*runtime,events,exit_menu); }
           catch(std::exception const &error) { std::cerr << "Sound stopped: " << error.what() << '\n'; audio.reset(); }
+        }
+        if(settings_changed) {
+          if(audio) { settings.sound = audio->options(); }
+          try { flanker::save_settings(settings); } catch(std::exception const &error) { std::cerr << "Options not saved: " << error.what() << '\n'; }
         }
         if(display.clicked && !exit_menu) {
           if(auto const point = display.pointer()) { flight->click(*runtime,(*point)[0],(*point)[1]); }
@@ -232,7 +261,8 @@ int main(int const argc, char const *const *const argv) {
           font.draw(frame,160,240,"M: CHOOSE ANOTHER MISSION",15);
           font.draw(frame,160,256,"D: MISSION DEBRIEF",15);
           font.draw(frame,160,272,"F: SAVE FLIGHT RECORDING",15);
-          font.draw(frame,160,288,"Q: QUIT",15);
+          font.draw(frame,160,288,"O: FLIGHT OPTIONS",15);
+          font.draw(frame,160,304,"Q: QUIT",15);
           if(!flight_notice.empty()) { font.draw(frame,16,448,flight_notice,15); }
         }
         display.title(std::string{"Su-27 Flanker C++ — "} + (runtime->replaying() ? "Recording: " : "") + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));
@@ -296,14 +326,14 @@ int main(int const argc, char const *const *const argv) {
           display.title("Su-27 Flanker C++ — scene inspection: " + mission.title);
         }
       }
-      display.present(frame.rgba(flight && !browsing && !debrief ? flight->palette() : data.palette));
+      display.present(frame.rgba(flight && !browsing && !debrief && !options ? flight->palette() : data.palette));
       ++frames;
       if(frame_limit > 0 && frames >= static_cast<size_t>(frame_limit)) {
         break;
       }
     }
     if(!capture.empty() && frames > 0) {
-      frame.save_ppm(capture, flight && !browsing && !debrief ? flight->palette() : data.palette);
+      frame.save_ppm(capture, flight && !browsing && !debrief && !options ? flight->palette() : data.palette);
     }
   } catch(std::exception const &error) {
     std::cerr << "Flanker: " << error.what() << '\n';

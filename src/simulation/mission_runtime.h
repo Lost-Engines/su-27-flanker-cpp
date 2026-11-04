@@ -20,7 +20,7 @@ struct runtime_event {
 /// Offline mission simulation. Presentation consumes events without advancing time.
 class mission_runtime {
 public:
-  mission_runtime(game_data const &data, mission const &scenario,bool replay = false);
+  mission_runtime(game_data const &data, mission const &scenario,bool replay = false,uint8_t detail = 3);
   ~mission_runtime();
   mission_runtime(mission_runtime const &) = delete;
   mission_runtime &operator=(mission_runtime const &) = delete;
@@ -28,6 +28,7 @@ public:
   void step(); // One 1/128-second movement step; actors update every eight steps.
   void key(uint32_t scan_code);
   void release_keys();
+  void joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile);
   void prepare_cockpit();
   int speed() const;
   void pause();

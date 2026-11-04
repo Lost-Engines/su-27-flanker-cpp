@@ -17,6 +17,8 @@ struct audio_output::implementation {
   ma_device device{};
   bool initialised{false};
   bool failed{false};
+  int preferred_options{0};
+  void apply_options() { mixer.flags = (mixer.flags & ~3U) | (preferred_options == 0 ? 3U : preferred_options == 1 ? 1U : 0U); }
   explicit implementation(game_data const &data, bool null_device) : mixer{data} {
     input.running = 0;
     auto config{ma_device_config_init(ma_device_type_playback)};
@@ -45,11 +47,14 @@ struct audio_output::implementation {
   ~implementation() { if(initialised) { ma_device_uninit(&device); } }
 };
 
-audio_output::audio_output(game_data const &data, bool null_device) : state{std::make_unique<implementation>(data,null_device)} {
+audio_output::audio_output(game_data const &data, bool null_device,int options) : state{std::make_unique<implementation>(data,null_device)} {
+  state->preferred_options = std::clamp(options,0,2); state->apply_options();
   auto const result{ma_device_start(&state->device)};
   if(result != MA_SUCCESS) { throw std::runtime_error{std::string{"cannot start sound device: "}+ma_result_description(result)}; }
 }
 audio_output::~audio_output() = default;
+void audio_output::options(int mode) { std::lock_guard lock{state->mutex}; state->preferred_options = std::clamp(mode,0,2); state->apply_options(); }
+int audio_output::options() const { std::lock_guard lock{state->mutex}; return state->preferred_options; }
 uint64_t audio_output::mixed_blocks() const { std::lock_guard lock{state->mutex}; return state->blocks; }
 void audio_output::update(simulation::mission_runtime &mission,std::span<simulation::runtime_event const> events,bool paused) {
   auto &s{*state}; std::lock_guard lock{s.mutex};
@@ -59,8 +64,8 @@ void audio_output::update(simulation::mission_runtime &mission,std::span<simulat
   for(auto const &event : events) {
     using kind = simulation::runtime_event::kind;
     if(event.type == kind::sound) { s.mixer.request(static_cast<uint32_t>(event.values[0]),event.values[1]); }
-    else if(event.type == kind::sound_start) { s.mixer.flags |= 3; }
-    else if(event.type == kind::settings && event.values[0] == 0) { s.mixer.cycle_options(); }
+    else if(event.type == kind::sound_start) { s.apply_options(); }
+    else if(event.type == kind::settings && event.values[0] == 0) { s.mixer.cycle_options(); s.preferred_options = (s.mixer.flags & 2) ? 0 : (s.mixer.flags & 1) ? 1 : 2; }
   }
   world.put<uint32_t>(0x462cc0,s.mixer.flags);
 }

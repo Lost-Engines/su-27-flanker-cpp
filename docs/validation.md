@@ -568,3 +568,32 @@ disk-cache eviction and save-file integration are separate work.
 
 - `scenery.scy`: `3c279d243808c4794ea38694a7e7a4b566a15bc5160e0838f0ca2a0fc9e6eecb`.
 - `scenery-resources.scy`: `c6571d160c92899deb53c9bea988c7bac9ea76fcc93a13d18ac26f043da21e01`.
+
+
+## Bombs, cannon rounds and unguided rockets
+
+Bomb release and update match **11,000** native operations across all twelve
+bomb definitions, including targeted release, retarded descent and the special
+code `0x224` downward steering phase. Full state and ordered collision/explosion
+requests are compared. Another **144 continuous flights** match 123,384 updates
+and 554,580 movement steps, through terrain or sea-level impact. Each flight
+moves for at least sixteen ticks and finishes with an explosion request. These
+trajectories exclude scenery/aircraft contact; damage delivery is a separate
+interface, not inferred from a matching explosion request.
+
+Cannon and unguided-rocket actors match **8,000** native operations: 2,000 aircraft
+launches, 2,000 surface launches and 4,000 updates. The checks cover launch velocity,
+gravity accumulators, collision countdowns, impact victims and expiry. Initial
+speed uses integer square root; subsequent updates use the original approximate
+distance. Collision outcomes are supplied and explosion requests recorded.
+
+All these comparisons pass address and undefined-behaviour sanitizers. Local
+checkers take the installation directory and fixture path:
+
+- `flanker_bomb_check`: BMB1, SHA256 `a0c5753d0d625f0ae2455efd5f03c6aed48d9faba98820cfb673e2269a3b1590`.
+- `flanker_bomb_sequence_check`: BMS1, SHA256 `065c3833de203b72449374a59d486f846a8a98a3f4762d8479a7f133806adcc6`.
+- `flanker_ballistic_actor_check`: BLC1, SHA256 `5049b93c96bbd6910e992f19dc22126eeec2e7701536275ed2f4ea90ae473c7d`.
+
+The interactive application still uses the single-player flight preview. The
+new projectile actors are ready for the shared mission runtime; their component
+checks do not yet establish interactive combat.

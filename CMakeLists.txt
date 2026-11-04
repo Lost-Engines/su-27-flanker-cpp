@@ -20,6 +20,8 @@ add_library(flanker_core
   src/simulation/ballistics.cpp src/simulation/ballistics.h
   src/simulation/detail/ai_ground_attack.cpp src/simulation/detail/ai_defence.cpp
   src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp src/simulation/detail/player_aircraft.cpp src/simulation/detail/player_systems.cpp src/simulation/detail/player_keys.cpp src/simulation/detail/player_tick.cpp
+  src/simulation/detail/ballistic_actor.cpp src/simulation/detail/ballistic_actor.h
+  src/simulation/detail/bomb.cpp src/simulation/detail/bomb.h
   src/simulation/detail/scenery.cpp src/simulation/detail/scenery.h
   src/simulation/detail/ground_collision.cpp src/simulation/detail/object_contact.cpp src/simulation/detail/collision_schedule.cpp src/simulation/detail/ground_collision.h
   src/simulation/sensor_math.cpp src/simulation/sensor_math.h
@@ -259,3 +261,15 @@ target_link_libraries(flanker_collision_schedule_check PRIVATE flanker_core)
 add_executable(flanker_scenery_check tools/scenery_check.cpp)
 configure_first_party(flanker_scenery_check)
 target_link_libraries(flanker_scenery_check PRIVATE flanker_core)
+
+add_executable(flanker_bomb_check tools/bomb_check.cpp)
+configure_first_party(flanker_bomb_check)
+target_link_libraries(flanker_bomb_check PRIVATE flanker_core)
+
+add_executable(flanker_bomb_sequence_check tools/bomb_sequence_check.cpp)
+configure_first_party(flanker_bomb_sequence_check)
+target_link_libraries(flanker_bomb_sequence_check PRIVATE flanker_core)
+
+add_executable(flanker_ballistic_actor_check tools/ballistic_actor_check.cpp)
+configure_first_party(flanker_ballistic_actor_check)
+target_link_libraries(flanker_ballistic_actor_check PRIVATE flanker_core)

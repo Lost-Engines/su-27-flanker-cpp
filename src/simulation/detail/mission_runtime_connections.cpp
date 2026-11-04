@@ -12,7 +12,10 @@ void mission_runtime::implementation::connect() {
   e.dispatch_event = [this](uint32_t a, actor_event const &v) { event(a,v); };
   e.destroy_actor = [this](uint32_t a) { destroy_actor(a); };
   e.update_placement = [this](uint32_t a) { scenery.update(a); };
-  e.log = [this](uint32_t code,uint32_t a,uint32_t source) { record(runtime_event::kind::log,{narrow32(code),narrow32(a),narrow32(source)}); };
+  e.log = [this](uint32_t code,uint32_t a,uint32_t source) {
+    flight_log.events.push_back(make_debrief_event(e,static_cast<uint16_t>(code),a,a ? narrow16(actor_class(e,a)) : 0,narrow16(source)));
+    record(runtime_event::kind::log,{narrow32(code),narrow32(a),narrow32(source)});
+  };
   tasks.run = [this](uint32_t p) { return run_task(p); }; tasks.release = [this](uint32_t p) { release_task(p); };
   collision.scenery = [this](uint32_t a,int32_t radius,bool skip) { return scenery.contact(a,radius,skip); };
   spawner.allocate_actor = [this](size_t n) { return allocate_actor(n); };

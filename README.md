@@ -80,7 +80,8 @@ divide releases tracking. The helmet sight follows the selected head direction.
 Views remain available while paused. Escape
 opens temporary mission controls while the player is active; Ctrl+Q also works
 after ejection or loss of the aircraft. From that menu, M returns to mission
-selection, R restarts and Enter resumes.
+selection, R restarts and Enter resumes. D opens the mission debrief: Tab switches
+between unit statistics and weapon events, with side, initiator and result filters.
 
 ## Resource inspectors
 

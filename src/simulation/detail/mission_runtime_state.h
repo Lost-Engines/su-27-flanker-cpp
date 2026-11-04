@@ -44,6 +44,7 @@ struct mission_runtime::implementation {
   flight::keyboard keys;
   flanker::detail::cockpit_views head;
   std::vector<runtime_event> events;
+  debrief_log flight_log;
   std::vector<waypoint> display_route;
   uint32_t guard{0};
   uint8_t fine{0};

@@ -9,6 +9,7 @@
 #include <vector>
 #include "platform/data_directory.h"
 #include "platform/mission_menu.h"
+#include "platform/debrief_menu.h"
 #include "platform/window.h"
 #include "platform/audio_output.h"
 #include "render/flight_view.h"
@@ -113,6 +114,7 @@ int main(int const argc, char const *const *const argv) {
     }
     auto mission{flanker::decode_mission(flanker::read_file(mission_path))};
     std::unique_ptr<flanker::mission_menu> missions;
+    std::unique_ptr<flanker::debrief_menu> debrief;
     if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); missions->mirrors = mirrors; }
     bool browsing{flight_mode && !direct_mission};
     flanker::vector3i camera_position{-1380720, 16000, -1310720};
@@ -166,9 +168,15 @@ int main(int const argc, char const *const *const argv) {
           browsing = exit_menu = false; accumulated = 0; previous = glfwGetTime(); start_audio(); continue;
         }
         missions->draw(frame); display.title("Su-27 Flanker C++ — Choose a mission");
+      } else if(debrief) {
+        if(debrief->update(display)) { debrief.reset(); accumulated = 0; previous = glfwGetTime(); continue; }
+        debrief->draw(frame); display.title("Su-27 Flanker C++ — Mission debrief");
       } else if(flight_mode) {
         if(exit_menu) {
           if(display.pressed(GLFW_KEY_Q)) { break; }
+          if(display.pressed(GLFW_KEY_D)) {
+            debrief = std::make_unique<flanker::debrief_menu>(data,directory,runtime->debrief()); continue;
+          }
           if(display.pressed(GLFW_KEY_M)) {
             browsing = true; audio.reset(); display.capture(false); continue;
           }
@@ -208,7 +216,8 @@ int main(int const argc, char const *const *const argv) {
           font.draw(frame,160,208,"ENTER: RESUME",15);
           font.draw(frame,160,224,"R: RESTART MISSION",15);
           font.draw(frame,160,240,"M: CHOOSE ANOTHER MISSION",15);
-          font.draw(frame,160,256,"Q: QUIT",15);
+          font.draw(frame,160,256,"D: MISSION DEBRIEF",15);
+          font.draw(frame,160,272,"Q: QUIT",15);
         }
         display.title("Su-27 Flanker C++ — " + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));
       } else {
@@ -271,14 +280,14 @@ int main(int const argc, char const *const *const argv) {
           display.title("Su-27 Flanker C++ — scene inspection: " + mission.title);
         }
       }
-      display.present(frame.rgba(flight && !browsing ? flight->palette() : data.palette));
+      display.present(frame.rgba(flight && !browsing && !debrief ? flight->palette() : data.palette));
       ++frames;
       if(frame_limit > 0 && frames >= static_cast<size_t>(frame_limit)) {
         break;
       }
     }
     if(!capture.empty() && frames > 0) {
-      frame.save_ppm(capture, flight && !browsing ? flight->palette() : data.palette);
+      frame.save_ppm(capture, flight && !browsing && !debrief ? flight->palette() : data.palette);
     }
   } catch(std::exception const &error) {
     std::cerr << "Flanker: " << error.what() << '\n';

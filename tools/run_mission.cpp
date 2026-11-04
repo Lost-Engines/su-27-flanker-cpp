@@ -1,10 +1,11 @@
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include "simulation/mission_runtime.h"
 
 int main(int argc,char **argv) {
   try {
-    if(argc < 3 || argc > 4) { std::cerr << "Usage: flanker_run_mission INSTALL MISSION [TICKS]\n"; return 2; }
+    if(argc < 3 || argc > 5) { std::cerr << "Usage: flanker_run_mission INSTALL MISSION [TICKS [DEBRIEF]]\n"; return 2; }
     flanker::game_data data{argv[1]}; auto const mission{flanker::decode_mission(flanker::read_file(argv[2]))};
     flanker::simulation::mission_runtime runtime{data,mission}; int const ticks{argc > 3 ? std::stoi(argv[3]) : 960};
     size_t events{runtime.take_events().size()}, maximum{0};
@@ -23,6 +24,10 @@ int main(int argc,char **argv) {
       auto const p{runtime.telemetry()};
       std::cout << "Speed: " << p.speed << "; altitude: " << p.altitude_metres << "; route waypoints: " << p.navigation.route.size() << '\n';
     }
+    auto const log{flanker::encode_debrief(runtime.debrief())};
+    if(flanker::encode_debrief(flanker::decode_debrief(log)) != log) { throw flanker::format_error{"live debrief roundtrip failed"}; }
+    std::cout << "Debrief events: " << runtime.debrief().events.size() << '\n';
+    if(argc > 4) { std::ofstream out{argv[4],std::ios::binary}; out.write(reinterpret_cast<char const *>(log.data()),static_cast<std::streamsize>(log.size())); if(!out) { throw flanker::format_error{"could not write debrief"}; } }
     return 0;
   } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
 }

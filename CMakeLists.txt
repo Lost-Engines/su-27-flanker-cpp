@@ -108,6 +108,7 @@ add_library(flanker_core
   src/resources/image.cpp src/resources/image.h
   src/resources/font.cpp src/resources/font.h
   src/resources/mission.cpp src/resources/mission.h
+  src/resources/debrief.cpp src/resources/debrief.h
   src/resources/shape.cpp src/resources/shape.h
   src/resources/terrain.cpp src/resources/terrain.h
 )
@@ -246,6 +247,7 @@ add_executable(flanker
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
   src/platform/mission_menu.cpp src/platform/mission_menu.h
+  src/platform/debrief_menu.cpp src/platform/debrief_menu.h
   src/platform/window.cpp src/platform/window.h
 )
 configure_first_party(flanker)
@@ -424,3 +426,7 @@ target_link_libraries(flanker_tactical_map_check PRIVATE flanker_core)
 add_executable(flanker_mirror_check tools/mirror_check.cpp)
 configure_first_party(flanker_mirror_check)
 target_link_libraries(flanker_mirror_check PRIVATE flanker_core)
+
+add_executable(flanker_debrief_check tools/debrief_check.cpp)
+configure_first_party(flanker_debrief_check)
+target_link_libraries(flanker_debrief_check PRIVATE flanker_core)

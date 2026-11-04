@@ -53,6 +53,7 @@ void mission_runtime::implementation::register_side(uint8_t const side) {
 }
 
 void mission_runtime::implementation::initialise() {
+  flight_log.header = scenario.header; flight_log.title = scenario.title;
   for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
   e.put<uint32_t>(0x4643f8,0x35314d46); e.put(0x464400,scenario.header[14] & 1);
   e.put(0x464404,(scenario.header[14] & 2) ? 0 : 0x1001); e.put(0x464408,(scenario.header[14] & 4) != 0);
@@ -121,6 +122,7 @@ void mission_runtime::implementation::step() {
 
 mission_runtime::mission_runtime(game_data const &data, mission const &scenario) : state{std::make_unique<implementation>(data,scenario,input)} {}
 mission_runtime::~mission_runtime() = default;
+debrief_log const &mission_runtime::debrief() const { return state->flight_log; }
 void mission_runtime::step() { state->step(); }
 void mission_runtime::key(uint32_t const key) { state->keys.event(key); state->read_input(); }
 void mission_runtime::prepare_cockpit() {

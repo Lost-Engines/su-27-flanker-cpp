@@ -5,6 +5,7 @@
 #include "flight/player.h"
 #include "resources/game_data.h"
 #include "resources/mission.h"
+#include "resources/debrief.h"
 #include "simulation/detail/world_state.h"
 
 namespace flanker::simulation {
@@ -40,6 +41,7 @@ public:
   detail::world_state const &world() const;
   detail::world_state &presentation_state(); // Original instrument drawing also updates targeting state.
   std::vector<runtime_event> take_events();
+  debrief_log const &debrief() const;
 private:
   friend struct mission_probe;
   struct implementation;

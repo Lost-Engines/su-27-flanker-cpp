@@ -908,7 +908,7 @@ and 1,280 movement intervals after this connection.
 An isolated X display exercises real window input through combat modes, sensor
 and weapon keys, all eight connected views, smoke, pause, jettison and ejection.
 The temporary exit controls support resume, restart and quit. These controls are
-an interim shell; the original editor and debrief workflow are still pending.
+an interim shell; the original editor remains pending; debrief integration is described below.
 
 The C++ sound mixer matches **150 continuous sequences, 9,600 blocks and 28,761
 requests** against the independently native-checked implementation. Comparisons
@@ -984,3 +984,23 @@ Both suites pass Release and ASan/UBSan. Composition follows the two original
 widget visibility groups, including hiding the lower panel instruments during
 automatic target tracking. Whole-cockpit framebuffer equality and the original
 widget cache behaviour are not established by these component comparisons.
+
+## Mission debrief
+
+The C++ event constructor and FM10 codec match 5,000 native actor snapshots and
+200 complete files. Another 1,600 native editor sequences match participants,
+weapon ownership, damage and expiry rows, player-flight membership, filters and
+all eight totals. `flanker_debrief_check INSTALL FIXTURE` uses the local DBF1
+fixture (SHA-256 `37e4072bb079033afa0384ed79639467bef8f5d35f760a68bf8f4128711fbbce`).
+The full suite and a live S_LEAD_5 flight pass ASan/UBSan. All 52 installed missions
+complete ten simulated minutes with live log capture and file round trips.
+
+Events snapshot actors before removal. The portable debrief screen uses original
+editor names and classification bytes, reads the captured events, and supports
+summary/event views and the original side, initiator and outcome filters. Its
+window test enters and leaves the debrief and returns to mission selection.
+This checks integration, not pixel equality with the Windows MFC dialog.
+The original friendly-fire counting quirk is retained: a friendly initiator can
+increase Destroyed even when its victim is friendly. These counters do not alone
+establish mission success. `flanker_run_mission` optionally exports a debrief to
+an explicitly supplied path; the installation is never used for output.

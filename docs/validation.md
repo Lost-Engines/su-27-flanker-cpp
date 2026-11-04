@@ -478,3 +478,33 @@ and ordered callbacks, including equal deadlines, rescheduling and unsigned tick
 wrap. Callback delays are supplied inputs; storage is retained after release for
 comparison. All 62,500 operations pass sanitizers. TSK1 and MSP1 fixtures remain
 local; these checks do not yet establish a complete populated combat mission.
+
+## Shared player state and systems
+
+The local player now uses the mission address space for flight, navigation,
+damage, warnings and instrument data. Full startup at `0x420c80` matches **3,000**
+original calls, including ground/airborne starts, payloads, weather, route choice
+and formation leaders. Only device and sensor reset callbacks are supplied.
+
+The player coordinator, damage handler and system keys match another **17,000**
+original calls: 4,000 system ticks, 6,000 events, 1,000 failure-mask updates and
+6,000 key actions. Comparisons include complete mapped state, reference counts,
+ordered interface calls and random requests. This covers warning/radio expiry,
+RWR sectors, subsystem damage, gear/flaps/brakes, countermeasures, ejection
+requests, sensor switches and manual wingman target selection. Navigation,
+sensors, autopilot, collision and effect callbacks are observed at their
+interfaces in this suite; it does not establish a complete combat mission.
+
+Both suites pass address/undefined-behaviour sanitizers. The shared flight-state
+change also passes the existing 48,642 flight fixtures in ordinary and sanitizer
+builds, and the core/resource tests. The interactive application remains the
+single-player flight preview while mission integration continues.
+
+Local fixture checksums:
+
+- `player-start.pst` (`PST1`): `b193d55656309932a140b7fc56c69f9651e11423ffce96aee5e665f8e5cdff34`.
+- `player-systems.psy` (`PSY1`): `c75553e251b357309362fb0df69f3a801f7a37a1214814d79c607bc707b177cf`.
+
+The checkers are `flanker_player_start_check` and `flanker_player_systems_check`;
+both accept the original installation directory and a local fixture path.
+Original captures and assets are not included in this repository.

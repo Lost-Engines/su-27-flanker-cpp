@@ -17,11 +17,15 @@ struct simulation_event {
 };
 
 class environment {
+  std::map<uint32_t, bytes> owned_blocks;
 public:
   explicit environment(executable const &image);
+  environment(executable const &image, std::map<uint32_t, bytes> &shared_blocks);
+  environment(environment const &) = delete;
+  environment &operator=(environment const &) = delete;
   motion_environment motion;
   engine_tables tables;
-  std::map<uint32_t, bytes> blocks;
+  std::map<uint32_t, bytes> &blocks;
   std::vector<simulation_event> events;
   std::function<bool(player_state const &)> ground_invalid;
   std::function<int32_t(player_state const &)> landing_surface;

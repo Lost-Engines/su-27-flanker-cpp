@@ -19,7 +19,7 @@ add_library(flanker_core
   src/simulation/detail/ai_formation.cpp src/simulation/detail/ai_combat.cpp
   src/simulation/ballistics.cpp src/simulation/ballistics.h
   src/simulation/detail/ai_ground_attack.cpp src/simulation/detail/ai_defence.cpp
-  src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp
+  src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp src/simulation/detail/player_aircraft.cpp src/simulation/detail/player_systems.cpp src/simulation/detail/player_keys.cpp
   src/simulation/detail/ground_collision.cpp src/simulation/detail/ground_collision.h
   src/simulation/sensor_math.cpp src/simulation/sensor_math.h
   src/simulation/detail/formation.cpp src/simulation/detail/formation.h
@@ -234,3 +234,11 @@ target_link_libraries(flanker_mission_spawn_check PRIVATE flanker_core)
 add_executable(flanker_task_check tools/task_check.cpp)
 configure_first_party(flanker_task_check)
 target_link_libraries(flanker_task_check PRIVATE flanker_core)
+
+add_executable(flanker_player_start_check tools/player_start_check.cpp)
+configure_first_party(flanker_player_start_check)
+target_link_libraries(flanker_player_start_check PRIVATE flanker_core)
+
+add_executable(flanker_player_systems_check tools/player_systems_check.cpp)
+configure_first_party(flanker_player_systems_check)
+target_link_libraries(flanker_player_systems_check PRIVATE flanker_core)

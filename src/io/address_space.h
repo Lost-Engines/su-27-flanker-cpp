@@ -13,6 +13,14 @@ public:
   executable const &image;
   std::map<uint32_t, bytes> blocks;
 
+  std::span<uint8_t> mutable_bytes(uint32_t address, size_t size) {
+    auto it{blocks.upper_bound(address)};
+    if(it == blocks.begin()) { throw format_error{"unmapped compatibility record"}; }
+    --it;
+    size_t const offset{address - it->first}; binary_view{it->second}.range(offset, size);
+    return std::span{it->second}.subspan(offset, size);
+  }
+
   template<typename value_type = int32_t>
   value_type get(uint32_t address) const {
     auto it{blocks.upper_bound(address)};

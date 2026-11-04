@@ -3,7 +3,7 @@
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
 1.5. Missions now run with aircraft, ground units, weapons, sensors, damage,
 live cockpit instruments and sound. This is still a work in progress: the
-mission editor and multiplayer are not yet connected.
+multiplayer and alternate rendering modes are not yet connected.
 
 The program reads an existing installation. Original game assets, executables,
 disc images and extracted resources are not included in this repository.
@@ -45,6 +45,26 @@ Rudder and throttle can remain on the keyboard. Enter saves; Escape cancels.
 If the selected device is disconnected, flight falls back to the keyboard.
 Settings live in `~/.config/flanker-cpp/settings` (or under `XDG_CONFIG_HOME`),
 and `%APPDATA%/Lost Engines/flanker-cpp/settings` on Windows.
+
+## Creating and editing missions
+
+Press N in mission selection for a new mission, or E to edit the selected one.
+F1–F4 select aircraft, ground units and failures, mission details, and weather.
+Tab or the arrows select a field; Enter edits text and numbers. Left/Right
+changes choices. The map supports wheel zoom and right-drag panning;
+Ctrl+click moves a selected waypoint or ground object, and Shift+click adds a
+waypoint. Ctrl+Z undoes a change.
+
+Choose the player aircraft with the leader's **Me** setting. Flights have their
+original aircraft types, payload presets, skills, routes and launch times.
+Mission classifications retain the original editing permissions; protected
+missions need their password to be declassified.
+
+Ctrl+S saves a new file in the `missions` subdirectory alongside recordings.
+Ctrl+F saves and flies it. Find saved work under **My missions** in the browser.
+The installation's missions are never overwritten. Escape offers to save or
+discard unsaved changes. The editor uses a portable layout rather than recreating
+the old Windows dialogs.
 
 ## Flight controls
 

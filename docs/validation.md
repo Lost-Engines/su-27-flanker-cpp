@@ -1185,8 +1185,7 @@ writer. Playback consumes recorded input directly and skips this conversion.
 The native harness executes airport construction, object factories, route
 validation and record writers; streams, allocation, CRT helpers and a window
 invalidation call are supplied. The C++ preparation covers retained valid
-missions. General route correction for newly authored or invalid routes remains
-part of the editor work.
+missions. Newly authored and invalid routes have the additional editor checks below.
 
 `flanker_mission_initialise_trace` captures the baseline, ordered allocations
 and resulting simulation state. The comparison executes the complete original
@@ -1252,3 +1251,43 @@ a delayed live launch, saves it and confirms that mission time advanced.
 Fast-forward executes every simulation step in short host-time batches so the
 window remains responsive. This replaces the original adaptive Win32 timer
 budget; host pacing is not claimed to match. Pausing still suspends simulation.
+
+
+## Mission authoring
+
+The portable editor reads the aircraft types, speed/altitude limits and payload
+presets from the installed SCE `SU27.EXE`; it never executes it. New documents
+use the original noon/Russia header and 20°C, 1013-mb weather defaults. A starter
+player flight is a convenience of the portable UI. Existing missions retain
+records that the UI does not edit.
+
+`flanker_editor_route_check INSTALL FIXTURE` matches **8,000** complete native
+`SU27.EXE` `0x416fd0` route corrections. Cases cover all 40 aircraft choices,
+0–32 waypoints, invalid selections, action correction, airport snapping,
+cruise defaults, altitude/speed/Mach limits, modified flags and map invalidation
+counts. The native six-airport constructor and approximate-distance arithmetic
+execute; the window invalidation and numeric CRT interfaces are supplied. EDR1:
+`0f9a145d46c62ab787219c4ce804ff5abbe036e86dd960595336724a6e9503c9`.
+
+`flanker_editor_permissions_check FIXTURE` matches **4,000** object restriction
+cases and **4,000** password encodings from `0x402fba` and `0x403209`. EPR1:
+`f0f0cceddf8ed6a9fc0b0b6fc5dff2ce27edf1042a9c8e9c6b769b4131dfbb8e`.
+The five command masks are read from `0x458530`. Dialog handlers establish the
+separate own-side route, fuel and payload permissions. Skills, survivability and
+hard landings remain editable; external-view, recovery and map-visibility switches
+are disabled above Training classification (`0x428c5d`). These static handler
+checks do not constitute exhaustive native UI event comparisons.
+
+`flanker_editor_defaults_check INSTALL FIXTURE` compares the complete header and
+weather from constructors `0x425f60` and `0x411db0`, including derived atmosphere
+words. The unused weather word uses zero-initialised storage. EDF1:
+`7d3c92100b01862260765bb47522a81c8acf8db5e54d733c8dbfe97d578b905f`.
+All three comparator suites pass Release and ASan/UBSan.
+
+An isolated virtual-display scenario creates a mission, edits its title, weather
+and route, adds a ground unit and timed failures, classifies it with a password,
+checks a rejected edit and incorrect password, declassifies, saves, flies and
+saves the resulting flight situation. The authored FM15 object stream is checked
+through the original editor read/write routines. These checks use temporary user
+directories; installation files are untouched. Generated missions and comparison
+fixtures are not committed.

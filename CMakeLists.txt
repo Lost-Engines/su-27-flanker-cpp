@@ -15,6 +15,10 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/resources/editor_catalog.cpp src/resources/editor_catalog.h
+  src/editor/aircraft_rules.cpp src/editor/aircraft_rules.h
+  src/editor/mission_rules.cpp src/editor/mission_rules.h
+  src/editor/defaults.cpp src/editor/defaults.h
   src/audio/mixer.cpp src/audio/mixer.h
   src/simulation/mission_preparation.cpp
   src/simulation/mission_runtime.cpp src/simulation/mission_runtime.h
@@ -256,6 +260,7 @@ add_executable(flanker
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
   src/platform/mission_menu.cpp src/platform/mission_menu.h
+  src/platform/mission_editor.cpp src/platform/mission_editor.h
   src/platform/debrief_menu.cpp src/platform/debrief_menu.h
   src/platform/user_files.cpp src/platform/user_files.h
   src/platform/settings.cpp src/platform/settings.h
@@ -500,3 +505,15 @@ target_link_libraries(flanker_mission_clock_check PRIVATE flanker_core)
 add_executable(flanker_view_flow_check tools/view_flow_check.cpp)
 configure_first_party(flanker_view_flow_check)
 target_link_libraries(flanker_view_flow_check PRIVATE flanker_core)
+
+add_executable(flanker_editor_route_check tools/editor_route_check.cpp)
+configure_first_party(flanker_editor_route_check)
+target_link_libraries(flanker_editor_route_check PRIVATE flanker_core)
+
+add_executable(flanker_editor_permissions_check tools/editor_permissions_check.cpp)
+configure_first_party(flanker_editor_permissions_check)
+target_link_libraries(flanker_editor_permissions_check PRIVATE flanker_core)
+
+add_executable(flanker_editor_defaults_check tools/editor_defaults_check.cpp)
+configure_first_party(flanker_editor_defaults_check)
+target_link_libraries(flanker_editor_defaults_check PRIVATE flanker_core)

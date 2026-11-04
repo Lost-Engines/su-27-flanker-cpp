@@ -39,6 +39,7 @@ public:
   std::array<double, 2> mouse_delta{};
   double wheel_delta{0};
   std::vector<key_event> keys;
+  std::vector<unsigned int> characters;
   bool focus_lost{false};
   GLFWwindow *get() const;
 

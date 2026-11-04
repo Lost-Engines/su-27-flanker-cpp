@@ -68,6 +68,9 @@ window::window(int const scale) {
       if(action == GLFW_PRESS) { self.presses[static_cast<size_t>(key)] = true; }
     }
   });
+  glfwSetCharCallback(handle.get(), [](GLFWwindow *const target,unsigned int const codepoint) {
+    static_cast<window *>(glfwGetWindowUserPointer(target))->characters.push_back(codepoint);
+  });
   glfwSetMouseButtonCallback(handle.get(), [](GLFWwindow *const target, int const button, int const action, int) {
     if(button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
       static_cast<window *>(glfwGetWindowUserPointer(target))->clicked = true;
@@ -113,7 +116,7 @@ window::~window() {
 }
 
 bool window::poll() {
-  presses.fill(false); keys.clear(); focus_lost = false; clicked = false;
+  presses.fill(false); keys.clear(); characters.clear(); focus_lost = false; clicked = false;
   mouse_delta = {0, 0}; wheel_delta = 0;
   glfwPollEvents();
   return !glfwWindowShouldClose(handle.get());

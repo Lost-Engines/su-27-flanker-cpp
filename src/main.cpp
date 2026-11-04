@@ -10,6 +10,7 @@
 #include <vector>
 #include "platform/data_directory.h"
 #include "platform/mission_menu.h"
+#include "platform/mission_editor.h"
 #include "platform/user_files.h"
 #include "platform/settings.h"
 #include "platform/debrief_menu.h"
@@ -124,6 +125,7 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::mission_menu> missions;
     std::unique_ptr<flanker::debrief_menu> debrief;
     std::unique_ptr<flanker::settings_menu> options;
+    std::unique_ptr<flanker::mission_editor> editor;
     if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); missions->mirrors = mirrors; }
     bool browsing{flight_mode && !direct_mission};
     std::string flight_notice;
@@ -196,9 +198,19 @@ int main(int const argc, char const *const *const argv) {
           options.reset(); accumulated = 0; previous = glfwGetTime(); continue;
         }
         options->draw(frame); display.title("Su-27 Flanker C++ — Flight options");
+      } else if(editor) {
+        auto const action{editor->update(display)};
+        if(action == flanker::mission_editor::action::back) { editor.reset(); missions->reload(); continue; }
+        if(action == flanker::mission_editor::action::fly) {
+          mission = editor->value(); editor.reset(); launch(false); exit_menu = false; accumulated = 0; previous = glfwGetTime(); continue;
+        }
+        editor->draw(frame); display.title("Su-27 Flanker C++ — Mission editor");
       } else if(browsing) {
         auto const action{missions->update(display)};
         if(action == flanker::mission_menu::action::quit) { break; }
+        if(action == flanker::mission_menu::action::edit || action == flanker::mission_menu::action::create) {
+          data.select_terrain(directory,false); editor = std::make_unique<flanker::mission_editor>(data,directory,action == flanker::mission_menu::action::create ? mission : missions->selected().scenario,action == flanker::mission_menu::action::create); continue;
+        }
         if(action == flanker::mission_menu::action::options) { settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
         if(action == flanker::mission_menu::action::fly || action == flanker::mission_menu::action::replay) {
           settings.mirrors = missions->mirrors; mission = missions->selected().scenario; launch(action == flanker::mission_menu::action::replay);
@@ -353,14 +365,14 @@ int main(int const argc, char const *const *const argv) {
           display.title("Su-27 Flanker C++ — scene inspection: " + mission.title);
         }
       }
-      display.present(frame.rgba(flight && !browsing && !debrief && !options ? flight->palette() : data.palette));
+      display.present(frame.rgba(editor ? editor->palette() : flight && !browsing && !debrief && !options ? flight->palette() : data.palette));
       ++frames;
       if(frame_limit > 0 && frames >= static_cast<size_t>(frame_limit)) {
         break;
       }
     }
     if(!capture.empty() && frames > 0) {
-      frame.save_ppm(capture, flight && !browsing && !debrief && !options ? flight->palette() : data.palette);
+      frame.save_ppm(capture, editor ? editor->palette() : flight && !browsing && !debrief && !options ? flight->palette() : data.palette);
     }
   } catch(std::exception const &error) {
     std::cerr << "Flanker: " << error.what() << '\n';

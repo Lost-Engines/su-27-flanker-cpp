@@ -8,7 +8,7 @@
 
 namespace flanker {
 namespace {
-constexpr std::array<std::string_view,8> categories{"All","Training","Pilot","Squadron leader","General","Unclassified","Recordings","Saved situations"};
+constexpr std::array<std::string_view,9> categories{"All","Training","Pilot","Squadron leader","General","Unclassified","Recordings","Saved situations","My missions"};
 constexpr size_t visible_rows{22}, text_rows{35};
 std::vector<std::string> wrap(std::string_view const source,size_t const width) {
   std::vector<std::string> lines; std::string line,word;
@@ -30,7 +30,7 @@ std::vector<std::string> wrap(std::string_view const source,size_t const width) 
 void fill(framebuffer &frame,int left,int top,int right,int bottom,uint8_t colour) {
   for(int y{top}; y <= bottom; ++y) { std::fill(frame.pixels.begin() + y * frame.width + left,frame.pixels.begin() + y * frame.width + right + 1,colour); }
 }
-int classification(mission_choice const &entry) { if(entry.saved) { return 7; } auto const &m{entry.scenario}; if(!m.recording.empty()) { return 6; } return m.header[11] >= 1 && m.header[11] <= 4 ? m.header[11] : 5; }
+int classification(mission_choice const &entry) { if(entry.authored) { return 8; } if(entry.saved) { return 7; } auto const &m{entry.scenario}; if(!m.recording.empty()) { return 6; } return m.header[11] >= 1 && m.header[11] <= 4 ? m.header[11] : 5; }
 }
 
 mission_menu::mission_menu(game_data const &data,std::filesystem::path const &directory)
@@ -51,9 +51,11 @@ void mission_menu::reload() {
   if(std::filesystem::is_directory(recordings)) { locations.push_back(recordings); }
   auto const saves{user_data_directory() / "saves"};
   if(std::filesystem::is_directory(saves)) { locations.push_back(saves); }
+  auto const authored{user_data_directory() / "missions"};
+  if(std::filesystem::is_directory(authored)) { locations.push_back(authored); }
   for(auto const &location : locations) { for(auto const &entry : std::filesystem::recursive_directory_iterator{location}) {
     if(!entry.is_regular_file() || lower_ascii(entry.path().extension().string()) != ".mis") { continue; }
-    try { choices.push_back({entry.path(),decode_mission(read_file(entry.path())),location == saves}); }
+    try { choices.push_back({entry.path(),decode_mission(read_file(entry.path())),location == saves,location == authored}); }
     catch(format_error const &error) { std::cerr << entry.path().filename().string() << ": " << error.what() << '\n'; }
   }
   }
@@ -94,11 +96,13 @@ mission_choice const &mission_menu::selected() const { return choices.at(filtere
 size_t mission_menu::size() const { return choices.size(); }
 
 mission_menu::action mission_menu::update(window const &input) {
+  if(input.pressed(GLFW_KEY_N)) { return action::create; }
+  if(input.pressed(GLFW_KEY_E) && !filtered.empty()) { return action::edit; }
   if(input.pressed(GLFW_KEY_O)) { return action::options; }
   if(input.pressed(GLFW_KEY_M)) { mirrors = !mirrors; }
   if(input.pressed(GLFW_KEY_ESCAPE)) { return action::quit; }
   if(input.pressed(GLFW_KEY_LEFT) || input.pressed(GLFW_KEY_RIGHT)) {
-    category = (category + (input.pressed(GLFW_KEY_RIGHT) ? 1 : 7)) % 8; filter();
+    category = (category + (input.pressed(GLFW_KEY_RIGHT) ? 1 : 8)) % 9; filter();
   }
   if(input.pressed(GLFW_KEY_DOWN)) { move(1); } if(input.pressed(GLFW_KEY_UP)) { move(-1); }
   if(input.pressed(GLFW_KEY_HOME)) { move(-static_cast<int>(choices.size())); }
@@ -113,7 +117,7 @@ mission_menu::action mission_menu::update(window const &input) {
       if(x >= 500 && y < 30) { return action::options; }
       else if(x >= 360 && y < 30) { mirrors = !mirrors; }
       else if(x < 472 && y >= 460 && replay_available) { return action::replay; }
-      else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 7 : 1)) % 8; filter(); }
+      else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 8 : 1)) % 9; filter(); }
       else if(x < 248 && y >= 64 && y < 64 + static_cast<int>(visible_rows) * 16) {
         size_t const row{scroll + static_cast<size_t>((y - 64) / 16)};
         if(row < filtered.size()) { selection = row; prepare(); }
@@ -150,7 +154,7 @@ void mission_menu::draw(framebuffer &target) const {
   }
   fill(target,0,440,639,479,24); fill(target,472,440,639,479,33);
   small.draw(target,12,448,"ARROWS: SELECT   LEFT/RIGHT: CATEGORY",7);
-  small.draw(target,12,464,recording_note.empty() ? "ESC: QUIT   WHEEL: SCROLL" : recording_note,7);
+  small.draw(target,12,464,recording_note.empty() ? "E: EDIT   N: NEW   ESC: QUIT" : recording_note,7);
   large.draw(target,488,450,"ENTER: FLY",15);
 }
 } // namespace flanker

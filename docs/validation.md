@@ -458,3 +458,23 @@ claim a target with the target itself as reservation owner, and an unsuccessful
 wingman reassignment can restore the wingman's previous weapon on the aircraft
 handling the order. Neither rule has been silently corrected. Complete mission
 combat still needs integration beyond these component comparisons.
+
+
+## Mission flight creation and timed tasks
+
+The mission loader's flight preparation matches 6,000 original calls, including
+random starts, skill restrictions, player selection and generated interception
+routes. Another 6,000 cases compare timed spawning with real AI constructors,
+actor registration, formation links, model substitutions and contact searches.
+Player construction, camera/sensor startup, country registration and logging
+are recorded interfaces. Network transport is not exercised. Runway selection,
+reservation, occupancy and starting positions execute separately in 4,000 native
+comparisons. All 16,000 cases pass sanitizers. `flanker_mission_spawn_check` reads
+MSP1 fixtures. Invalid routes and oversized flight groups are rejected safely.
+
+`flanker_task_check` matches 40,000 insertions and 22,500 dispatch operations from
+2,500 original queue sequences. It checks every supplied task byte, next deadline
+and ordered callbacks, including equal deadlines, rescheduling and unsigned tick
+wrap. Callback delays are supplied inputs; storage is retained after release for
+comparison. All 62,500 operations pass sanitizers. TSK1 and MSP1 fixtures remain
+local; these checks do not yet establish a complete populated combat mission.

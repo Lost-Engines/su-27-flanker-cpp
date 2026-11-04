@@ -42,7 +42,7 @@ std::pair<clip_point, int16_t> intersect(clip_point const &a, clip_point const &
   if(result[2] == 1) {
     code &= ~16;
   }
-  code &= a[3] | b[3];
+  code = static_cast<int16_t>(code & (a[3] | b[3]));
   result[3] = code;
   return {result, static_cast<int16_t>(mask & (code | chosen))};
 }

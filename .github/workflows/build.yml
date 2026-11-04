@@ -1,0 +1,239 @@
+name: Build and release
+
+on:
+  push:
+    branches: [master]
+    paths: &build_paths
+      - 'src/**'
+      - 'tests/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'scripts/**'
+      - 'tools/**'
+      - '.github/workflows/**'
+  pull_request:
+    paths: *build_paths
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish release packages after all builds and tests pass
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Preserve each master push; replace obsolete runs on a pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.classify.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify code changes eligible for release
+        id: classify
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+          MANUAL_RELEASE: ${{ inputs.release }}
+        run: |
+          release=false
+          if [[ "$EVENT" == push && "$GITHUB_REF" == refs/heads/master ]]; then
+            base="$BEFORE"
+            if [[ "$base" == 0000000000000000000000000000000000000000 ]]; then
+              base=$(git hash-object -t tree /dev/null)
+            fi
+            git cat-file -e "${base}^{tree}"
+            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src CMakeLists.txt cmake ':!cmake/package.cmake'; then
+              release=true
+            fi
+          fi
+          if [[ "$EVENT" == workflow_dispatch && "$GITHUB_REF" == refs/heads/master && "$MANUAL_RELEASE" == true ]]; then
+            release=true
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changes
+    name: ${{ matrix.platform }} / ${{ matrix.configuration }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-24.04
+          - platform: windows-x86_64
+            runner: windows-2025
+          - platform: macos-arm64
+            runner: macos-15
+        # Each platform is crossed with both configurations below.
+        platform: [linux-x86_64, windows-x86_64, macos-arm64]
+    defaults:
+      run:
+        shell: ${{ matrix.platform == 'windows-x86_64' && 'msys2 {0}' || 'bash' }}
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
+      CCACHE_MAXSIZE: 500M
+      CMAKE_BUILD_PARALLEL_LEVEL: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Windows toolchain
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-pkgconf
+            make
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-14 ninja-build ccache \
+            libgl-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
+            libwayland-dev libxkbcommon-dev wayland-protocols xvfb xauth libgl1-mesa-dri
+          echo CC=gcc-14 >> "$GITHUB_ENV"
+          echo CXX=g++-14 >> "$GITHUB_ENV"
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install gcc ccache ninja
+          gcc_prefix="$(brew --prefix gcc)"
+          gcc_cxx=("$gcc_prefix"/bin/g++-[0-9]*)
+          gcc_version="${gcc_cxx[0]##*g++-}"
+          echo "CC=$gcc_prefix/bin/gcc-$gcc_version" >> "$GITHUB_ENV"
+          echo "CXX=${gcc_cxx[0]}" >> "$GITHUB_ENV"
+          # GLFW's Cocoa integration uses Apple's Objective-C compiler.
+          echo "OBJC=$(xcrun --find clang)" >> "$GITHUB_ENV"
+          echo 'ARCHFLAGS=-arch arm64' >> "$GITHUB_ENV"
+          echo MACOSX_DEPLOYMENT_TARGET=15.0 >> "$GITHUB_ENV"
+
+      - name: Restore compiler cache
+        uses: actions/cache@v5
+        with:
+          path: .cache/ccache
+          key: ccache-${{ matrix.platform }}-${{ matrix.configuration }}-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ matrix.platform }}-${{ matrix.configuration }}-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-
+            ccache-${{ matrix.platform }}-${{ matrix.configuration }}-
+
+      - name: Configure
+        run: |
+          extra=()
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            extra+=(-DFLANKER_TEST_OPENGL=ON)
+          fi
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            extra+=(-DCMAKE_OSX_ARCHITECTURES=arm64 "-DCMAKE_OBJC_COMPILER=$OBJC")
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} \
+            -DBUILD_TESTING=ON -DBUILD_SHARED_LIBS=OFF -DFLANKER_BUNDLED_GLFW=ON -DFLANKER_STATIC_RUNTIME=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            "${extra[@]}"
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            mkdir -p "$RUNNER_TEMP/flanker-xdg"
+            chmod 700 "$RUNNER_TEMP/flanker-xdg"
+            XDG_RUNTIME_DIR="$RUNNER_TEMP/flanker-xdg" XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=1 \
+              xvfb-run -a ctest --test-dir build --output-on-failure --parallel 3 --timeout 180 --output-junit tests.xml
+          else
+            ctest --test-dir build --output-on-failure --parallel 3 --timeout 180 --output-junit tests.xml
+          fi
+      - name: Package and check installed executable
+        run: |
+          cmake --install build --prefix "$PWD/package/su-27-flanker-cpp" --component Runtime
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # Verify that the executable needs only Windows system DLLs.
+            PATH="$(cygpath "$WINDIR")/System32:$(cygpath "$WINDIR")" package/su-27-flanker-cpp/flanker.exe --help
+          else
+            package/su-27-flanker-cpp/flanker --help
+          fi
+          cmake -DPACKAGE_ROOT="$PWD/package" -DOUTPUT_DIR="$PWD/dist" \
+            -DPLATFORM=${{ matrix.platform }} -P cmake/package.cmake
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: su-27-flanker-cpp-${{ matrix.platform }}-${{ matrix.configuration }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tests-${{ matrix.platform }}-${{ matrix.configuration }}
+          path: build/tests.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    needs: [changes, build]
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: su-27-flanker-cpp-*-Release
+          path: dist
+          merge-multiple: true
+      - name: Publish the tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="release-$GITHUB_SHA"
+          # A slower older build must not replace a newer published commit.
+          latest=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft == false)][0].tag_name // empty')
+          if [[ "$latest" == release-* && "$latest" != "$tag" ]]; then
+            previous="${latest#release-}"
+            if git merge-base --is-ancestor "$GITHUB_SHA" "$previous"; then
+              echo "A newer commit is already published; keeping $latest."
+              exit 0
+            fi
+          fi
+          shopt -s nullglob
+          packages=(dist/*.tar.gz dist/*.zip)
+          test "${#packages[@]}" -eq 3
+          (cd dist && sha256sum -- *.tar.gz *.zip > SHA256SUMS)
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "Su-27 Flanker ${GITHUB_SHA:0:7}" \
+              --notes 'Automated Release builds for Linux x86-64, Windows x86-64 and macOS Apple Silicon. All six builds passed their asset-independent tests. Requires a separately supplied clean SCE 1.5 installation. See the repository README for setup.'
+          fi
+          gh release upload "$tag" "${packages[@]}" dist/SHA256SUMS --clobber
+          gh release edit "$tag" --draft=false --latest

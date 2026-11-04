@@ -3,6 +3,19 @@
 Tests use synthetic malformed files and an optional external installation. No
 original game assets are test fixtures in this repository.
 
+The complete application now connects flight and combat, mission selection and
+authoring, live cockpit instruments, flat and smooth rendering, sound, saved
+situations, recordings and IPv4 multiplayer. The original editor layout, IPX and
+legacy graphics wrapper are outside this implementation. Physical joystick
+hardware and interoperability with an original Windows multiplayer peer remain
+untested.
+
+The sections below record successive investigation checkpoints. Their early
+integration notes describe the work at that stage; the later assembled-frame,
+whole-flight audio, authoring and multiplayer sections report the connected
+application. A component's native comparison totals apply to that component,
+not every possible game state.
+
 The first resource comparison against the independent Python decoders covered
 Squadron Commander’s Edition 1.5:
 
@@ -28,8 +41,8 @@ matched retained captures from the original x86 software renderer. This includes
 model hierarchy, clipping, materials, authored ordering, stipple and light sprites.
 
 An isolated X11 session exercised window creation, display presentation, rotation,
-shadow toggling, model switching and clean exit. The window uses the CPU renderer;
-In flat mode, OpenGL only presents the completed image. The optional smooth
+shadow toggling, model switching and clean exit. In flat mode, the window presents the completed CPU-rendered image through
+OpenGL. The optional smooth
 backend and its comparison boundaries are described at the end of this document.
 
 Additional viewing angles, LOD states and world scenes are separate checks.
@@ -1823,3 +1836,23 @@ The final radial implementation, the 6,000 polygon and 4,500 marker cases, and
 the integrated context checks also pass ASan/UBSan. An isolated window run saves
 both renderer choices, restarts into each and returns to the options menu without
 errors. The tested process and virtual display are closed afterwards.
+
+## Portable build checks
+
+The release setup was checked locally with GCC 16 and Clang 21 on Linux. Both
+pass the format, resource and UDP loopback suites. A 320-tick mission trace,
+including every captured actor/global block and mixed audio byte, is identical
+between the two compilers. The GCC build also passes a 1,600-tick record/replay
+check and a 32-second joined loopback mission. The updated core and socket tests
+pass ASan/UBSan with leak detection enabled.
+
+A cross-compiled Windows x86-64 build passes the core and three-peer network
+checks under an isolated Wine prefix, and opens a flight in both flat and smooth
+modes. Its imported DLLs are Windows system libraries. This is separate from
+testing the program on native Windows hardware.
+
+Linux and Windows runtime archives were inspected against their eight-file
+manifest. Packaging rejects unexpected files, including hidden entries, and
+linked staging roots. Only the application, README, validation/build notes and
+licences are installed. CI repeats the resource-independent tests on Linux,
+Windows and macOS; original game data remains outside CI and the packages.

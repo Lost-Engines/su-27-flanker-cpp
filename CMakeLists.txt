@@ -1,5 +1,16 @@
 cmake_minimum_required(VERSION 3.30)
 project(su27_flanker VERSION 0.1.0 LANGUAGES C CXX)
+if(APPLE)
+  enable_language(OBJC)
+endif()
+option(FLANKER_STATIC_RUNTIME "Link compiler runtimes statically" ${MINGW})
+if(FLANKER_STATIC_RUNTIME)
+  if(MINGW)
+    add_link_options(-static)
+  else()
+    add_link_options("$<$<LINK_LANG_AND_ID:CXX,GNU,Clang>:-static-libgcc;-static-libstdc++>")
+  endif()
+endif()
 
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 include(cmake/dependencies.cmake)
@@ -12,6 +23,12 @@ function(configure_first_party target)
   target_compile_options(${target} PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wpedantic;-Wconversion;-ffp-contract=off>
   )
+  if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+      AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16
+      AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 17)
+    # GCC PR125151: use the runtime exception definitions in C++26 Debug builds.
+    target_compile_definitions(${target} PRIVATE $<$<CONFIG:Debug>:__cpp_lib_constexpr_exceptions=0>)
+  endif()
 endfunction()
 
 add_library(flanker_core
@@ -280,6 +297,10 @@ add_executable(flanker_render_world tools/render_world.cpp)
 configure_first_party(flanker_render_world)
 target_link_libraries(flanker_render_world PRIVATE flanker_core)
 
+if(APPLE)
+  # CoreAudio headers use blocks; compile this translation unit with Apple Clang.
+  set_source_files_properties(src/platform/miniaudio_implementation.c PROPERTIES LANGUAGE OBJC)
+endif()
 add_library(flanker_audio_device STATIC src/platform/miniaudio_implementation.c)
 target_include_directories(flanker_audio_device SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
 target_link_libraries(flanker_audio_device PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
@@ -308,6 +329,13 @@ if(BUILD_TESTING)
   configure_first_party(flanker_core_tests)
   target_link_libraries(flanker_core_tests PRIVATE flanker_core)
   add_test(NAME core COMMAND flanker_core_tests)
+  add_test(NAME network_socket COMMAND flanker_network_socket_check)
+  set_tests_properties(network_socket PROPERTIES TIMEOUT 30)
+  option(FLANKER_TEST_OPENGL "Run display-dependent OpenGL integration checks" OFF)
+  if(FLANKER_TEST_OPENGL)
+    add_test(NAME opengl_scene COMMAND flanker_opengl_scene_check)
+    set_tests_properties(opengl_scene PROPERTIES TIMEOUT 30)
+  endif()
   set(FLANKER_TEST_DATA "" CACHE PATH "Optional original installation for resource checks")
   if(FLANKER_TEST_DATA)
     add_test(NAME original_resources COMMAND flanker_data_check "${FLANKER_TEST_DATA}")
@@ -624,3 +652,5 @@ target_link_libraries(flanker_opengl_scene_check PRIVATE flanker_core glfw OpenG
 add_executable(flanker_opengl_marks_check tools/opengl_marks_check.cpp)
 configure_first_party(flanker_opengl_marks_check)
 target_link_libraries(flanker_opengl_marks_check PRIVATE flanker_core)
+
+include(cmake/install.cmake)

@@ -108,7 +108,7 @@ int32_t ai_aircraft::awacs() {
       if(length > maximum || length <= 319999 || e.get(b + 0x91) <= 29 || e.get(b + 0x91) >= 2001) { continue; }
       if(get(0x29) > e.get(b + 0x29) && narrow16(std::abs(int{narrow16(dot14(direction, e.vector(b + 0x13)))})) <= 2844) { continue; }
       if(!line_of_sight(b, a) || (std::abs(int64_t{length} - last_range) < 12800 && dot14(last_direction, direction) > 16380)) { continue; }
-      uint16_t flags{8}; if(length < 4800000 && (e.get<uint32_t>(b + 0x87) & 0x10000)) { flags |= e.get<uint8_t>(b + 0x12) == get<uint8_t>(0x12) ? 2 : 1; }
+      uint16_t flags{8}; if(length < 4800000 && (e.get<uint32_t>(b + 0x87) & 0x10000)) { flags |= static_cast<uint16_t>(e.get<uint8_t>(b + 0x12) == get<uint8_t>(0x12) ? 2 : 1); }
       report_contact(country, b, flags); last_direction = direction; last_range = length;
     }
   }

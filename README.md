@@ -9,7 +9,15 @@ reconstruction; the comparison coverage and known limits are recorded below.
 The program reads an existing installation. Original game assets, executables,
 disc images and extracted resources are not included in this repository.
 
-## Building and running
+## Getting started
+
+Download a package for your system from the
+[latest release](https://github.com/Lost-Engines/su-27-flanker-cpp/releases/latest),
+extract it and run `flanker` (`flanker.exe` on Windows). Choose your clean
+Squadron Commander's Edition 1.5 installation when prompted, then select a mission.
+The game files must be supplied separately.
+
+## Building from source
 
 Use a C++26 compiler, CMake 3.30 or later and OpenGL development headers. GLFW
 and miniaudio use pinned versions when fetched by CMake.
@@ -190,7 +198,7 @@ To validate an installation's resources without changing them:
 ```
 
 Configure `FLANKER_TEST_DATA` with an installation path to include that check
-in CTest. The OpenGL scene uses the recovered screen-space submissions on a
+in CTest. See [builds and releases](docs/build-release.md) for packaging and CI. The OpenGL scene uses the recovered screen-space submissions on a
 modern colour target; historical driver pixels are not claimed to be identical.
 The original editor layout, IPX transport and separate legacy graphics wrapper
 are not reproduced. Physical joystick and original Windows-peer interoperability

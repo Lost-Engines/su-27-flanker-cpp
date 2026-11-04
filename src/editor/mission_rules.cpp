@@ -21,7 +21,7 @@ bytes encode_password(std::string_view const password) {
 namespace {
 void object_flags(mission &value,bool restrict) {
   for(auto &a : value.aircraft) {
-    a.flags &= ~0x30U;
+    a.flags = static_cast<uint16_t>(a.flags & ~0x30U);
     if(restrict) { a.flags = classify_object(a.flags,1,a.side,a.skills[0],value.header[10],value.header[11]); }
   }
   for(auto &r : value.records) {

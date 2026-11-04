@@ -6,3 +6,6 @@
 *.raw
 *.log
 *.mrt
+/.cache/
+/package/
+/dist/

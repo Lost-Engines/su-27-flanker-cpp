@@ -272,7 +272,7 @@ private:
 
 } // namespace
 
-world_renderer::world_renderer(game_data const &data) : data{data} {
+world_renderer::world_renderer(game_data const &data) : clouds{data}, data{data}, sun_image{remap_image(data.cockpit_archive.at("sun.img"), data.palette)} {
   for(size_t i{0}; i < flat_styles.size(); ++i) {
     auto const bytes{data.image.read(0x4655a0 + static_cast<uint32_t>(i) * 7, 7)};
     std::copy(bytes.begin(), bytes.end(), flat_styles[i].begin());
@@ -552,11 +552,34 @@ void world_renderer::sky(view_context const &view) {
   }
 }
 
-void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky) {
+void world_renderer::actor(actor_view const &a, view_context const &view, model_transform const &camera) {
+  if(!data.registry.contains(a.model & 511)) { return; }
+  auto const projection{project_actor(a, data.metadata[a.model & 511], view, camera, actor_detail_shift, palette_base)};
+  if(!projection) { return; }
+  auto const &p{*projection};
+  if(p.kind != actor_drawing::model) { marks({p.point}, p.depth, p.colour, p.kind == actor_drawing::sprite ? 0x465868 : 0); return; }
+  queued_item item;
+  item.depth = p.depth; item.model = a.model; item.transform = p.transform; item.distance = p.distance; item.parameters = a.parameters;
+  queue.push_back(std::move(item));
+}
+
+void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors) {
   queue.clear();
   model_renderer renderer{data, std::move(view)};
   renderer.globals = parameters;
+  clouds.draw(renderer.view.camera_position, [&](actor_view const &a) { actor(a, renderer.view, camera); });
   if(with_sky) { sky(renderer.view); }
+  glare = 0;
+  if(sun_enabled) {
+    auto const sun{project_sun(renderer.view, clouds.active(), clouds.height(), sun_strength)};
+    glare = sun.glare;
+    if(sun.point) {
+      queued_item item; item.depth = 0x7f9b;
+      draw_command command; command.kind = drawing_kind::image; command.image = &sun_image; command.points.push_back(*sun.point);
+      item.commands.push_back(std::move(command)); queue.push_back(std::move(item));
+    }
+  }
+  for(auto const &a : actors) { actor(a, renderer.view, camera); }
   terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); }};
   traversal.run();
   queued_count = queue.size();
@@ -580,7 +603,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
     auto const &item{queue[index]};
     if(item.model != 0) {
       renderer.flags = 1; renderer.distance_key = static_cast<uint16_t>(item.distance);
-      renderer.draw(data.registry.at(item.model), item.transform, {}, 0, true);
+      renderer.draw(data.registry.at(item.model), item.transform, item.parameters, 0, true);
     } else {
       renderer.commands.insert(renderer.commands.end(), item.commands.begin(), item.commands.end());
     }

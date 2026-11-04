@@ -34,6 +34,7 @@ add_library(flanker_core
   src/io/state_record.h
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
+  src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
   src/render/cockpit.cpp src/render/cockpit.h
   src/render/instruments/gauges.cpp src/render/instruments/gauges.h
@@ -81,6 +82,10 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_environment_check tools/environment_check.cpp)
+configure_first_party(flanker_environment_check)
+target_link_libraries(flanker_environment_check PRIVATE flanker_core)
 
 add_executable(flanker_lighting_check tools/lighting_check.cpp)
 configure_first_party(flanker_lighting_check)

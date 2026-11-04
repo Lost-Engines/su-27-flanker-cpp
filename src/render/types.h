@@ -6,6 +6,8 @@
 
 namespace flanker {
 
+struct indexed_image;
+
 using point2s = std::array<int16_t, 2>;
 using clip_point = std::array<int16_t, 4>;
 
@@ -43,7 +45,7 @@ struct prepared_model {
   bool fast{false};
 };
 
-enum class drawing_kind { fill, line, sprite, point, ground_detail };
+enum class drawing_kind { fill, line, sprite, point, ground_detail, image };
 
 struct draw_command {
   drawing_kind kind{drawing_kind::fill};
@@ -53,6 +55,7 @@ struct draw_command {
   uint8_t mode{0};
   bool closed{false};
   std::array<uint8_t, 16> pattern{};
+  indexed_image const *image{nullptr};
   std::vector<vector3s> ground_marks;
   std::array<std::array<uint8_t, 16>, 8> ground_bitmaps{};
 };

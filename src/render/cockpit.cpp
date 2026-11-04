@@ -12,28 +12,12 @@ constexpr rectangle whole{-32768, -32768, 32767, 32767};
 point2s short_point(point const p) { return {narrow16(p[0]), narrow16(p[1])}; }
 
 indexed_image panel(bytes const &raw, game_data const &data, int32_t brightness, size_t protected_count) {
-  auto result{decode_image(raw)};
-  if(binary_view{raw}.read<uint16_t>(0) == 0x49) { return result; }
-  std::array<uint8_t, 256> mapping{};
-  auto const protected_colours{data.image.read(0x4632a0, 112)};
-  binary_view const markers{protected_colours};
-  for(size_t i{0}; i < mapping.size(); ++i) {
-    auto const original{result.palette[i]};
-    rgb const c{static_cast<uint8_t>(original.red * brightness >> 14), static_cast<uint8_t>(original.green * brightness >> 14), static_cast<uint8_t>(original.blue * brightness >> 14)};
-    int best{1000};
-    for(size_t j{0}; j < 160; ++j) {
-      auto const d{data.palette[j]};
-      int const distance{std::abs((c.red & 252) - (d.red & 252)) + std::abs((c.green & 252) - (d.green & 252)) + std::abs((c.blue & 252) - (d.blue & 252))};
-      if(distance < best) { best = distance; mapping[i] = static_cast<uint8_t>(j); }
-    }
-    for(size_t j{0}; j < protected_count; ++j) {
-      if(original.red == markers.read<uint32_t>(j * 16) && original.green == markers.read<uint32_t>(j * 16 + 4) && original.blue == markers.read<uint32_t>(j * 16 + 8)) {
-        mapping[i] = markers.read<uint8_t>(j * 16 + 12); break;
-      }
-    }
+  auto const raw_markers{data.image.read(0x4632a0, 112)};
+  binary_view const table{raw_markers}; std::array<palette_marker, 7> markers;
+  for(size_t i{0}; i < markers.size(); ++i) {
+    markers[i] = {{table.read<uint8_t>(i * 16), table.read<uint8_t>(i * 16 + 4), table.read<uint8_t>(i * 16 + 8)}, table.read<uint8_t>(i * 16 + 12)};
   }
-  for(auto &pixel : result.pixels) { pixel = mapping[pixel]; }
-  return result;
+  return remap_image(raw, data.palette, std::span{markers}.first(protected_count), brightness);
 }
 }
 
@@ -60,13 +44,7 @@ void cockpit_renderer::brightness(int32_t value) {
 }
 
 void cockpit_renderer::image(framebuffer &target, indexed_image const &source, point const position) const {
-  int const x0{position[0] - source.origin_x}, y0{position[1] - source.origin_y};
-  for(int y{std::max(0, -y0)}; y < std::min(int{source.height}, target.height - y0); ++y) {
-    for(int x{std::max(0, -x0)}; x < std::min(int{source.width}, target.width - x0); ++x) {
-      size_t const i{static_cast<size_t>(y * source.width + x)};
-      if(source.coverage[i]) { target.pixels[static_cast<size_t>((y + y0) * target.width + x + x0)] = source.pixels[i]; }
-    }
-  }
+  target.image(source, {position[0] - target.origin[0], position[1] - target.origin[1]});
 }
 
 void cockpit_renderer::commands(framebuffer &target, std::span<command const> const list, point const origin) {

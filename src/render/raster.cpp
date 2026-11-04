@@ -247,9 +247,22 @@ void framebuffer::point(point2s const point, uint8_t const colour) {
   }
 }
 
+void framebuffer::image(indexed_image const &source, std::array<int, 2> const position) {
+  int const x0{position[0] + origin[0] - source.origin_x}, y0{position[1] + origin[1] - source.origin_y};
+  for(int y{std::max(0, -y0)}; y < std::min(int{source.height}, height - y0); ++y) {
+    for(int x{std::max(0, -x0)}; x < std::min(int{source.width}, width - x0); ++x) {
+      size_t const i{static_cast<size_t>(y * source.width + x)};
+      if(source.coverage[i]) { pixels[static_cast<size_t>((y + y0) * width + x + x0)] = source.pixels[i]; }
+    }
+  }
+}
+
 void framebuffer::draw(std::span<draw_command const> const commands) {
   for(auto const &command : commands) {
     switch(command.kind) {
+    case drawing_kind::image:
+      if(command.image) { for(auto const &p : command.points) { image(*command.image, {p[0], p[1]}); } }
+      break;
     case drawing_kind::fill: polygon(command); break;
     case drawing_kind::line:
       for(size_t i{1}; i < command.points.size(); ++i) {

@@ -83,8 +83,8 @@ position when released, following the original keyboard controls.
 
 The HUD, needles, attitude indicator, compass and actuator lamps use the live
 flight state. The head-down display shows the mission route and selected airfield.
-Sky, terrain and cockpit lighting follow mission time, with the original blackout
-and redout effects under G. Combat and
+Sky, terrain and cockpit lighting follow mission time. Clouds use the mission
+weather; sun glare, blackouts and redouts use the original palette effects. Combat and
 sensors, mirrors, mission completion and full collision scheduling remain
 integration work. This is not yet a complete playable mission. See [validation](docs/validation.md) for the
 original-code comparisons and their limits.

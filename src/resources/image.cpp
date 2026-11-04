@@ -1,5 +1,6 @@
 #include "image.h"
 #include <algorithm>
+#include <cstdlib>
 
 namespace flanker {
 
@@ -59,6 +60,27 @@ indexed_image decode_image(std::span<uint8_t const> const data) {
     }
   }
   return image;
+}
+
+indexed_image remap_image(std::span<uint8_t const> const raw, std::array<rgb, 256> const &palette,
+  std::span<palette_marker const> const markers, int32_t const brightness) {
+  auto result{decode_image(raw)};
+  std::array<uint8_t, 256> mapping{};
+  for(size_t i{0}; i < mapping.size(); ++i) {
+    auto const original{result.palette[i]};
+    rgb const c{static_cast<uint8_t>(original.red * brightness >> 14), static_cast<uint8_t>(original.green * brightness >> 14), static_cast<uint8_t>(original.blue * brightness >> 14)};
+    int best{1000};
+    for(size_t j{0}; j < 160; ++j) {
+      auto const d{palette[j]};
+      int const distance{std::abs((c.red & 252) - (d.red & 252)) + std::abs((c.green & 252) - (d.green & 252)) + std::abs((c.blue & 252) - (d.blue & 252))};
+      if(distance < best) { best = distance; mapping[i] = static_cast<uint8_t>(j); }
+    }
+    for(auto const &marker : markers) {
+      if(original.red == marker.colour.red && original.green == marker.colour.green && original.blue == marker.colour.blue) { mapping[i] = marker.index; break; }
+    }
+  }
+  for(auto &pixel : result.pixels) { pixel = mapping[pixel]; }
+  return result;
 }
 
 } // namespace flanker

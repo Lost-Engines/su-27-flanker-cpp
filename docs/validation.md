@@ -40,13 +40,13 @@ The C++ decoder reads 1,354 map members across MAP.LBB and MAP0.LBB, including
 match the independent decoder; shared content across the two libraries is
 counted in each occurrence. The renderer uses MAP.LBB.
 
-Fifteen complete 640×480 indexed frames match original x86 captures exactly:
-six terrain/scenery views, the same six with sky bands, and three with ground
-speckles. These exercise recursive terrain coverage, mesh detail selection,
+Twenty-one complete 640×480 indexed frames match original x86 captures exactly:
+six terrain/scenery views, the same six with sky bands, three with ground
+speckles, and six with time-of-day lighting and clouds. These exercise recursive terrain coverage, mesh detail selection,
 scenery projection, painter ordering, shadows, runway marks and sky bands.
 
 The current C++ scene inspector uses the original base palette. Time-of-day
-updates, clouds, moving actors, target-camera focus traversal and the original
+updates remain in the flight preview. Moving actors, target-camera focus traversal and the original
 render-arena capacity policy remain integration work. Its movement keys move the
 camera; they are not a substitute flight model.
 
@@ -183,7 +183,25 @@ times around midnight, dawn and dusk. Both the complete fixture suite and the
 
 The flight preview now uses the mission clock for sky and terrain colours,
 sun direction, building lights and cockpit brightness. Positive and negative G
-apply the original filtered palette effects. The sun-glare compositor is checked
-in isolation; the sun image and cloud visibility gate still need scene integration.
+apply the original filtered palette effects. The sun image and cloud visibility gate are also connected to the scene.
 The original lighting refresh countdown is preserved, including a helper that
 overwrites its intended four-update delay.
+
+
+## Clouds, sun and actor visibility
+
+Another 13,346 cases compare actor projection and distant substitutes (6,000),
+sun visibility and glare (4,000), cloud creation (1,846) and cloud repetition
+(1,500). The latter checks all 94,500 poses handed to actor rendering, plus the
+retained final poses. This suite, all 21 scene frames and the 325 cockpit frames
+also pass AddressSanitizer and UndefinedBehaviorSanitizer. These cases use native-verified fixtures; the C++ comparison
+covers the rendering fields rather than the original allocator's bookkeeping.
+`flanker_environment_check INSTALLATION FIXTURES` reads the local ENV1 file.
+
+The flight renderer reads cloud type, altitude and random seed from the mission.
+As in the original, only light-cloud weather creates this seven-model layer;
+its base is clamped to 2–4 km and the same models repeat around the camera.
+The seed is mission-header offset 6, passed to the original cloud constructor at
+`0x427b0a` and `0x42b5f2`. Below the layer, clouds suppress the sun image and glare.
+Aircraft/effect parameter callbacks and smoke ribbons are the next scene additions;
+actor projection alone does not yet establish their complete appearance.

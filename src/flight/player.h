@@ -65,6 +65,9 @@ struct player_telemetry {
   basis3s roll_basis{};
   navigation_telemetry navigation;
   int32_t mission_time{0};
+  int32_t cloud_type{0};
+  int32_t cloud_base{0};
+  uint32_t weather_seed{0};
 
 };
 

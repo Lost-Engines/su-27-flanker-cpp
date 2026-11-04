@@ -16,6 +16,7 @@ public:
   void polygon(draw_command const &command);
   void line(point2s a, point2s b, uint8_t colour);
   void bitmap(std::span<uint8_t const> record, point2s point, uint8_t colour);
+  void image(indexed_image const &source, std::array<int, 2> position);
   void point(point2s point, uint8_t colour);
   void save_ppm(std::filesystem::path const &path, std::array<rgb, 256> const &palette) const;
   void save_indices(std::filesystem::path const &path) const;

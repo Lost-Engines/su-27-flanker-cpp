@@ -30,6 +30,7 @@ public:
   size_t command_count{0};
 
 private:
+  friend struct world_renderer_probe;
   struct queued_item {
     int16_t depth{0};
     std::vector<draw_command> commands;

@@ -33,6 +33,7 @@ struct view_context {
   bool shadows{false};
   basis3s shadow_basis{identity_basis()};
   vector3i shadow_position{};
+  bool smooth{false};
 };
 
 struct prepared_model {
@@ -61,6 +62,7 @@ struct draw_command {
   indexed_image const *image{nullptr};
   std::vector<vector3s> ground_marks;
   std::array<std::array<uint8_t, 16>, 8> ground_bitmaps{};
+  std::vector<uint8_t> shades; // Alternate backend: one palette colour per vertex.
 };
 
 } // namespace flanker

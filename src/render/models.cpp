@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 #include "render/clip.h"
+#include "math/attitude.h"
 
 namespace flanker {
 namespace {
@@ -38,9 +39,9 @@ std::optional<int32_t> curve_value(shape_curve const &curve, std::span<int16_t c
   return std::nullopt;
 }
 
-std::vector<point2s> coordinates(shape_surface const &surface, std::span<clip_point const> const projected, bool const fast, point2s const centre) {
+std::vector<point2s> coordinates(shape_surface const &surface, std::span<clip_point const> const projected, bool const fast, point2s const centre, bool const omit_sentinel = false) {
   std::vector<clip_point> points;
-  for(auto const index : surface.indices) {
+  for(auto const index : std::span{surface.indices}.first(surface.indices.size() - (omit_sentinel ? 1 : 0))) {
     if(index >= projected.size()) {
       throw format_error{"surface references a vertex outside the selected LOD"};
     }
@@ -211,7 +212,7 @@ void model_renderer::shadow(std::string const &name, model_transform const &tran
     if(surface.kind == 2 || surface.kind == 3 || surface.kind == 4) {
       auto xy{coordinates(surface, projected, false, view.centre)};
       if(!xy.empty()) {
-        command(drawing_kind::fill, std::move(xy), colours.base, 2, 0x465ee8);
+        command(drawing_kind::fill, std::move(xy), colours.base, view.smooth ? 6 : 2, 0x465ee8);
       }
     } else if(surface.kind >= 16 && surface.kind <= 18) {
       flags |= 2;
@@ -294,6 +295,8 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
     }
   }
   flags &= ~1;
+  std::array<uint8_t,256> shade_buffer{};
+  std::array<bool,256> shade_written{};
   for(auto const index : order) {
     if(index >= surface_count) {
       continue;
@@ -315,7 +318,7 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
       if(surface.kind == 4 && !(detail_flags & 1)) {
         continue;
       }
-      if(surface.indices.empty()) {
+      if(surface.indices.empty() || (view.smooth && surface.indices.size() < 3)) {
         continue;
       }
       auto const sign{narrow16(facing(prepared, node.vertices.at(surface.indices.front()), surface.normal))};
@@ -336,9 +339,29 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
       } else {
         colour = colours.flat(material, view.ambient);
       }
-      auto xy{coordinates(surface, projected, prepared.fast, view.centre)};
+      bool const vertex_shading{view.smooth && surface.vertex_normals};
+      auto xy{coordinates(surface, projected, prepared.fast, view.centre, vertex_shading)};
       if(!xy.empty()) {
-        command(drawing_kind::fill, std::move(xy), colour);
+        bool varied{false};
+        if(vertex_shading && (material & 0x4000) && (detail_flags & 4)) {
+          auto const count{surface.indices.size()-1};
+          if(count > shade_buffer.size() || xy.size() > shade_buffer.size()) { throw format_error{"excessive vertex shade count"}; }
+          for(size_t i{0}; i<count; ++i) {
+            auto normal{normalise14(node.vertices.at(static_cast<size_t>(surface.indices[i])+1)).first};
+            if(sign < 0) { for(auto &v : normal) { v = narrow16(-v); } }
+            colour = colours.normal(material,view,transform.basis,normal);
+            shade_buffer[i] = colour; shade_written[i] = true;
+            varied |= colour != shade_buffer[0];
+          }
+        }
+        command(drawing_kind::fill, std::move(xy), colour, varied ? 6 : 0);
+        if(varied) {
+          auto &out{commands.back().shades}; out.resize(commands.back().points.size());
+          // The native clipped shape reuses authored shades and can read beyond
+          // them. Retain previously assigned slots; define unwritten ones using
+          // the final authored colour instead of uninitialised stack memory.
+          for(size_t i{0}; i<out.size(); ++i) { out[i] = shade_written[i] ? shade_buffer[i] : colour; }
+        }
       }
     } else if(surface.kind == 3) {
       auto const xy{coordinates(surface, projected, prepared.fast, view.centre)};

@@ -123,6 +123,7 @@ add_library(flanker_core
   src/render/geometry.cpp src/render/geometry.h
   src/render/lighting.cpp src/render/lighting.h
   src/render/models.cpp src/render/models.h
+  src/render/opengl_commands.cpp src/render/opengl_commands.h
   src/render/raster.cpp src/render/raster.h
   src/render/plumes.cpp src/render/plumes.h
   src/render/trails.cpp src/render/trails.h
@@ -606,3 +607,11 @@ target_link_libraries(flanker_world_network_check PRIVATE flanker_core)
 add_executable(flanker_network_mission_check tools/network_mission_check.cpp)
 configure_first_party(flanker_network_mission_check)
 target_link_libraries(flanker_network_mission_check PRIVATE flanker_core)
+
+add_executable(flanker_alternate_render_check tools/alternate_render_check.cpp)
+configure_first_party(flanker_alternate_render_check)
+target_link_libraries(flanker_alternate_render_check PRIVATE flanker_core)
+
+add_executable(flanker_opengl_submission_check tools/opengl_submission_check.cpp)
+configure_first_party(flanker_opengl_submission_check)
+target_link_libraries(flanker_opengl_submission_check PRIVATE flanker_core)

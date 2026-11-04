@@ -1,5 +1,6 @@
 #include "world.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <numeric>
 #include <utility>
@@ -393,6 +394,7 @@ void world_renderer::mesh(terrain_node const &node, prepared_model const &contex
     for(auto const &p : projected) { common &= p[3]; }
     if(common != 0) { return; }
   }
+  std::vector<std::pair<size_t,size_t>> visible;
   for(size_t index{first}; index < node.face_counts[level]; ++index) {
     auto const &face{node.faces[index]};
     auto const &vertex{node.vertices.at(face.indices.at(0))};
@@ -415,7 +417,30 @@ void world_renderer::mesh(terrain_node const &node, prepared_model const &contex
     if(!xy.empty()) {
       auto const &style{mesh_styles.at(style_index)};
       polygon(std::move(xy), depth, 1, style[0], style[1], 255, static_cast<uint16_t>(style[2] | style[3] << 8));
+      if(view.smooth) { visible.emplace_back(index,queue.size()-1); }
     }
+  }
+  if(visible.empty()) { return; }
+  int low_colour{255}, high_colour{0}, low_height{-1}, high_height{-1};
+  for(auto const &[face_index,queued] : visible) {
+    auto const colour{queue[queued].commands.front().colour};
+    low_colour = std::min(low_colour,int{colour}); high_colour = std::max(high_colour,int{colour});
+    for(auto i : node.faces[face_index].indices) {
+      auto const h{node.vertices[i][2]};
+      if(low_height < 0 || h < low_height) { low_height = h; }
+      if(high_height < 0 || h > high_height) { high_height = h; }
+    }
+  }
+  float const slope{static_cast<float>(high_colour-low_colour)/static_cast<float>(high_height-low_height)};
+  for(auto const &[face_index,queued] : visible) {
+    auto &command{queue[queued].commands.front()}; command.mode = high_colour == low_colour ? 0 : 6;
+    if(command.mode != 6) { continue; }
+    for(auto i : node.faces[face_index].indices) {
+      auto const h{node.vertices[i][2]}; double const value{static_cast<double>(slope)*(h-low_height)};
+      auto const delta{std::isfinite(value) ? static_cast<int64_t>(value) : int64_t{0}};
+      command.shades.push_back(h == 0 ? command.colour : static_cast<uint8_t>(low_colour+delta));
+    }
+    command.shades.resize(command.points.size(),command.shades.back());
   }
 }
 
@@ -540,12 +565,17 @@ void world_renderer::sky(view_context const &view) {
   std::array<point2s, 4> const points{{{narrow16(-w), narrow16(-h)}, {w, narrow16(-h)}, {w, h}, {narrow16(-w), h}}};
   size_t index{0};
   while(high <= rows.at(index).level) { ++index; }
-  auto const emit{[&](std::vector<point2s> xy, int16_t const depth) {
+  auto const emit{[&](std::vector<point2s> xy, int16_t const depth, bool const flat = false) {
     auto const &row{rows.at(index)};
-    polygon(std::move(xy), depth, 1, row.colour, row.background, 255, row.pattern);
+    polygon(std::move(xy), depth, view.smooth ? 0 : 1, row.colour, row.background, 255, row.pattern);
+    if(view.smooth && !flat && (row.level >= 0 || (index+1 < rows.size() && rows[index+1].colour))) {
+      auto &command{queue.back().commands.front()}; command.mode = 6;
+      command.shades.assign(command.points.size(),row.colour);
+      command.shades.front() = command.shades.back() = rows.at(index+1).colour;
+    }
   }};
   if(high == low) {
-    emit({points.begin(), points.end()}, 0x7ffe);
+    emit({points.begin(), points.end()}, 0x7ffe,true);
     return;
   }
   int16_t current{narrow16(high + 1)}, depth{0x7fe1};

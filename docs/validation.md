@@ -1747,3 +1747,27 @@ connect, display the running mission, open Ctrl+Q controls and exit cleanly.
 The multiplayer setup screen opens and cancels from mission selection. These
 tests do not establish interoperability with an original Windows process, behaviour over
 a lossy real network, or IPX support.
+
+
+## Alternate renderer command checks
+
+The C++ vertex-colour path matches original x86 captures for **1,456 model
+draws / 71,250 commands**, another **1,456 draws / 75,723 commands** including
+projected shadows, **8,740 terrain views / 12,499 commands**, and **3,000 sky
+views / 43,002 commands**. `flanker_alternate_render_check` reads the local ARC1
+fixtures. Geometry, order, material choice and every defined vertex colour are
+compared. The 36 unwritten model shade slots in each shape corpus use the final
+authored colour in C++; only those original undefined values are excluded.
+
+`flanker_opengl_submission_check` adds **6,000 original OpenGL submissions**,
+covering coarse rejection, redundant initial vertices, origin offsets, colour
+selection, blending and expanded stipple masks. These are captured GL calls,
+not comparisons with a historical GPU driver's rasterisation. Both command
+suites pass Release and ASan/UBSan. GLP1 SHA-256:
+`f8f30a060b1f1b6f3b0637dc86c449df5234a5c0eeba9c9f374fb6f6e8ca5fa8`.
+
+The original flat submission only applies an origin translation when X changes;
+a Y-only offset is ignored. Its blend alpha is the population count of the first
+pattern word times 17, narrowed to one byte, including wraparound for 16 set
+bits. The reconstruction preserves both quirks. Backend presentation and full
+alternate frames remain a separate integration stage.

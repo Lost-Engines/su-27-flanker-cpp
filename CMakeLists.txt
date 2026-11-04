@@ -17,6 +17,8 @@ endfunction()
 add_library(flanker_core
   src/simulation/detail/ai_pursuit.cpp src/simulation/detail/ai_vectors.h
   src/simulation/detail/ai_formation.cpp src/simulation/detail/ai_combat.cpp
+  src/simulation/ballistics.cpp src/simulation/ballistics.h
+  src/simulation/detail/ai_ground_attack.cpp
   src/simulation/detail/formation.cpp src/simulation/detail/formation.h
   src/simulation/detail/ai_airport.cpp
   src/simulation/detail/ai_preparation.cpp
@@ -201,3 +203,11 @@ target_link_libraries(flanker_ai_formation_check PRIVATE flanker_core)
 add_executable(flanker_ai_combat_check tools/ai_combat_check.cpp)
 configure_first_party(flanker_ai_combat_check)
 target_link_libraries(flanker_ai_combat_check PRIVATE flanker_core)
+
+add_executable(flanker_ballistics_check tools/ballistics_check.cpp)
+configure_first_party(flanker_ballistics_check)
+target_link_libraries(flanker_ballistics_check PRIVATE flanker_core)
+
+add_executable(flanker_ai_ground_attack_check tools/ai_ground_attack_check.cpp)
+configure_first_party(flanker_ai_ground_attack_check)
+target_link_libraries(flanker_ai_ground_attack_check PRIVATE flanker_core)

@@ -61,11 +61,11 @@ void detach_formation(world_state &e, uint32_t const a, int16_t const target) {
   }
 }
 
-bool request_follower(world_state &e, uint32_t const a, int16_t const event, int16_t const value) {
+bool request_follower(world_state &e, uint32_t const a, int16_t const event, int16_t const value, std::function<void(actor_event const &)> const &deliver) {
   auto b{formation_tail(e, a)};
   for(size_t count{0}; b && b != a; ++count) {
     check_chain(count);
-    if(e.get<uint16_t>(b + 0x17b) & 2) { e.enqueue({e.get<int16_t>(a + 0x10), e.get<int16_t>(b + 0x10), event, value}); return true; } b = e.get<uint32_t>(b + 0x171);
+    if(e.get<uint16_t>(b + 0x17b) & 2) { actor_event const order{e.get<int16_t>(a + 0x10), e.get<int16_t>(b + 0x10), event, value}; if(deliver) { deliver(order); } else { e.enqueue(order); } return true; } b = e.get<uint32_t>(b + 0x171);
   }
   return false;
 }

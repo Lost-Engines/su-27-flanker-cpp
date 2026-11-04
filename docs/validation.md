@@ -382,3 +382,24 @@ missile and projectile-creation interfaces isolate decision behaviour from the
 remaining weapons integration. `flanker_ai_combat_check INSTALLATION FIXTURES`
 reads AIC1 fixtures. This suite also passes address and undefined-behaviour
 sanitizers.
+
+## Ground attack and ballistic estimates
+
+The sea-level bomb-impact predictor and cannon/rocket target-lead calculation
+each match 5,000 original-code cases. These retain the original drag variants,
+cluster-store second impact, gravity compensation and turning-target allowance.
+`flanker_ballistics_check FIXTURES` reads BAL1 fixtures without game data.
+
+Weapon aiming and cannon firing each match 2,000 cases; ground-missile and rocket
+release each match 3,000; direct ground attack matches 4,000 and the nine bombing
+phases match 6,000 (20,000 total). Full actor records and ordered world requests
+are compared, including muzzle position, release orientation, paired-store choice,
+target reservations and timeout wrapping. Terrain, prediction, steering and
+payload selection execute their implementations. Spatial search results,
+visibility and random draws are controlled; creation, store removal and claim
+scheduling are recorded at interfaces. `flanker_ai_ground_attack_check` reads
+AIG1 fixtures. Both suites pass address and undefined-behaviour sanitizers.
+
+Formation-order comparisons still pass after adding the optional event-delivery
+interface used by combat. These checks establish decisions and ballistic estimates;
+projectile actors and the complete mission remain separate integration work.

@@ -96,7 +96,7 @@ int32_t ai_aircraft::air_combat(flight::terrain_queries const &terrain) {
     else {
       select_tactic(target, terrain);
       if((get(0x1ac) < 563 || get<uint32_t>(0x11f)) && e.get(target + 0x29) > 224) {
-        if(get(0x1ac) < 100) { put(0x216, get(0x216) | 16); if(get(0x1b4) > 16135 && get(0x1b8) > 0) { fire_guns(); } }
+        if(get(0x1ac) < 100) { put(0x216, get(0x216) | 16); if(get(0x1b4) > 16135 && get(0x1b8) > 0) { if(fire_guns) { fire_guns(); } else { fire_cannon(); } } }
         else if(!get<uint32_t>(0x11f)) { put(0x216, get(0x216) | 16); }
         else { put<uint32_t>(0x216, get<uint32_t>(0x216) & ~16U); if(request_missile) { request_missile(); } else { fire_missile(); } }
         if((e.get(0x462b70) & 127) == 0 && get(0x1ac) < 1250 && !get<uint32_t>(0x171) && get<int16_t>(0x177)) {

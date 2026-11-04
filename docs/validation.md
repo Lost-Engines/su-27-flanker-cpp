@@ -784,3 +784,30 @@ builds match all four new fixture sets.
 
 The SUF1 fixture SHA-256 is
 `6da0593cee8475171d4b9a693371853e3015f3e4212934bd7445f36366c076ce`.
+
+## Multi-vehicle SAM batteries
+
+The separate search, tracking and launcher vehicles and their invisible battery
+controller match 12,900 original-code cases, producing 28,444 checked operations
+when channel iteration is expanded. These include construction, discovery, shared
+contacts, acquisition, engagement phases, ownership and the periodic retirement
+of destroyed components. The tick cases include 280 launch requests.
+
+Nine Kub, Buk and S-300 engagements add 4,868 matching ticks; 4,859 continue from
+the previous C++ result, with moving targets and search-radar or tracker loss.
+Projectile construction, registration and reload scheduling are observed
+interfaces; these sequences do not yet integrate the projectile flight.
+
+There is one deliberate safety correction. An earlier tracking channel can
+remove a destroyed launcher from the shared array while a later channel still
+holds its index. The original then dereferences a null pointer. The C++ version
+returns the affected channel to launcher selection. Two isolated recovery cases
+exercise this fault; undefined original behaviour is not an equivalence target.
+
+Normal and address/undefined-behaviour sanitizer builds pass. Local SBF1 captures:
+
+| Fixture | SHA-256 |
+| --- | --- |
+| Constructors and individual operations | `d59e0388b142b1173870d7446cc0bb01a4c4d01e152fbe06a09fcb5db637897a` |
+| Continuing engagements | `9ffe9afb025052b9b3d6ecd2846c464eca407e3ac2551b940416ba227cffbc71` |
+| Missing-launcher recovery | `567741e48911b78e6a314862bbbdff187d93cddfed16a1a18d720c8fe91c629e` |

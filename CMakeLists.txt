@@ -15,6 +15,7 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/simulation/detail/surface_batteries.cpp src/simulation/detail/surface_batteries.h
   src/simulation/detail/surface_units.cpp src/simulation/detail/surface_units.h src/simulation/detail/temporary_state.h
   src/simulation/detail/surface_weapons.cpp src/simulation/detail/surface_weapons.h
   src/simulation/detail/surface_sensors.cpp src/simulation/detail/surface_sensors.h
@@ -107,6 +108,10 @@ target_link_libraries(flanker_surface_weapon_check PRIVATE flanker_core)
 add_executable(flanker_surface_unit_check tools/surface_unit_check.cpp)
 configure_first_party(flanker_surface_unit_check)
 target_link_libraries(flanker_surface_unit_check PRIVATE flanker_core)
+
+add_executable(flanker_surface_battery_check tools/surface_battery_check.cpp)
+configure_first_party(flanker_surface_battery_check)
+target_link_libraries(flanker_surface_battery_check PRIVATE flanker_core)
 
 add_executable(flanker_data_check tools/data_check.cpp)
 configure_first_party(flanker_data_check)

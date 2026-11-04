@@ -10,6 +10,7 @@ uint32_t actor_class(address_space const &e, uint32_t const a) {
   switch(e.get<uint32_t>(a)) {
   case 0x45e238: case 0x45e760: return 0x3000;
   case 0x45e068: return 0x3001;
+  case 0x45e858: return 0x3002;
   case 0x45e2a8: return 0x3003;
   case 0x45e0e8: return 0x3005;
   case 0x45e710: return 0x3006;

@@ -1457,3 +1457,28 @@ The original send/receive code executes with allocation, clock, socket and
 peer-removal interfaces supplied. No network traffic occurs in these checks.
 Session discovery, peer management, actor serialisation and gameplay transport
 are not yet connected; these results do not establish working multiplayer.
+
+
+## Network actor messages
+
+`flanker_network_actor_check INSTALL FIXTURE ALLOCATION_BASE` matches **10,240**
+original encoding/decoding calls across base and moving actors, aircraft, remote
+aircraft, surface units, guided missiles, bombs, ballistic shots, shape effects
+and ejecting pilots. Every change-mask byte is exercised twice per layout.
+Comparisons include encoded bytes, consumed lengths, return values, all supplied
+actor/global records, reference counts, retained string pointers, string
+allocations, effect-trail requests and ground-target lookup arguments.
+
+Aircraft updates include full and partial position, attitude, animation and
+loadout states. Missile cases include actor targets, scenery targets, missing
+references and incoming-missile selection. Receivers preserve original field
+widths and operation order, with bounded packet reads. A separate safety check
+rejects every truncation of a complete base-actor update.
+
+Release and ASan/UBSan pass. NAC3 SHA-256:
+`a7e4091c489dfbabc58e96c0068720176f878939d3ed28e3f7e128c62fcb95f1`.
+The native harness supplies allocation/free, effect-trail creation/registration
+and scenery-target lookup. Other serialisation routines, reference lookup,
+reference counting, angle conversion and actuator updates execute unmodified.
+The cases use synthetic actor fields and supplied resource pointers; they do
+not yet exercise complete network missions.

@@ -15,6 +15,7 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/simulation/detail/presentation.cpp src/simulation/detail/presentation.h
   src/resources/detail/terrain_partition.cpp src/resources/detail/terrain_partition.h
   src/resources/editor_catalog.cpp src/resources/editor_catalog.h
   src/editor/aircraft_rules.cpp src/editor/aircraft_rules.h
@@ -522,3 +523,11 @@ target_link_libraries(flanker_editor_defaults_check PRIVATE flanker_core)
 add_executable(flanker_terrain_partition_check tools/terrain_partition_check.cpp)
 configure_first_party(flanker_terrain_partition_check)
 target_link_libraries(flanker_terrain_partition_check PRIVATE flanker_core)
+
+add_executable(flanker_cockpit_frame_trace tools/cockpit_frame_trace.cpp)
+configure_first_party(flanker_cockpit_frame_trace)
+target_link_libraries(flanker_cockpit_frame_trace PRIVATE flanker_core)
+
+add_executable(flanker_presentation_check tools/presentation_check.cpp)
+configure_first_party(flanker_presentation_check)
+target_link_libraries(flanker_presentation_check PRIVATE flanker_core)

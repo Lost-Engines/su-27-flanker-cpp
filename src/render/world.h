@@ -17,6 +17,8 @@ class world_renderer {
 public:
   explicit world_renderer(game_data const &data);
   void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true, std::span<actor_view const> actors = {}, std::span<smoke_trail> trails = {}, world_scene *scene = nullptr, uint32_t hidden_actor = 0);
+  void material_selector(uint32_t address);
+  bool terrain_only{false};
   cloud_layer clouds;
   bool sun_enabled{false};
   int32_t sun_strength{0};
@@ -53,6 +55,7 @@ private:
   std::array<std::array<uint8_t, 4>, 17> mesh_styles;
   std::array<uint16_t, 7> radii;
   std::array<uint8_t, 32> mapping;
+  uint32_t selected_materials{0};
 };
 
 } // namespace flanker

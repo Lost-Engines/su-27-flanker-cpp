@@ -12,6 +12,7 @@ mirror_geometry::mirror_geometry(std::span<uint8_t const> const resource,sine_ta
   rotate(local.basis,2,h[8],sines); rotate(local.basis,1,h[9],sines);
   int const x{height < width ? h[11] : narrow16(divide(divide(width * h[11],height) * aspect[1],aspect[0]))};
   int const y{height < width ? narrow16(divide(divide(height * h[11],width) * aspect[0],aspect[1])) : h[11]};
+  frustum = {narrow16(x),narrow16(y),17320};
   int const ax{std::abs(x)},ay{std::abs(y)}; data.require(ax > 0 || ay > 0,"invalid projection");
   int const near{std::min(ax,ay) * 16384}; scales = {narrow16(ax < ay ? 16384 : near / ax),narrow16(ax < ay ? near / ay : 16384),narrow16(near / 17320)};
   for(int j{0}; j < h[4]; ++j) {
@@ -27,6 +28,7 @@ model_transform mirror_geometry::camera(model_transform const &aircraft,view_con
     basis[col][i] = narrow16(narrow32(sum) >> 14);
   } }
   auto const eye{transform_position(aircraft,local.position)};
+  view.frustum = frustum; view.viewport_size = {narrow16(width),narrow16(height)};
   view.scales = scales; view.centre = {narrow16(width / 2 + 1),narrow16(height / 2 + 1)};
   return camera_transform(view,eye,{basis[2],basis[1],basis[0]},light);
 }

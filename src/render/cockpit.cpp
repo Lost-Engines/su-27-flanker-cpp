@@ -33,8 +33,13 @@ cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path 
   for(auto const *name : {"mirror1.bin","mirror2.bin","mirror3.bin"}) { mirrors.emplace_back(data.cockpit_archive.at(name),data.trigonometry); }
   brightness(16384);
   values.blocks.emplace(0x30010000, bytes(32 * 18)); values.blocks.emplace(0x30020000, bytes(40));
+  values.blocks.emplace(0x48149e, bytes{176,0}); // HUD origin set by the original widget constructor.
   values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
   values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
+  // Original TV view constructor and 0x43ca16 lighting setup.
+  values.set_basis(0x483091,identity_basis()); values.set_basis(0x483018,identity_basis());
+  values.put<int16_t>(0x483004,0x4000); values.put<int16_t>(0x4830db,0x2333); values.put<int16_t>(0x4830dd,0x2999);
+  values.set_vector(0x4830e5,normalise14(vector3s{0,16384,-16384}).first);
   values.put<int16_t>(0x463818, 128); values.put<int16_t>(0x46381c, 128);
 }
 
@@ -49,7 +54,7 @@ void cockpit_renderer::image(framebuffer &target, indexed_image const &source, p
 }
 
 void cockpit_renderer::commands(framebuffer &target, std::span<command const> const list, point const origin) {
-  /// Each widget has its own inclusive clip. A cropped surface keeps the world
+  /// Commands carry inclusive clips. A cropped surface keeps the world
   /// renderer's established clipping and rasterisation unchanged.
   size_t begin{0};
   while(begin < list.size()) {
@@ -99,11 +104,14 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
             view.scales[i] = record.read<int16_t>(0x1a + i * 2); position[i] = record.read<int32_t>(0xb3 + i * 4); light[i] = record.read<int16_t>(0xf5 + i * 2);
             for(size_t j{0}; j < 3; ++j) { basis[i][j] = record.read<int16_t>(0xa1 + (i * 3 + j) * 2); }
           }
-          view.centre = {record.read<int16_t>(0x20), record.read<int16_t>(0x22)};
+          view.centre = {record.read<int16_t>(0x20), record.read<int16_t>(0x22)}; view.terrain_focus = c.world_target;
+          view.viewport_size = {record.read<int16_t>(8),record.read<int16_t>(10)};
+          view.frustum = {record.read<int16_t>(0xe5),record.read<int16_t>(0xe7),record.read<int16_t>(0xe9)};
           auto const camera{camera_transform(view, position, basis, light)};
           int const width{record.read<int16_t>(8)}, height{record.read<int16_t>(10)};
           framebuffer scene{width, height}; scene.origin = {narrow16(width / 2), narrow16(height / 2)}; scene.clear(69);
-          scenery.draw(view,camera,scene,true,{},{},live_scene,0x481d50);
+          scenery.material_selector(c.selector); scenery.terrain_only = true;
+          scenery.draw(view,camera,scene,false,{},{},live_scene,0x481d50);
           for(int y{0}; y < height; ++y) { for(int x{0}; x < width; ++x) {
             int const tx{x + scratch.origin[0] - width / 2}, ty{y + scratch.origin[1] - height / 2};
             if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.pixels[static_cast<size_t>(ty * scratch.width + tx)] = scene.pixels[static_cast<size_t>(y * width + x)]; }
@@ -168,23 +176,28 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     // Country contact tables are global pointers, not part of the cockpit buffer.
     values.blocks.insert_or_assign(0x468fd0,mission->read_bytes(0x468fd0,32));
   }
+  for(uint32_t i{0}; i < scenery.parameters.size(); ++i) { scenery.parameters[i] = values.get<int16_t>(0x462c88 + i * 2); }
   point const origin{-head_x, head_y};
   for(int i{0}; i < 5; ++i) { image(target, images.at(std::format("sw{:02}.img", i)), origin); }
-  auto const widget{[&](std::vector<command> list, point const position, rectangle const clip) {
-    for(auto &c : list) {
-      for(size_t i{0}; i < 2; ++i) { c.clip[i] = std::max(c.clip[i], clip[i]); c.clip[i + 2] = std::min(c.clip[i + 2], clip[i + 2]); }
-    }
-    commands(target, list, {origin[0] + position[0], origin[1] + position[1]});
+  auto const widget{[&](std::vector<command> list, point const position, rectangle const bounds, bool const clipped = false) {
+    point const at{origin[0] + position[0], origin[1] + position[1]};
+    if(at[0] + bounds[2] < 0 || at[1] + bounds[3] < 0 || at[0] + bounds[0] >= target.width || at[1] + bounds[1] >= target.height) { return; }
+    // Most widget rectangles are visibility bounds, not drawing clips. The
+    // turn needle, for example, deliberately extends below its own bounds.
+    if(clipped) { for(auto &c : list) {
+      for(size_t i{0}; i < 2; ++i) { c.clip[i] = std::max(c.clip[i], bounds[i]); c.clip[i + 2] = std::min(c.clip[i + 2], bounds[i + 2]); }
+    } }
+    commands(target, list, at);
   }};
   auto const calibrated{[&](point position, rectangle clip, dial_definition definition) { widget(dial(definition, values, data.trigonometry), position, clip); }};
   commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
   values.put<int16_t>(0x47e2a2,origin[0]); values.put<int16_t>(0x47e2a4,origin[1]);
   commands(target,mini_hud(values,data.trigonometry),{0,0});
-  widget(view_direction(values),{575,68},{-18,-6,18,6});
+  widget(view_direction(values),{575,68},{-18,-6,18,6},true);
+  scenery.terrain_only = false; scenery.material_selector(0x47bac8);
   if(values.get<uint8_t>(0x4645d0) & 2) {
     scenery.clouds.create(p.cloud_type,p.cloud_base,p.weather_seed);
-    scenery.parameters[0] = values.get<int16_t>(0x462c88);
-    model_transform aircraft; aircraft.basis = p.basis; aircraft.position = p.position;
+    model_transform aircraft; aircraft.basis = mission ? mission->basis(0x481d81) : p.basis; aircraft.position = mission ? mission->vector<int32_t>(0x481d93) : p.position;
     for(auto const &mirror : mirrors) {
       if(!mirror.visible(target,origin)) { continue; }
       auto reflected{view}; auto const camera{mirror.camera(aircraft,reflected,light)};
@@ -221,7 +234,14 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     {{518,613},{2,0},0x463c80,-82,0,5800,2,10,4},
     {{525,597},{2,0},0x463c80,-66,5000,4600,2,10,4},
     {{-1,535},{7,35},0x463824,35,0,546,0,0,4}}}) { commands(target,bar(values,definition),origin); }
-  commands(target, hdd(data.cockpit_archive.at("tv.dat"), values, data.trigonometry, atans, 1), {547 + origin[0], 403 + origin[1]});
+  point const screen{547 + origin[0],403 + origin[1]};
+  if(screen[0] + 66 >= 0 && screen[1] + 64 >= 0 && screen[0] - 66 < target.width && screen[1] - 64 < target.height) {
+    constexpr uint32_t v{0x482ff0};
+    values.put<int16_t>(v + 8,132); values.put<int16_t>(v + 10,128);
+    values.put<int16_t>(v + 12,screen[0] - 66); values.put<int16_t>(v + 14,screen[1] - 64);
+    values.put<int16_t>(v + 16,screen[0] + 65); values.put<int16_t>(v + 18,screen[1] + 63);
+    commands(target,hdd(data.cockpit_archive.at("tv.dat"),values,data.trigonometry,atans,1),screen);
+  }
   }
   commands(target,helmet_cue(values),origin);
   if(mission) {

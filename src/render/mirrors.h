@@ -15,6 +15,7 @@ private:
   std::array<int,2> position{};
   model_transform local;
   vector3s scales{};
+  vector3s frustum{};
   std::vector<std::array<int16_t,3>> spans;
 };
 } // namespace flanker

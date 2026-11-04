@@ -18,6 +18,8 @@ void initialise_aircraft(world_state &world, uint32_t actor, vector3i const &pos
   game_data const &data, weapon_catalogue const &weapons);
 void move_actor(world_state &world, uint32_t actor, bool fine = true);
 void move_aircraft(world_state &world, uint32_t actor, bool fine = true);
+void display_actor(world_state &world, uint32_t actor, int16_t milliseconds, bool enabled = true);
+void display_player(world_state &world, uint32_t actor, int16_t milliseconds, bool enabled = true);
 void display_aircraft(world_state &world, uint32_t actor, int16_t milliseconds, bool enabled = true);
 
 } // namespace flanker::simulation::detail

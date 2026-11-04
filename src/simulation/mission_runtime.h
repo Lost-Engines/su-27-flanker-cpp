@@ -29,6 +29,7 @@ public:
   void key(uint32_t scan_code);
   void release_keys();
   void joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile);
+  void prepare_frame(int16_t milliseconds = 0);
   void prepare_cockpit();
   int speed() const;
   bool fast_forward() const;

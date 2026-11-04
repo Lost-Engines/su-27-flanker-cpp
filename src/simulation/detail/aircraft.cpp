@@ -162,13 +162,33 @@ void move_aircraft(world_state &e, uint32_t const a, bool const fine) {
   }
 }
 
-void display_aircraft(world_state &e, uint32_t const a, int16_t const milliseconds, bool const enabled) {
+namespace {
+void display_pose(world_state &e, uint32_t const a, int16_t const milliseconds, bool const enabled, uint32_t const velocity_offset) {
   e.set_basis(a + 0x31, e.basis(a + 0x13)); auto position{e.vector<int32_t>(a + 0x25)};
   if(enabled) {
-    auto const velocity{e.vector(a + 0x9b)};
+    auto const velocity{e.vector(a + velocity_offset)};
     for(size_t i{0}; i < 3; ++i) { position[i] = narrow32(int64_t{position[i]} + divide(narrow32(int64_t{velocity[i]} * milliseconds * 16), 1000)); }
   }
   e.set_vector(a + 0x43, position);
+}
+
+} // namespace
+
+void display_actor(world_state &e, uint32_t const a, int16_t const milliseconds, bool const enabled) {
+  display_pose(e,a,milliseconds,enabled,0x95);
+}
+
+void display_aircraft(world_state &e, uint32_t const a, int16_t const milliseconds, bool const enabled) {
+  display_pose(e,a,milliseconds,enabled,0x9b);
+}
+
+void display_player(world_state &e, uint32_t const a, int16_t const milliseconds, bool const enabled) {
+  display_aircraft(e,a,milliseconds,enabled);
+  e.set_basis(a + 0x258,e.basis(a + 0x21c));
+  auto position{e.vector<int32_t>(a + 0x22e)};
+  auto const drawn{e.vector<int32_t>(a + 0x43)}, simulated{e.vector<int32_t>(a + 0x25)};
+  for(size_t i{0}; i < 3; ++i) { position[i] = narrow32(int64_t{position[i]} + drawn[i] - simulated[i]); }
+  e.set_vector(a + 0x26a,position);
 }
 
 } // namespace flanker::simulation::detail

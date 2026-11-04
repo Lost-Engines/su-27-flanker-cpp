@@ -1,4 +1,5 @@
 #include "mission_runtime.h"
+#include "simulation/detail/presentation.h"
 #include "simulation/mission_preparation.h"
 #include "render/detail/tactical_map.h"
 #include <algorithm>
@@ -206,6 +207,7 @@ void mission_runtime::key(uint32_t const raw) {
     s.keys.event(code); s.read_input();
   }
 }
+void mission_runtime::prepare_frame(int16_t const milliseconds) { detail::prepare_presentation(state->e,milliseconds); }
 void mission_runtime::prepare_cockpit() {
   if(state->e.get<uint8_t>(0x4631b4) & 7 || state->e.get<uint32_t>(0x481420)) { state->head.follow(); }
 }

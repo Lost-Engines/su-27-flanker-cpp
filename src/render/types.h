@@ -20,10 +20,13 @@ struct model_transform {
 struct view_context {
   uint16_t flags{0x301b};
   vector3i camera_position{};
+  vector3i terrain_focus{};
   basis3s camera_basis{identity_basis()};
   int16_t detail_shift{5};
   vector3s scales{12288, 16384, 16384};
   point2s centre{320, 240};
+  point2s viewport_size{640, 480};
+  vector3s frustum{16384, 12288, 16384}; // Right, bottom and depth.
   int16_t ambient{12000};
   int16_t diffuse{10000};
   vector3s light{0, 12000, -10000};

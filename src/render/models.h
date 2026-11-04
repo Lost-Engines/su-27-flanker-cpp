@@ -13,6 +13,7 @@ public:
   model_renderer(game_data const &data, view_context view);
   void draw(std::string const &name, model_transform transform, std::span<int16_t const> parameters = {}, size_t node_offset = 0, bool force = false, size_t depth = 0);
   void reset();
+  void material_mapping(std::array<uint8_t,32> const &mapping) { colours.mapping = mapping; }
   view_context view;
   std::array<int16_t, 128> globals{};
   std::vector<draw_command> commands;

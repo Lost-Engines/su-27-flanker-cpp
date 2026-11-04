@@ -1317,3 +1317,58 @@ emitting geometry. This defined index mismatch is preserved, including its
 84 emitted pieces. Neither behaviour affects the standard indexed loader.
 The alternate loader is available through `decode_terrain`; complete alternate
 scene rendering remains a separate integration task.
+
+
+## Per-frame actor presentation
+
+`flanker_presentation_check INSTALL FIXTURE` compares **1,600** complete original
+pre-draw passes: the main-list loop at `0x438b2f`, 4,262 virtual calls and the
+animation globals at `0x438b6d`. Player, AI and generic moving objects copy their
+simulation transforms into the separate display transforms. The player's
+flight-path transform is copied as well. Pausing suppresses positional
+extrapolation but still refreshes these copies. The test includes signed
+milliseconds, multiplication wrapping, clock boundaries, flag filtering and
+unchanged secondary lists. Release and ASan/UBSan pass. PRP1 SHA-256:
+`a88e819ff1d9f2d1d94547b0d06cc7dc2dd4cec070aa4b63654f6c0347e5fecf`.
+
+The frame coordinator now runs this pass before preparing cameras and scene
+actors. It also updates shared shape parameters 1–4 and 7 from the mission clock;
+lighting supplies 0, 5 and 6. Simulation telemetry remains separate from the
+copies used by cameras and reflected views. This fixes stale actor display poses
+in the reconstruction without changing simulation movement.
+
+## Assembled cockpit frames
+
+`flanker_cockpit_frame_trace` exports a local mission-state snapshot and a
+640×480 indexed frame for comparison with the original `0x425534` coordinator.
+**114** complete frames match every pixel across six instrument modes, two
+missions, 42 head positions and three panel brightness levels. The C++ capture
+also passes ASan/UBSan. The original widget constructors, visibility tests,
+artwork, instruments and rasterisation execute inside the comparison harness.
+Resource/heap/CRT interfaces are supplied. These 114 cases use a plain outside
+background and disable mirrors; world comparisons are recorded separately.
+
+The checks corrected excessive clipping of the turn indicator and a missing
+helmet-sight origin. The original attitude routine's previously documented
+uninitialised scratch read is supplied with the smoothing branch value. Captures
+contain original data and remain local; only the capture/comparison tool source
+is committed.
+
+A further **60** assembled frames include the outside world, visible mirrors,
+seeker TV and locked-target TV in two missions. All indexed pixels match the
+original coordinator and world renderer. The cases cover five head poses/times
+and six combinations of those views. The targeting states are deliberately
+arranged; they do not test weapon acquisition. Terrain resource loading is
+supplied, while original traversal, queue sorting, model drawing, clipping and
+rasterisation execute. These captures omit sun and clouds, which have separate
+component and world-frame comparisons.
+
+This integration check fixed mirror-specific horizon projection, the TV viewport
+and material selection, target-centred terrain traversal, and scene insertion
+order. Equal-depth surfaces depend on the original unstable queue sort, so even
+moving the sky's insertion point changes some distant scenery pixels.
+
+The 60 C++ captures also match their native hashes under ASan/UBSan. Two sustained
+1,600-tick rendered flights pass sanitizers, with cockpit/mirror and external
+views; the combat case reaches 31 actors, 51 effects and 54 changed scenery cells.
+These endurance runs check execution safety, not every frame against native output.

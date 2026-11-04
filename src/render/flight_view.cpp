@@ -1,4 +1,5 @@
 #include "flight_view.h"
+#include "simulation/detail/presentation.h"
 #include "render/detail/tactical_map.h"
 #include "render/detail/map_palette.h"
 #include <algorithm>
@@ -137,10 +138,12 @@ void flight_view::camera_world(simulation::detail::world_state const &e) {
 void flight_view::update_camera(flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::detail::world_state const *world) {
   auto &c{cameras};
   if(world) { camera_world(*world); }
-  c.set_basis(subject_address + 0x13, p.basis); c.set_basis(subject_address + 0x31, p.basis);
-  c.set_vector(subject_address + 0x25, p.position); c.set_vector(subject_address + 0x43, p.position);
-  c.set_vector(subject_address + 0x95, p.velocity); c.put(subject_address + 0x7f, p.model);
-  if(!world) { c.put<uint32_t>(subject_address + 0x87, p.visuals.actor_flags | 0x8000); } c.put<uint8_t>(subject_address + 18, p.visuals.side);
+  if(!world) {
+    c.set_basis(subject_address + 0x13, p.basis); c.set_basis(subject_address + 0x31, p.basis);
+    c.set_vector(subject_address + 0x25, p.position); c.set_vector(subject_address + 0x43, p.position);
+    c.set_vector(subject_address + 0x95, p.velocity); c.put(subject_address + 0x7f, p.model);
+    c.put<uint32_t>(subject_address + 0x87, p.visuals.actor_flags | 0x8000); c.put<uint8_t>(subject_address + 18, p.visuals.side);
+  }
   c.put<uint8_t>(0x4643fc, p.visuals.side); c.put(0x462b70, tick);
   c.put(0x462b90, sub_tick ? tick - 1 : tick); c.put(0x462b94, sub_tick);
   auto const address{controller()}; c.put<uint32_t>(0x462da0,selection_modifiers);
@@ -167,6 +170,7 @@ void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, i
 }
 
 void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission) {
+  mission.prepare_frame();
   if(camera_mode == flight_camera::tactical_map) { map.draw(target,mission); colours = detail::map_palette(data); light_initialised = false; return; }
   if(camera_mode == flight_camera::launch_clock || !mission.player_present()) {
     target.clear(0); colours = detail::map_palette(data);
@@ -188,14 +192,20 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
   }};
   if(!light_initialised) { update_light(); colours = display_palette(lighting.palette); light_initialised = true; }
   world.clouds.create(p.cloud_type, p.cloud_base, p.weather_seed); world.sun_strength = lighting.sun_strength;
+  simulation::detail::animate_parameters(world.parameters,static_cast<uint32_t>(tick));
   world.parameters[0] = lighting.night_colour; world.parameters[5] = lighting.first_glow; world.parameters[6] = lighting.second_glow;
-  basis3s basis{p.basis[2], {}, p.basis[0]};
-  for(size_t i{0}; i < 3; ++i) { basis[1][i] = narrow16(-p.basis[1][i]); }
-  vector3i position{p.position}; auto const eye{data.image.read(0x4638b0, 6)};
+  if(mission) {
+    for(uint32_t i : {0U,5U,6U}) { mission->presentation_state().put<int16_t>(0x462c88 + i * 2,world.parameters[i]); }
+    for(uint32_t i{0}; i < world.parameters.size(); ++i) { world.parameters[i] = mission->world().get<int16_t>(0x462c88 + i * 2); }
+  }
+  auto const aircraft_basis{mission ? mission->world().basis(subject_address + 0x31) : p.basis};
+  basis3s basis{aircraft_basis[2], {}, aircraft_basis[0]};
+  for(size_t i{0}; i < 3; ++i) { basis[1][i] = narrow16(-aircraft_basis[1][i]); }
+  vector3i position{mission ? mission->world().vector<int32_t>(subject_address + 0x43) : p.position}; auto const eye{data.image.read(0x4638b0, 6)};
   bool const unobstructed{mission && (mission->world().get<uint16_t>(0x463820) & 32768)};
   for(size_t k{0}; !unobstructed && k < 3; ++k) {
     int64_t sum{0};
-    for(size_t j{0}; j < 3; ++j) { sum += p.basis[j][k] * binary_view{eye}.read<int16_t>(j * 2); }
+    for(size_t j{0}; j < 3; ++j) { sum += aircraft_basis[j][k] * binary_view{eye}.read<int16_t>(j * 2); }
     position[k] = narrow32(int64_t{position[k]} + narrow16(narrow32(sum) >> 14));
   }
   rotate(basis, 1, mission ? mission->world().get<int16_t>(0x4631a8) : divide(head_x * 5461, 1280), data.trigonometry);

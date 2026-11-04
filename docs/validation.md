@@ -1372,3 +1372,25 @@ The 60 C++ captures also match their native hashes under ASan/UBSan. Two sustain
 1,600-tick rendered flights pass sanitizers, with cockpit/mirror and external
 views; the combat case reaches 31 actors, 51 effects and 54 changed scenery cells.
 These endurance runs check execution safety, not every frame against native output.
+
+
+## Persistent visual state and TV materials
+
+The renderer now retains the original visual random generator across frames and
+shares it between the outside view, mirrors and TV. The generator at `0x462d04`
+is separate from simulation randomness. CPF3 captures include mutable scenery
+cell pointers and the final generator state. **36** additional assembled frames
+match every original pixel and final RNG state: two missions at 32, 400 and
+1,600 ticks, each with three consecutive redraws and mirror/seeker-TV variants.
+All 36 captures and final RNG states also match under ASan/UBSan.
+The combat mission reaches 54 changed scenery cells. The repeated 400-tick
+combat frames visibly vary while the simulation is held still.
+
+`flanker_material_check INSTALL FIXTURE` matches **12,000** original flat and
+normal-lit colour results with default, monochrome and TV palettes. Both TV
+material paths apply the intensity table before shade selection. Original
+five-bit family indices can spill beyond the sixteen-byte intensity table into
+active palette pointers and default-level words. The C++ lookup preserves those
+known bytes in a bounded 32-byte window, including authored extended families.
+Release and ASan/UBSan pass. MCL1 SHA-256:
+`e17e57115c24b7d4deebfc6d77ea6ffb8b54032ccc9c49b670f192a9a0aa0d4c`.

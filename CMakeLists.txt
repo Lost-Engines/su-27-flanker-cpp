@@ -531,3 +531,7 @@ target_link_libraries(flanker_cockpit_frame_trace PRIVATE flanker_core)
 add_executable(flanker_presentation_check tools/presentation_check.cpp)
 configure_first_party(flanker_presentation_check)
 target_link_libraries(flanker_presentation_check PRIVATE flanker_core)
+
+add_executable(flanker_material_check tools/material_check.cpp)
+configure_first_party(flanker_material_check)
+target_link_libraries(flanker_material_check PRIVATE flanker_core)

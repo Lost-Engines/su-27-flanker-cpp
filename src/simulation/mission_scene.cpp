@@ -12,6 +12,8 @@ std::optional<vector3i> mission_runtime::tower_position(vector3i const &position
 
 world_scene mission_runtime::scene() {
   auto &e{state->e}; world_scene result; result.detail_level = static_cast<uint8_t>(e.get<uint32_t>(0x4659c8) & 3);
+  result.random_state = e.get<uint32_t>(0x462d04);
+  result.commit_random = [this](uint32_t seed) { state->e.put<uint32_t>(0x462d04,seed); };
   result.compose = [this](uint32_t a, model_transform &transform, std::vector<int16_t> &parameters) {
     shape_pose pose; pose.transform = transform;
     state->appearance.write(a,pose); transform = pose.transform;

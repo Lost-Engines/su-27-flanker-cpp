@@ -39,13 +39,40 @@ materials::materials(executable const &image) {
   std::copy(raw_families.begin(), raw_families.end(), families.begin());
 }
 
+void materials::remap(executable const &image, uint32_t mapping_address, uint32_t gains_address) {
+  if(!mapping_address) { mapping_address = 0x4647e0; }
+  auto const bytes{image.read(mapping_address,32)}; std::copy(bytes.begin(),bytes.end(),mapping.begin());
+  shade_gains.reset();
+  if(mapping_address == 0x4647e0) { return; }
+  auto const gains{image.read(gains_address,32)}; shade_gains.emplace();
+  std::copy(gains.begin(),gains.end(),shade_gains->begin());
+  // Five-bit family indices can reach the pointers after the sixteen-byte table.
+  // Read a bounded window and supply the original active pointer values.
+  for(uint32_t i{0}; i < shade_gains->size(); ++i) {
+    auto const at{gains_address + i};
+    if(at >= 0x464830 && at < 0x464838) {
+      uint32_t const pointer{at < 0x464834 ? mapping_address : gains_address};
+      (*shade_gains)[i] = static_cast<uint8_t>(pointer >> ((at & 3U) * 8));
+    }
+  }
+}
+
+uint8_t materials::shade(uint8_t family, int16_t brightness) const {
+  if(shade_gains) {
+    if(family >= shade_gains->size()) { throw format_error{"TV shade family outside the original five-bit lookup"}; }
+    brightness = narrow16(int32_t{shade_gains->at(family)} * 64 * brightness >> 14);
+    family = mapping.at(family);
+  }
+  return shade_palette(family,brightness,base);
+}
+
 uint8_t materials::flat(uint16_t const material, int16_t const ambient) const {
   uint8_t const family{mapping[material & 31]};
   int32_t const level{(material & 0xf00) >> 4};
   if((material & 16) || level == 0) {
     return static_cast<uint8_t>(family + base);
   }
-  return shade_palette(family, narrow16(ambient * level >> 14), base);
+  return shade(family,narrow16(ambient * level >> 14));
 }
 
 uint8_t materials::normal(uint16_t const material, view_context const &view, basis3s const &basis, vector3s const &normal) const {
@@ -70,7 +97,7 @@ uint8_t materials::normal(uint16_t const material, view_context const &view, bas
     level = levels[material & 15];
     family = families[material & 15];
   }
-  return shade_palette(family, narrow16(brightness * level >> 14), base);
+  return shade(static_cast<uint8_t>(family),narrow16(brightness * level >> 14));
 }
 
 prepared_model prepare(model_transform const &model, view_context const &view, int16_t const coordinate_shift) {

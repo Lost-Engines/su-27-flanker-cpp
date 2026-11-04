@@ -310,8 +310,9 @@ void world_renderer::material_selector(uint32_t const address) {
     mesh_styles[i].fill(0);
     if(mesh) { auto const bytes{data.image.read(mesh + static_cast<uint32_t>(i) * 4,4)}; std::copy(bytes.begin(),bytes.end(),mesh_styles[i].begin()); }
   }
-  auto const map{data.image.read(selector.read<uint32_t>(8) ? selector.read<uint32_t>(8) : 0x4647e0,32)};
-  std::copy(map.begin(),map.end(),mapping.begin()); selected_materials = address;
+  materials palette{data.image}; palette.remap(data.image,selector.read<uint32_t>(8),selector.read<uint32_t>(12));
+  mapping = palette.mapping; shade_gains = palette.shade_gains;
+  selected_materials = address;
 }
 
 void world_renderer::polygon(std::vector<point2s> points, int16_t const depth, uint8_t const mode, uint8_t const colour, uint8_t const background, uint8_t const edge, uint16_t const pattern) {
@@ -595,7 +596,8 @@ void world_renderer::actor(actor_view const &a, view_context const &view, model_
 void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors, std::span<smoke_trail> const trails, world_scene *scene, uint32_t const hidden_actor) {
   queue.clear(); live_scene = scene;
   model_renderer renderer{data, std::move(view)};
-  renderer.globals = parameters; renderer.material_mapping(mapping);
+  renderer.globals = parameters; renderer.material_mapping(mapping,shade_gains);
+  renderer.random_state(scene ? scene->random_state : random_state);
   if(!terrain_only) { clouds.draw(renderer.view.camera_position, [&](actor_view const &a) { actor(a, renderer.view, camera); }); }
   if(with_sky) { sky(renderer.view); }
   glare = 0;
@@ -612,7 +614,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   for(auto const &a : actors) { actor(a, renderer.view, camera); }
   terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); },scene};
   traversal.run();
-  materials colours{data.image}; colours.base = palette_base; colours.mapping = mapping;
+  materials colours{data.image}; colours.base = palette_base; colours.mapping = mapping; colours.shade_gains = shade_gains;
   auto const raw_indices{data.image.read(0x4628c0, 8)}; std::array<uint16_t, 4> indices;
   for(size_t i{0}; i < indices.size(); ++i) { indices[i] = binary_view{raw_indices}.read<uint16_t>(i * 2); }
   for(auto &trail : trails) {
@@ -661,6 +663,8 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
       renderer.commands.insert(renderer.commands.end(), item.commands.begin(), item.commands.end());
     }
   }
+  random_state = renderer.random_state();
+  if(scene) { scene->random_state = random_state; if(scene->commit_random) { scene->commit_random(random_state); } }
   command_count = renderer.commands.size();
   target.draw(renderer.commands);
 }

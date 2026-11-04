@@ -17,6 +17,8 @@ using scene_item = std::variant<actor_view, trail_view, smoke_plume>;
 /// A scene is valid only until the simulation advances again.
 struct world_scene {
   uint8_t detail_level{3};
+  uint32_t random_state{0};
+  std::function<void(uint32_t)> commit_random;
   std::vector<actor_view> actors;
   std::vector<scene_item> late;
   std::map<std::array<uint16_t, 2>, terrain_node> placements;

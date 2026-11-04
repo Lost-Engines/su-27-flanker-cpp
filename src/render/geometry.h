@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <span>
+#include <optional>
 #include <vector>
 #include "render/types.h"
 #include "resources/executable.h"
@@ -10,12 +11,15 @@ namespace flanker {
 class materials {
 public:
   explicit materials(executable const &image);
+  void remap(executable const &image, uint32_t mapping_address, uint32_t gains_address);
   uint8_t flat(uint16_t material, int16_t ambient) const;
   uint8_t normal(uint16_t material, view_context const &view, basis3s const &basis, vector3s const &normal) const;
   std::array<uint8_t, 32> mapping;
   uint8_t base{0};
+  std::optional<std::array<uint8_t,32>> shade_gains;
 
 private:
+  uint8_t shade(uint8_t family, int16_t brightness) const;
   std::array<uint16_t, 16> levels;
   std::array<uint8_t, 16> families;
 };

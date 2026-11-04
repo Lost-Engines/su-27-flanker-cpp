@@ -597,3 +597,53 @@ checkers take the installation directory and fixture path:
 The interactive application still uses the single-player flight preview. The
 new projectile actors are ready for the shared mission runtime; their component
 checks do not yet establish interactive combat.
+
+
+## Guided missiles and seekers
+
+The complete missile constructor, tick and lock-loss handler match **19,000**
+original operations: 4,000 launches, 12,000 updates and 3,000 events. The seeker
+runs against an actual linked actor list, including countermeasure candidates.
+Comparisons include all supplied actor/table bytes, references, target warnings,
+launcher-illumination calls, explosion requests and motor pointers. Collision
+outcomes, terrain-ahead results and launcher illumination are supplied inputs;
+secondary effects are recorded at their creation boundary.
+
+Another **132 continuous flights** match **19,320 ticks and 172,692 movement
+calls**, covering all 33 missile definitions, both movement schemes, and retained
+or lost launcher illumination. The original terrain collision and terrain-ahead
+queries execute. Targets move at constant velocity; scenery/aircraft collision
+is excluded. Every captured run ends with an explosion request and actor removal.
+These are controlled encounters, not a complete mission-combat validation.
+
+Both suites pass address and undefined-behaviour sanitizers. The port retains
+sun distraction for infrared missiles and the original distinction between
+semi-active and active radar guidance. It also preserves the observed motor
+record overrun through bounded reads of the selected executable's data, rather
+than reading beyond a host array. Corrupt or unbounded record walks are rejected.
+
+- `flanker_missile_check`: MSL1, SHA256 `0f0efaae890b7a748baebbc73a23c167bec2fa8250828ca94f85f26017885c89`.
+- `flanker_missile_sequence_check`: MSS1, SHA256 `aade5c1cd415af228a909a58c9b9e8b81f0bf4d70c0e0c0f08e5a8e645b63766`.
+
+Each checker takes an installation directory and a local fixture path. Captures
+remain in the analysis workspace.
+
+
+## Blast damage and explosion dispatch
+
+Direct damage matches **4,000** native cases and scenery blast damage another
+**2,500**, including the real spatial iterator, health changes, aircraft breakup
+requests, runway closure timers and destruction phases. Logs, actor events and
+destruction scheduling are recorded interfaces. Network delivery is disabled.
+
+The explosion dispatcher matches **6,000** native cases covering all ten effect
+kinds, sound attenuation, crater selection, direct versus area damage and nearby
+aircraft recipients. Comparisons include ordered random draws and effect
+requests, the player self-blast special case and mutation of the impact position.
+Effect construction, sound playback, persistence and damage delivery are recorded
+at their interfaces; these tests do not substitute for the later coupled runtime.
+
+Both suites pass address and undefined-behaviour sanitizers. Local fixtures:
+
+- `flanker_damage_check`: DMG1, SHA256 `da771066b37bc4d5fcc138cdb2ae2ab33f736d9eab7965399f629cc10a8910d6`.
+- `flanker_explosion_check`: EXP1, SHA256 `46e935d9c0443aecbd5480c6e0385200a70d4d09261410db36edb92c3e9b54bf`.

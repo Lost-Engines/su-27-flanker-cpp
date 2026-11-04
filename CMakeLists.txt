@@ -20,6 +20,8 @@ add_library(flanker_core
   src/simulation/ballistics.cpp src/simulation/ballistics.h
   src/simulation/detail/ai_ground_attack.cpp src/simulation/detail/ai_defence.cpp
   src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp src/simulation/detail/player_aircraft.cpp src/simulation/detail/player_systems.cpp src/simulation/detail/player_keys.cpp src/simulation/detail/player_tick.cpp
+  src/simulation/detail/player_sensors.cpp src/simulation/detail/player_sensors.h src/simulation/detail/player_weapon_selection.cpp
+  src/simulation/detail/weapon_deployment.cpp src/simulation/detail/weapon_deployment.h
   src/simulation/detail/destruction.cpp src/simulation/detail/destruction.h
   src/simulation/detail/effects.cpp src/simulation/detail/effects.h
   src/simulation/detail/explosions.cpp src/simulation/detail/explosions.h
@@ -311,3 +313,11 @@ target_link_libraries(flanker_destruction_check PRIVATE flanker_core)
 add_executable(flanker_plume_check tools/plume_check.cpp)
 configure_first_party(flanker_plume_check)
 target_link_libraries(flanker_plume_check PRIVATE flanker_core)
+
+add_executable(flanker_player_sensor_check tools/player_sensor_check.cpp)
+configure_first_party(flanker_player_sensor_check)
+target_link_libraries(flanker_player_sensor_check PRIVATE flanker_core)
+
+add_executable(flanker_weapon_deployment_check tools/weapon_deployment_check.cpp)
+configure_first_party(flanker_weapon_deployment_check)
+target_link_libraries(flanker_weapon_deployment_check PRIVATE flanker_core)

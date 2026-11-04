@@ -688,3 +688,25 @@ and queue records rather than final pixels. Both normal and sanitizer builds pas
 
 `flanker_plume_check INSTALLATION FIXTURES` reads local PLM1 captures, SHA256
 `a160455c946b60577a11fce65300b3aa9954392730fde9d76eea84e25d47541d`.
+
+## Player sensors and weapon deployment
+
+Player radar and infrared search, close-combat acquisition, tracking, launch
+cues and weapon selection match **38,300** original operations. Comparisons
+include all supplied state bytes, reference counts, random state, ordered
+visibility requests and target warnings. Terrain visibility is a supplied input
+in this suite. Manual acquisition and every navigation mode are covered;
+complete mission sensor and firing updates remain integration work.
+
+Weapon deployment matches another **8,000** original operations: missile launch,
+bomb and gun/rocket release, and chaff/flare deployment. Cases use the original
+weapon definitions, both player and AI aircraft, rotated launchers, empty stores
+and the final round on a pylon. Aircraft weight, drag, payload flags, positions,
+velocities and ordered construction/registration requests are compared.
+Allocation and projectile/effect construction are recorded interfaces here;
+the constructed actors have separate continuous-flight comparisons.
+
+Both suites pass address and undefined-behaviour sanitizers. Local captures:
+
+- `flanker_player_sensor_check`: PSC1, SHA256 `495ce41938deaff98447809d70055c0201455e59ef0314a498c19f818f6901bd`.
+- `flanker_weapon_deployment_check`: WDP1, SHA256 `c29a312fedd532756553664b8f5651bad0f88e9ffdc551ab1a7e9d4f353ed31c`.

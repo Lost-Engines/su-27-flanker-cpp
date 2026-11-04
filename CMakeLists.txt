@@ -15,6 +15,8 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/simulation/detail/ai_pursuit.cpp src/simulation/detail/ai_vectors.h
+  src/simulation/detail/ai_formation.cpp
   src/simulation/detail/formation.cpp src/simulation/detail/formation.h
   src/simulation/detail/ai_airport.cpp
   src/simulation/detail/ai_preparation.cpp
@@ -93,6 +95,10 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_ai_pursuit_check tools/ai_pursuit_check.cpp)
+configure_first_party(flanker_ai_pursuit_check)
+target_link_libraries(flanker_ai_pursuit_check PRIVATE flanker_core)
 
 add_executable(flanker_formation_check tools/formation_check.cpp)
 configure_first_party(flanker_formation_check)
@@ -187,3 +193,7 @@ if(BUILD_TESTING)
     add_test(NAME original_resources COMMAND flanker_data_check "${FLANKER_TEST_DATA}")
   endif()
 endif()
+
+add_executable(flanker_ai_formation_check tools/ai_formation_check.cpp)
+configure_first_party(flanker_ai_formation_check)
+target_link_libraries(flanker_ai_formation_check PRIVATE flanker_core)

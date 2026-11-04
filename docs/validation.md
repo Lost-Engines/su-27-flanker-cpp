@@ -351,3 +351,22 @@ steering and combat behaviour remain separate work.
 These preparation, terrain, airport and formation suites also pass address and
 undefined-behaviour sanitizers. They establish the component behaviour; complete
 mission population and continuous C++ AI flight still need integration checks.
+
+## Pursuit and formation flight
+
+Pursuit steering, terrain-recovery decisions, pull-up phases, tactic execution
+and tactic selection match 2,200 original-code cases each (11,000 total). All
+supplied actor and target bytes, mutable tables and return values are checked.
+Terrain queries run their actual implementations; line-of-sight results are
+controlled inputs. `flanker_ai_pursuit_check` reads the local AIPU fixtures.
+
+Relative geometry, target geometry and steady formation each match 2,000 native
+cases. Another 6,000 cover the complete formation routine: rendezvous, recovery,
+gear-dependent spacing, task hand-off and reference changes. Player leaders use
+their flight-path orientation while AI leaders use their body orientation, as in
+the original. Both Q14 and Q17 bases are compared. `flanker_ai_formation_check`
+reads AIF1 fixtures. Waypoint entry and parachute creation are recorded at the
+interface; the full formation cases execute the real chain manipulation.
+
+Both suites pass address and undefined-behaviour sanitizers. Complete AI ticks,
+combat and mission population remain integration work.

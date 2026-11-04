@@ -1,4 +1,6 @@
 #pragma once
+#include "flight/actuators.h"
+#include "flight/airports.h"
 #include "flight/terrain_queries.h"
 #include "math/attitude.h"
 #include "simulation/detail/world_state.h"
@@ -18,6 +20,18 @@ public:
   std::function<void()> drop_brake_parachute = [] { throw format_error{"AI brake parachute is not connected"}; };
   std::function<void(int32_t)> player_wingman = [](int32_t) { throw format_error{"AI wingman notification is not connected"}; };
   int32_t takeoff();
+  std::function<bool(uint32_t, uint32_t)> line_of_sight = [](uint32_t, uint32_t) -> bool { throw format_error{"AI visibility query is not connected"}; };
+  std::function<void(int16_t)> leave_group;
+  std::function<void(int16_t)> detach_group;
+  int32_t stable_follow(uint32_t leader, flight::terrain_queries const &terrain, flight::airports const &airports);
+  int32_t follow_formation(flight::terrain_queries const &terrain, flight::airports const &airports);
+  int32_t relative_geometry(uint32_t target);
+  void target_geometry(uint32_t target);
+  int32_t steer_tactic(uint32_t target, flight::terrain_queries const &terrain);
+  int32_t pull_up_needed(int32_t ground);
+  int32_t pull_up(flight::terrain_queries const &terrain);
+  int32_t execute_tactic(uint32_t target, flight::terrain_queries const &terrain);
+  void select_tactic(uint32_t target, flight::terrain_queries const &terrain);
   int32_t special_manoeuvre();
   int32_t release_formation(vector3i const &waypoint, int32_t command);
   int32_t land(flight::terrain_queries const &terrain);
@@ -42,8 +56,16 @@ private:
   template<typename type = int32_t> void put(uint32_t offset, int64_t value) { e.put<type>(a + offset, value); }
   vector3s vector(uint32_t offset) const { return e.vector(a + offset); }
   void set_vector(uint32_t offset, vector3s const &v) { e.set_vector(a + offset, v); }
+  template<typename type = int16_t>
+  std::array<std::array<type, 3>, 3> flight_basis(uint32_t target) const {
+    bool const player{e.get<uint32_t>(target) == 0x45e0e8};
+    return e.basis<type>(target + (sizeof(type) == 4 ? (player ? 0x276 : 0x4f) : (player ? 0x21c : 0x13)));
+  }
   std::pair<int16_t, vector3s> direction_change() const;
   void actuate(bool set, uint16_t mask);
+  void actuate(flight::actuator_change operation, uint16_t mask);
+  void leave(int16_t target);
+  void detach(int16_t target);
   void note_player_member(uint32_t actor);
 };
 

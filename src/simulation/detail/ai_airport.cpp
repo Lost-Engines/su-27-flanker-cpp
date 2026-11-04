@@ -32,9 +32,13 @@ bool reserve_runway(world_state &e, uint32_t const approach, int32_t const durat
 }
 
 void ai_aircraft::actuate(bool const set, uint16_t const mask) {
+  actuate(set ? flight::actuator_change::set : flight::actuator_change::clear, mask);
+}
+
+void ai_aircraft::actuate(flight::actuator_change const operation, uint16_t const mask) {
   flight::actuator_values limits; flight::actuators state{get<uint16_t>(0x107), get<uint16_t>(0x109), get(0x10b), {}};
   for(uint32_t i{0}; i < limits.size(); ++i) { limits[i] = e.get<int16_t>(0x465948 + i * 2); state.values[i] = get<int16_t>(0x10f + i * 2); }
-  state.change(set ? flight::actuator_change::set : flight::actuator_change::clear, mask, e.get(0x462b70), limits);
+  state.change(operation, mask, e.get(0x462b70), limits);
   put<uint16_t>(0x107, state.desired); put<uint16_t>(0x109, state.changing); put(0x10b, state.tick);
   for(uint32_t i{0}; i < limits.size(); ++i) { put<int16_t>(0x10f + i * 2, state.values[i]); }
 }

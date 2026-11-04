@@ -257,3 +257,27 @@ tactical-map interaction and mission camera restrictions remain open.
 
 The shared bounded state reader was also checked against all 18,720 HUD/gauge/HDD
 cases and 325 cockpit pixel fixtures after extraction from the instrument code.
+
+
+## Payloads and actor lifecycle
+
+All 5,424 original payload cases match C++: 1,524 loads, 1,800 class selections
+and 2,100 definition selections. They cover all 68 weapon definitions, empty
+launchers, signed quantities, selection priority and the different failure rules
+of the two selectors. Aircraft rendering now respects the pylon layout's slot
+count. Numbered Su-27 liveries use the base Su-27 definition and their own models.
+`flanker_payload_check INSTALLATION FIXTURES` reads PYL1 fixtures.
+
+The actor registry and offline main-tick coordinator match 12,144 native-backed
+cases. These include 64 registration/removal sequences with every intermediate
+lookup and enumeration, 4,000 target-ownership checks and 2,000 main ticks.
+All supplied actor, global, task and list-node bytes are compared, together with
+allocation counts, returned actor IDs and ordered callbacks. Spawn during a tick,
+retirement, mission-status changes, broadcast and recursively queued events are
+covered. Both suites also pass address and undefined-behaviour sanitizers.
+`flanker_world_state_check INSTALLATION FIXTURES` reads WST1 fixtures.
+
+Actor-specific tick, movement, placement, logging and event handlers are supplied
+at the test boundary. The coordinator is ready for those implementations; this
+check does not yet establish a complete mission or network simulation. Cyclic
+lists and unbounded recursive event delivery produce an error instead of hanging.

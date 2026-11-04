@@ -15,6 +15,8 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/simulation/detail/world_state.cpp src/simulation/detail/world_state.h
+  src/simulation/payloads.cpp src/simulation/payloads.h
   src/flight/airports.cpp src/flight/airports.h
   src/flight/actuators.cpp src/flight/actuators.h
   src/flight/controller.cpp src/flight/controller.h
@@ -85,6 +87,14 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_world_state_check tools/world_state_check.cpp)
+configure_first_party(flanker_world_state_check)
+target_link_libraries(flanker_world_state_check PRIVATE flanker_core)
+
+add_executable(flanker_payload_check tools/payload_check.cpp)
+configure_first_party(flanker_payload_check)
+target_link_libraries(flanker_payload_check PRIVATE flanker_core)
 
 add_executable(flanker_camera_check tools/camera_check.cpp)
 configure_first_party(flanker_camera_check)

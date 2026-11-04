@@ -7,6 +7,7 @@
 #include "flight/detail/navigation.h"
 #include "flight/detail/player_probe.h"
 #include "flight/terrain_queries.h"
+#include "simulation/payloads.h"
 
 namespace flanker::flight {
 
@@ -126,8 +127,9 @@ player::player(game_data const &data, mission const &mission) : state{std::make_
   for(size_t i{0}; i < 4; ++i) {
     for(size_t j{0}; j < 3; ++j) { s.actuator_coefficients[i][j] = binary_view{coefficients}.read<int32_t>((i * 3 + j) * 4); }
   }
-  auto const definition{data.image.read(0x4663e0 + static_cast<uint32_t>(std::min(aircraft->type, uint8_t{13})) * 99, 99)};
-  s.model = static_cast<uint16_t>(binary_view{definition}.read<uint32_t>(0));
+  if(aircraft->type >= 40) { throw format_error{"unrecognised aircraft type"}; }
+  auto const definition{data.image.read(0x4663e0 + static_cast<uint32_t>(aircraft->type < 14 ? aircraft->type : 0) * 99, 99)};
+  s.model = aircraft->type < 14 ? static_cast<uint16_t>(binary_view{definition}.read<uint32_t>(0)) : static_cast<uint16_t>(aircraft->type + 0x141);
   auto position{aircraft->route.front().position};
   bool const ground{position[1] < 320};
   size_t const next{std::clamp(size_t{aircraft->initial_waypoint}, size_t{1}, std::max(size_t{1}, aircraft->route.size() - 1))};
@@ -151,21 +153,14 @@ player::player(game_data const &data, mission const &mission) : state{std::make_
   for(size_t i{0}; i < 3; ++i) { velocity[i] = narrow16(basis[0][i] * narrow16(p.get(0x91)) >> 14); }
   p.set_vector(0x95, velocity); p.put<int16_t>(0xef, p.get(0x91));
   s.animation = actuators::initialise(ground ? 1 : 0, 0, s.limits); s.apply_actuators();
+  simulation::weapon_catalogue const weapons{data.image};
+  auto const loadout{simulation::payloads::load(aircraft->payloads, weapons)};
+  auto const layout{data.image.read(binary_view{definition}.read<uint32_t>(0x5b), 2)};
+  s.stores = loadout.visible_models(weapons, binary_view{layout}.read<uint16_t>(0));
   std::vector<detail::payload_load> payloads;
-  for(size_t slot{0}; slot < aircraft->payloads.size(); ++slot) {
-    auto const [quantity, id]{aircraft->payloads[slot]};
-    if(slot) { s.stores.push_back(0); }
-    if(id == 0) { continue; }
-    if(id >= 69) { throw format_error{"unrecognised player weapon"}; }
-    auto const pointer{data.image.read(0x467d30 + id * 4U, 4)};
-    auto const weapon{data.image.read(binary_view{pointer}.read<uint32_t>(0), 49)};
-    binary_view const w{weapon};
-    if(slot) {
-      auto const kind{w.read<uint32_t>(1) >> 8}; auto const model{w.read<int32_t>(35)};
-      bool const empty{quantity == 0 && ((kind == 1 || kind == 3) ? w.read<int16_t>(45) == model || model == 206 : kind == 2 ? w.read<int32_t>(45) == model : kind == 4 || kind == 8 || kind == 16)};
-      s.stores.back() = empty ? 0 : narrow16(model);
-    }
-    payloads.push_back({quantity, w.read<int32_t>(30), w.read<uint8_t>(34)});
+  for(auto const &[quantity, id] : aircraft->payloads) {
+    if(!id) { continue; }
+    auto const &weapon{weapons.at(id)}; payloads.push_back({quantity, weapon.mass, weapon.drag});
   }
   detail::initialise_flight(p, e, static_cast<int32_t>(aircraft->fuel), payloads);
   input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;

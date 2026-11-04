@@ -228,3 +228,32 @@ original, bringing the outdoor comparison to 27 frames. These frames and both
 new fixture suites also pass AddressSanitizer and UndefinedBehaviorSanitizer.
 The actors are deterministic comparison subjects; mission AI, weapon firing and
 persistent effect creation still need to drive these rendering interfaces.
+
+
+## External cameras and live player appearance
+
+The C++ outside, chase and tower controllers match 16,000 captured original
+state transitions. This compares all supplied actor, controller and global
+record bytes, world-draw calls and launch-clock digit positions. It includes
+subject filtering, reference ownership, weapon handoff, destroyed-subject delays,
+orbit and zoom limits, chase damping, tower search and fallback flyby placement.
+The original x86 entry points are `0x426f60`, `0x427010`, `0x40b840`, `0x40b4d0`,
+`0x42d690`, `0x42d150`, `0x42ce90`, `0x42cd00` and `0x4459b3`.
+`flanker_camera_check INSTALLATION FIXTURES` reads the local CAM1 fixture.
+
+The interactive flight preview now connects F1/F2/F3/F6 and the external-view
+keypad controls. Player geometry uses the verified appearance writer with live
+actuators, control outputs, engine values, side colours and installed stores.
+The simulation's 128 Hz movement clock feeds chase damping. A virtual-display
+check exercises view changes, orbit, zoom, gear and paused viewing. Camera
+component comparisons also pass address and undefined-behaviour sanitizers.
+
+The preview still has only the player actor. Tower searches therefore use the
+original fallback placement until mission actors are connected. Destroyed-subject
+handoffs are tested at the controller boundary; the preview currently freezes
+flight at impact, retaining the aircraft for inspection. Its ejection flag stays
+clear until player-system integration. Full countdown-screen presentation,
+tactical-map interaction and mission camera restrictions remain open.
+
+The shared bounded state reader was also checked against all 18,720 HUD/gauge/HDD
+cases and 325 cockpit pixel fixtures after extraction from the instrument code.

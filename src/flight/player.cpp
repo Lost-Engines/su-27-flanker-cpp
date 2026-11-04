@@ -79,6 +79,7 @@ struct player::implementation {
   int32_t cloud_base{0};
   uint32_t weather_seed{0};
   uint16_t model{68};
+  std::vector<int16_t> stores;
   bool impacted{false};
 
   void sync_actuators() {
@@ -151,12 +152,19 @@ player::player(game_data const &data, mission const &mission) : state{std::make_
   p.set_vector(0x95, velocity); p.put<int16_t>(0xef, p.get(0x91));
   s.animation = actuators::initialise(ground ? 1 : 0, 0, s.limits); s.apply_actuators();
   std::vector<detail::payload_load> payloads;
-  for(auto const &[quantity, id] : aircraft->payloads) {
+  for(size_t slot{0}; slot < aircraft->payloads.size(); ++slot) {
+    auto const [quantity, id]{aircraft->payloads[slot]};
+    if(slot) { s.stores.push_back(0); }
     if(id == 0) { continue; }
     if(id >= 69) { throw format_error{"unrecognised player weapon"}; }
     auto const pointer{data.image.read(0x467d30 + id * 4U, 4)};
     auto const weapon{data.image.read(binary_view{pointer}.read<uint32_t>(0), 49)};
     binary_view const w{weapon};
+    if(slot) {
+      auto const kind{w.read<uint32_t>(1) >> 8}; auto const model{w.read<int32_t>(35)};
+      bool const empty{quantity == 0 && ((kind == 1 || kind == 3) ? w.read<int16_t>(45) == model || model == 206 : kind == 2 ? w.read<int32_t>(45) == model : kind == 4 || kind == 8 || kind == 16)};
+      s.stores.back() = empty ? 0 : narrow16(model);
+    }
     payloads.push_back({quantity, w.read<int32_t>(30), w.read<uint8_t>(34)});
   }
   detail::initialise_flight(p, e, static_cast<int32_t>(aircraft->fuel), payloads);
@@ -272,7 +280,7 @@ void player::wheel_brakes(bool const held) {
 
 player_telemetry player::telemetry() const {
   auto const &p{state->aircraft}; auto const &e{state->environment};
-  return {p.vector<int32_t>(0x25), p.basis(0x13), p.get(0x91), p.get(0x300), p.get(0x1ba), p.get(0x8d), p.get(0x1b2), p.get(0x1b6), e.get(0x463c80), p.get<int16_t>(0xf1), p.get<int16_t>(0x2f6), {e.get(0x463c84), e.get(0x463c88)}, state->animation.values, p.get(0x1d8), state->model, e.get<uint32_t>(0x481d34), state->impacted, p.get<int16_t>(0xef), p.get<int16_t>(0xeb), p.get<int16_t>(0xed), p.vector(0x95), p.vector(0xf3), p.vector(0x2fa), p.basis(0x21c), {e.get(0x463c8c), e.get(0x463c90)}, p.get(0x304), p.get(0x1c2), static_cast<uint16_t>(state->animation.desired ^ ((state->tick & 2) ? state->animation.changing & 0x7f : 0)), p.get(0x33a), p.get<int16_t>(0x2f8), p.vector(0x2dc), p.basis(0x23a), state->navigation_display(), narrow32(int64_t{state->start_time} + state->tick), state->cloud_type, state->cloud_base, state->weather_seed};
+  return {p.vector<int32_t>(0x25), p.basis(0x13), p.get(0x91), p.get(0x300), p.get(0x1ba), p.get(0x8d), p.get(0x1b2), p.get(0x1b6), e.get(0x463c80), p.get<int16_t>(0xf1), p.get<int16_t>(0x2f6), {e.get(0x463c84), e.get(0x463c88)}, state->animation.values, p.get(0x1d8), state->model, e.get<uint32_t>(0x481d34), state->impacted, p.get<int16_t>(0xef), p.get<int16_t>(0xeb), p.get<int16_t>(0xed), p.vector(0x95), p.vector(0xf3), p.vector(0x2fa), p.basis(0x21c), {e.get(0x463c8c), e.get(0x463c90)}, p.get(0x304), p.get(0x1c2), static_cast<uint16_t>(state->animation.desired ^ ((state->tick & 2) ? state->animation.changing & 0x7f : 0)), p.get(0x33a), p.get<int16_t>(0x2f8), p.vector(0x2dc), p.basis(0x23a), state->navigation_display(), narrow32(int64_t{state->start_time} + state->tick), state->cloud_type, state->cloud_base, state->weather_seed, {p.get<uint32_t>(0x87), p.get<uint16_t>(0xf9), state->animation.desired, p.get<uint8_t>(0x12), p.get<uint8_t>(0xea), {e.get<int16_t>(0x481b72), e.get<int16_t>(0x481b70), e.get<int16_t>(0x481b74)}, e.get(0x463824), false, state->stores}};
 }
 
 int32_t player::ticks() const {

@@ -31,9 +31,10 @@ add_library(flanker_core
   src/flight/terrain_queries.cpp src/flight/terrain_queries.h
   src/flight/input.cpp src/flight/input.h
   src/io/binary.cpp src/io/binary.h
-  src/io/state_record.h
+  src/io/state_record.h src/io/address_space.h
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
+  src/render/detail/cameras.cpp src/render/detail/cameras.h
   src/render/animation.cpp src/render/animation.h
   src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
@@ -84,6 +85,10 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_camera_check tools/camera_check.cpp)
+configure_first_party(flanker_camera_check)
+target_link_libraries(flanker_camera_check PRIVATE flanker_core)
 
 add_executable(flanker_animation_check tools/animation_check.cpp)
 configure_first_party(flanker_animation_check)

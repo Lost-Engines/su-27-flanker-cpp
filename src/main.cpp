@@ -151,14 +151,20 @@ int main(int const argc, char const *const *const argv) {
           if(display.pressed(GLFW_KEY_T)) { input.trim_roll = 0; input.trim_pitch = 0; input.trim_rudder = 0; }
         }
         player->wheel_brakes(display.held(GLFW_KEY_W));
-        for(auto const &[key, offset] : std::array<std::pair<int, std::array<int, 2>>, 8>{{
-          {GLFW_KEY_KP_7, {-1, 1}}, {GLFW_KEY_KP_8, {0, 1}}, {GLFW_KEY_KP_9, {1, 1}},
-          {GLFW_KEY_KP_4, {-1, 0}}, {GLFW_KEY_KP_6, {1, 0}},
-          {GLFW_KEY_KP_1, {-1, -1}}, {GLFW_KEY_KP_2, {0, -1}}, {GLFW_KEY_KP_3, {1, -1}}}}) {
-          if(display.pressed(key)) { flight->look(offset[0], offset[1]); }
+        for(auto const &[key, camera] : std::array<std::pair<int, flanker::flight_camera>, 4>{{
+          {GLFW_KEY_F1, flanker::flight_camera::cockpit}, {GLFW_KEY_F2, flanker::flight_camera::outside},
+          {GLFW_KEY_F3, flanker::flight_camera::tower}, {GLFW_KEY_F6, flanker::flight_camera::chase}}}) {
+          if(display.pressed(key)) { flight->select(camera); }
         }
-        if(display.pressed(GLFW_KEY_KP_5)) { flight->centre(); }
-        if(display.pressed(GLFW_KEY_KP_0) || display.pressed(GLFW_KEY_KP_DECIMAL)) { flight->centre(true); }
+        uint32_t const modifiers{(display.held(GLFW_KEY_LEFT_SHIFT) ? 1U : 0U) | (display.held(GLFW_KEY_RIGHT_SHIFT) ? 2U : 0U) | (control ? 4U : 0U) | ((display.held(GLFW_KEY_LEFT_ALT) || display.held(GLFW_KEY_RIGHT_ALT)) ? 16U : 0U)};
+        for(auto const &[key, code] : std::array<std::pair<int, int>, 14>{{
+          {GLFW_KEY_KP_7, 0x47}, {GLFW_KEY_KP_8, 0x48}, {GLFW_KEY_KP_9, 0x49},
+          {GLFW_KEY_KP_4, 0x4b}, {GLFW_KEY_KP_5, 0x4c}, {GLFW_KEY_KP_6, 0x4d},
+          {GLFW_KEY_KP_1, 0x4f}, {GLFW_KEY_KP_2, 0x50}, {GLFW_KEY_KP_3, 0x51},
+          {GLFW_KEY_KP_0, 0x52}, {GLFW_KEY_KP_DECIMAL, 0x53},
+          {GLFW_KEY_KP_MULTIPLY, 0x37}, {GLFW_KEY_KP_DIVIDE, 0x74}, {GLFW_KEY_F9, 0x43}}}) {
+          if(display.pressed(key)) { flight->key(code, modifiers); }
+        }
         if(!paused) {
           accumulated += elapsed;
           while(accumulated >= 1.0 / 128) {
@@ -166,7 +172,7 @@ int main(int const argc, char const *const *const argv) {
             player->movement_step(); phase = (phase + 1) & 7U; accumulated -= 1.0 / 128;
           }
         }
-        auto const state{player->telemetry()}; flight->draw(frame, state, player->ticks());
+        auto const state{player->telemetry()}; flight->draw(frame, state, player->ticks(), phase);
         display.title("Su-27 Flanker C++ — " + mission.title + (paused ? " [paused]" : state.impacted ? " [ground impact]" : ""));
       } else {
         if(display.pressed(GLFW_KEY_PAGE_DOWN)) {

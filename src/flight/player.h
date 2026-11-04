@@ -30,6 +30,18 @@ struct navigation_telemetry {
   vector3i approach_point{};
 };
 
+struct player_visuals {
+  uint32_t actor_flags{0};
+  uint16_t model_flags{0};
+  uint16_t actuator_demand{0};
+  uint8_t side{0};
+  uint8_t exhaust{0};
+  std::array<int16_t, 3> controls{};
+  int32_t nozzle{0};
+  bool damaged{false};
+  std::vector<int16_t> stores;
+};
+
 struct player_telemetry {
   vector3i position{};
   basis3s basis{identity_basis()};
@@ -68,6 +80,7 @@ struct player_telemetry {
   int32_t cloud_type{0};
   int32_t cloud_base{0};
   uint32_t weather_seed{0};
+  player_visuals visuals;
 
 };
 

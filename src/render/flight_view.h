@@ -1,20 +1,36 @@
 #pragma once
+#include "render/animation.h"
 #include "render/cockpit.h"
+#include "render/detail/cameras.h"
 #include "render/lighting.h"
 #include "render/world.h"
 
 namespace flanker {
+
+enum class flight_camera { cockpit, outside, tower, chase };
 
 class flight_view {
 public:
   flight_view(game_data const &data, std::filesystem::path const &directory);
   void look(int x_steps, int y_steps);
   void centre(bool down = false);
+  void select(flight_camera camera);
+  void key(int scan_code, uint32_t modifiers = 0);
+  flight_camera selected() const;
   std::array<rgb, 256> const &palette() const;
-  void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick);
+  void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick = 0);
 private:
   game_data const &data;
   world_renderer world;
+  model_animation animation;
+  detail::camera_state cameras;
+  flight_camera camera_mode{flight_camera::cockpit};
+  bool camera_changed{true};
+  bool cycle_subject{false};
+  std::vector<std::pair<int, uint32_t>> camera_keys;
+  static constexpr uint32_t subject_address{0x481d50};
+  uint32_t controller() const;
+  void update_camera(flight::player_telemetry const &player, int32_t tick, unsigned sub_tick);
   cockpit_renderer cockpit;
   time_lighting time_of_day;
   lighting_state lighting;

@@ -77,6 +77,10 @@ the next waypoint or airfield. The 1 key returns to neutral navigation mode.
 Guidance feeds the HUD, compass/ILS and head-down route display. A engages the
 autopilot using the current guidance; throttle remains under manual control.
 
+F1 selects the cockpit, F2 an outside view, F3 a tower or flyby view, and F6 a
+damped chase view. Keypad 4/6 and 8/2 rotate external views; multiply/divide zoom.
+Repeated F3 places a new flyby camera. Views can also be adjusted while paused.
+
 Keypad 1–9 moves the cockpit view. Keypad 5 centres it; keypad 0 or decimal looks
 down at the lower instruments. Escape exits this preview. Pitch retains its
 position when released, following the original keyboard controls.

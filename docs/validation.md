@@ -40,13 +40,14 @@ The C++ decoder reads 1,354 map members across MAP.LBB and MAP0.LBB, including
 match the independent decoder; shared content across the two libraries is
 counted in each occurrence. The renderer uses MAP.LBB.
 
-Twenty-one complete 640×480 indexed frames match original x86 captures exactly:
+Twenty-seven complete 640×480 indexed frames match original x86 captures exactly:
 six terrain/scenery views, the same six with sky bands, three with ground
-speckles, and six with time-of-day lighting and clouds. These exercise recursive terrain coverage, mesh detail selection,
+speckles, six with time-of-day lighting and clouds, and six adding aircraft,
+smoke ribbons and the sun. These exercise recursive terrain coverage, mesh detail selection,
 scenery projection, painter ordering, shadows, runway marks and sky bands.
 
 The current C++ scene inspector uses the original base palette. Time-of-day
-updates remain in the flight preview. Moving actors, target-camera focus traversal and the original
+updates remain in the flight preview. Mission actor simulation, target-camera focus traversal and the original
 render-arena capacity policy remain integration work. Its movement keys move the
 camera; they are not a substitute flight model.
 
@@ -203,5 +204,27 @@ As in the original, only light-cloud weather creates this seven-model layer;
 its base is clamped to 2–4 km and the same models repeat around the camera.
 The seed is mission-header offset 6, passed to the original cloud constructor at
 `0x427b0a` and `0x42b5f2`. Below the layer, clouds suppress the sun image and glare.
-Aircraft/effect parameter callbacks and smoke ribbons are the next scene additions;
-actor projection alone does not yet establish their complete appearance.
+The combined actor-frame comparisons below exercise parameter callbacks and
+smoke ribbons in the complete scene queue.
+
+
+## Aircraft animation and smoke ribbons
+
+Common aircraft parameters, AI appearance and player appearance each match 2,000
+native cases, including actuator updates, store models, side colours, control
+surfaces, exhaust and the player pose cache. Another 2,500 cases check effect age
+and scaling, and 4,000 check surface-mount slew and muzzle-flash consumption. The
+comparison retains every supplied record byte, including fields left untouched.
+Aircraft turret aiming and complete surface weapon-mount integration are separate.
+`flanker_animation_check INSTALLATION FIXTURES` reads the local APM1 fixtures.
+
+The smoke renderer matches 4,000 native cases and 7,928 queued polygons: strip
+vertices, clipping, material colours, depth, fade patterns and draw-time shortening
+of the 40-point history. `flanker_trail_check` reads the local TRL1 fixtures.
+
+Six additional whole-scene captures combine five aircraft, animated surfaces,
+two smoke trails, mission lighting, clouds and the sun. All pixels match the
+original, bringing the outdoor comparison to 27 frames. These frames and both
+new fixture suites also pass AddressSanitizer and UndefinedBehaviorSanitizer.
+The actors are deterministic comparison subjects; mission AI, weapon firing and
+persistent effect creation still need to drive these rendering interfaces.

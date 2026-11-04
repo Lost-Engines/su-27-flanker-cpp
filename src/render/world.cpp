@@ -560,10 +560,11 @@ void world_renderer::actor(actor_view const &a, view_context const &view, model_
   if(p.kind != actor_drawing::model) { marks({p.point}, p.depth, p.colour, p.kind == actor_drawing::sprite ? 0x465868 : 0); return; }
   queued_item item;
   item.depth = p.depth; item.model = a.model; item.transform = p.transform; item.distance = p.distance; item.parameters = a.parameters;
+  if(a.compose) { a.compose(item.transform, item.parameters); }
   queue.push_back(std::move(item));
 }
 
-void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors) {
+void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors, std::span<smoke_trail> const trails) {
   queue.clear();
   model_renderer renderer{data, std::move(view)};
   renderer.globals = parameters;
@@ -582,6 +583,12 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   for(auto const &a : actors) { actor(a, renderer.view, camera); }
   terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); }};
   traversal.run();
+  materials colours{data.image}; colours.base = palette_base;
+  auto const raw_indices{data.image.read(0x4628c0, 8)}; std::array<uint16_t, 4> indices;
+  for(size_t i{0}; i < indices.size(); ++i) { indices[i] = binary_view{raw_indices}.read<uint16_t>(i * 2); }
+  for(auto &trail : trails) {
+    for(auto &p : render_trail(trail, renderer.view, camera, colours, indices).polygons) { polygon(std::move(p.points), p.depth, 2, p.colour, 255, 255, static_cast<uint16_t>(p.pattern)); }
+  }
   queued_count = queue.size();
   std::vector<size_t> order(queue.size());
   std::iota(order.begin(), order.end(), size_t{0});

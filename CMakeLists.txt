@@ -34,6 +34,7 @@ add_library(flanker_core
   src/io/state_record.h
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
+  src/render/animation.cpp src/render/animation.h
   src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
   src/render/cockpit.cpp src/render/cockpit.h
@@ -46,6 +47,7 @@ add_library(flanker_core
   src/render/lighting.cpp src/render/lighting.h
   src/render/models.cpp src/render/models.h
   src/render/raster.cpp src/render/raster.h
+  src/render/trails.cpp src/render/trails.h
   src/render/types.h
   src/render/world.cpp src/render/world.h
   src/resources/game_data.cpp src/resources/game_data.h
@@ -82,6 +84,14 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_animation_check tools/animation_check.cpp)
+configure_first_party(flanker_animation_check)
+target_link_libraries(flanker_animation_check PRIVATE flanker_core)
+
+add_executable(flanker_trail_check tools/trail_check.cpp)
+configure_first_party(flanker_trail_check)
+target_link_libraries(flanker_trail_check PRIVATE flanker_core)
 
 add_executable(flanker_environment_check tools/environment_check.cpp)
 configure_first_party(flanker_environment_check)

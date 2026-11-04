@@ -5,6 +5,7 @@
 #include "render/actors.h"
 #include "render/models.h"
 #include "render/raster.h"
+#include "render/trails.h"
 
 namespace flanker {
 
@@ -14,7 +15,7 @@ vector3i transform_position(model_transform const &transform, vector3i const &po
 class world_renderer {
 public:
   explicit world_renderer(game_data const &data);
-  void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true, std::span<actor_view const> actors = {});
+  void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true, std::span<actor_view const> actors = {}, std::span<smoke_trail> trails = {});
   cloud_layer clouds;
   bool sun_enabled{false};
   int32_t sun_strength{0};

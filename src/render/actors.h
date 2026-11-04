@@ -12,6 +12,7 @@ struct actor_view {
   uint32_t type{0x3000};
   model_transform pose;
   std::vector<int16_t> parameters;
+  std::function<void(model_transform &, std::vector<int16_t> &)> compose;
 };
 
 enum class actor_drawing { model, point, sprite };

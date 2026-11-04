@@ -68,6 +68,11 @@ window::window(int const scale) {
       if(action == GLFW_PRESS) { self.presses[static_cast<size_t>(key)] = true; }
     }
   });
+  glfwSetMouseButtonCallback(handle.get(), [](GLFWwindow *const target, int const button, int const action, int) {
+    if(button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
+      static_cast<window *>(glfwGetWindowUserPointer(target))->clicked = true;
+    }
+  });
   glfwSetScrollCallback(handle.get(), [](GLFWwindow *const target, double, double const y) {
     static_cast<window *>(glfwGetWindowUserPointer(target))->wheel_delta += y;
   });
@@ -108,7 +113,7 @@ window::~window() {
 }
 
 bool window::poll() {
-  presses.fill(false); keys.clear(); focus_lost = false;
+  presses.fill(false); keys.clear(); focus_lost = false; clicked = false;
   mouse_delta = {0, 0}; wheel_delta = 0;
   glfwPollEvents();
   return !glfwWindowShouldClose(handle.get());
@@ -123,13 +128,11 @@ void window::present(std::span<uint32_t const> const pixels) {
   if(width <= 0 || height <= 0) {
     return;
   }
-  double const available{std::min(width / 640.0, height / 480.0)};
-  double const fit{available >= 1 ? std::floor(available) : available};
-  int const shown_width{std::max(1, static_cast<int>(640 * fit))}, shown_height{std::max(1, static_cast<int>(480 * fit))};
+  auto const area{viewport()};
   glViewport(0, 0, width, height);
   glClearColor(0, 0, 0, 1);
   glClear(GL_COLOR_BUFFER_BIT);
-  glViewport((width - shown_width) / 2, (height - shown_height) / 2, shown_width, shown_height);
+  glViewport(area[0], area[1], area[2], area[3]);
   glBindTexture(GL_TEXTURE_2D, texture);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 640, 480, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
   glBegin(GL_TRIANGLE_STRIP);
@@ -139,6 +142,26 @@ void window::present(std::span<uint32_t const> const pixels) {
   glTexCoord2f(1, 1); glVertex2f(1, -1);
   glEnd();
   glfwSwapBuffers(handle.get());
+}
+
+std::array<int,4> window::viewport() const {
+  int width{0}, height{0}; glfwGetFramebufferSize(handle.get(), &width, &height);
+  double const available{std::min(width / 640.0, height / 480.0)};
+  double const fit{available >= 1 ? std::floor(available) : available};
+  int const w{std::max(1,static_cast<int>(640 * fit))}, h{std::max(1,static_cast<int>(480 * fit))};
+  return {(width - w) / 2,(height - h) / 2,w,h};
+}
+
+std::optional<std::array<int,2>> window::pointer() const {
+  if(captured) { return {}; }
+  int width{0},height{0},pixels_x{0},pixels_y{0};
+  glfwGetWindowSize(handle.get(), &width, &height); glfwGetFramebufferSize(handle.get(), &pixels_x, &pixels_y);
+  if(width <= 0 || height <= 0 || pixels_x <= 0 || pixels_y <= 0) { return {}; }
+  double x{0},y{0}; glfwGetCursorPos(handle.get(), &x, &y);
+  auto const area{viewport()}; x = x * pixels_x / width - area[0];
+  y = y * pixels_y / height - (pixels_y - area[1] - area[3]);
+  if(x < 0 || y < 0 || x >= area[2] || y >= area[3]) { return {}; }
+  return std::array<int,2>{static_cast<int>(x * 640 / area[2]),static_cast<int>(y * 480 / area[3])};
 }
 
 void window::title(std::string const &text) {

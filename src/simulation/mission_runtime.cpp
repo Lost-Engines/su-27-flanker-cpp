@@ -1,4 +1,5 @@
 #include "mission_runtime.h"
+#include "render/detail/tactical_map.h"
 #include <algorithm>
 #include "simulation/detail/mission_runtime_state.h"
 #include "flight/atmosphere.h"
@@ -81,6 +82,9 @@ void mission_runtime::implementation::initialise() {
   for(auto const &flight : scenario.aircraft) { spawner.prepare(e.allocate(26),flight); }
   e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.put<uint32_t>(0x465970,0x51ae94);
   e.put<int16_t>(0x48149e,176); e.put<uint8_t>(0x4659b0,1); head.select(0);
+  flanker::detail::tactical_map_state{e}.reset();
+  for(uint32_t j{0}; j < 5; ++j) { e.put<uint8_t>(0x484e46 + j,std::array<int,5>{7,13,14,12,3}[j]); }
+  e.put<uint8_t>(0x4cfe4b,2);
   tasks.advance(); input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
 }
 

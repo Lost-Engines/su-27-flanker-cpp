@@ -4,11 +4,12 @@
 #include "render/detail/cameras.h"
 #include "render/lighting.h"
 #include "render/world.h"
+#include "render/tactical_map.h"
 #include "simulation/mission_runtime.h"
 
 namespace flanker {
 
-enum class flight_camera { cockpit, outside, tower, chase, ground, stores, stores_chase, ships };
+enum class flight_camera { cockpit, outside, tower, chase, ground, stores, stores_chase, ships, tactical_map };
 
 class flight_view {
 public:
@@ -19,12 +20,14 @@ public:
   void key(int scan_code, uint32_t modifiers = 0);
   flight_camera selected() const;
   void event(simulation::runtime_event const &event);
+  void click(simulation::mission_runtime &mission,int x,int y);
   std::array<rgb, 256> const &palette() const;
   void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick = 0);
   void draw(framebuffer &target, simulation::mission_runtime &mission);
 private:
   game_data const &data;
   world_renderer world;
+  tactical_map_renderer map;
   model_animation animation;
   detail::camera_state cameras;
   flight_camera camera_mode{flight_camera::cockpit};

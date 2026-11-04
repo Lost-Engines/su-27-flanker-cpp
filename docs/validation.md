@@ -937,3 +937,21 @@ release. Multiply selects an aircraft, landing runway or ground aim point;
 divide releases tracking. The held-key shell is integrated with the native
 dispatcher; its full window/message loop is not part of the isolated comparison.
 Mirrors and the complete original widget visibility/cache setup remain open.
+
+## Tactical map
+
+The F10 controller matches 3,000 original key operations, 6,000 symbol/projection/
+picking states and 1,000 complete contact-list traversals. These include player
+radar and EO contacts, RWR, shared side contacts, friendly actors and the mission
+flag that reveals all objects. The original overlapping-symbol selection order
+is retained. `flanker_tactical_map_check INSTALL FIXTURE` reads the local MAP1
+fixture (SHA-256 `9c2f3a1c73bc0c23d3159adc455da216b2c7ef0377021b731908d4cc7e60f5c5`).
+All 10,000 cases also pass ASan and UBSan.
+
+Map palette initialiser locations were independently checked against all 708
+colour bytes produced by the original palette routine. The clock face and digit
+sprites are read from the selected installation, including the Windows palette
+offset on the embedded clock bitmap. A live mission map frame passes sanitizers;
+full map framebuffer equality, object-label text and the native accelerated map
+clock have not yet been compared. Terrain rendering has its own original-code
+comparisons.

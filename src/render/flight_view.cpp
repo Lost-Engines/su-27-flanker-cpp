@@ -1,11 +1,13 @@
 #include "flight_view.h"
+#include "render/detail/tactical_map.h"
+#include "render/detail/map_palette.h"
 #include <algorithm>
 #include <set>
 #include "render/actor_animation.h"
 
 namespace flanker {
 
-flight_view::flight_view(game_data const &data, std::filesystem::path const &directory) : data{data}, world{data}, animation{data}, cameras{data}, cockpit{data, directory}, time_of_day{data}, colours{data.palette} {
+flight_view::flight_view(game_data const &data, std::filesystem::path const &directory) : data{data}, world{data}, map{data}, animation{data}, cameras{data}, cockpit{data, directory}, time_of_day{data}, colours{data.palette} {
   world.sun_enabled = true;
   auto &c{cameras};
   c.blocks.emplace(0x462000, data.image.read(0x462000, 0x4000));
@@ -31,6 +33,10 @@ flight_view::flight_view(game_data const &data, std::filesystem::path const &dir
 
 std::array<rgb, 256> const &flight_view::palette() const {
   return colours;
+}
+
+void flight_view::click(simulation::mission_runtime &mission,int const x,int const y) {
+  if(camera_mode == flight_camera::tactical_map) { detail::tactical_map_state{mission.presentation_state()}.click(x,y); }
 }
 
 void flight_view::look(int const x_steps, int const y_steps) {
@@ -83,6 +89,7 @@ void flight_view::event(simulation::runtime_event const &event) {
   case 0x51ae68: select(flight_camera::chase); break;
   case 0x484e08: select(flight_camera::stores_chase); break;
   case 0x484da8: select(flight_camera::ships); break;
+  case 0x484e20: select(flight_camera::tactical_map); break;
   default: break;
   }
 }
@@ -159,6 +166,7 @@ void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, i
 }
 
 void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission) {
+  if(camera_mode == flight_camera::tactical_map) { map.draw(target,mission); colours = detail::map_palette(data); light_initialised = false; return; }
   if(!mission.player_present()) {
     // Delayed player launches have no camera subject yet. Keep the simulation
     // running and use the original clock digits until the scheduled spawn.

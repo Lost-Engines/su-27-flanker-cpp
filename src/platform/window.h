@@ -34,6 +34,8 @@ public:
   void capture(bool enabled);
   bool held(int key) const;
   bool pressed(int key) const;
+  std::optional<std::array<int, 2>> pointer() const;
+  bool clicked{false};
   std::array<double, 2> mouse_delta{};
   double wheel_delta{0};
   std::vector<key_event> keys;
@@ -45,6 +47,7 @@ private:
   std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> handle{nullptr, glfwDestroyWindow};
   GLuint texture{0};
   std::array<bool, GLFW_KEY_LAST + 1> presses{};
+  std::array<int,4> viewport() const;
   bool captured{false};
   bool previous_cursor_valid{false};
   std::array<double, 2> previous_cursor{};

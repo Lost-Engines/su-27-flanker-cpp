@@ -76,6 +76,7 @@ add_library(flanker_core
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
   src/render/detail/cameras.cpp src/render/detail/cameras.h
+  src/render/detail/tactical_map.cpp src/render/detail/tactical_map.h src/render/detail/map_palette.h
   src/render/detail/cockpit_views.cpp src/render/detail/cockpit_views.h
   src/render/animation.cpp src/render/animation.h
   src/render/actor_animation.cpp src/render/actor_animation.h
@@ -84,6 +85,7 @@ add_library(flanker_core
   src/simulation/mission_input.cpp
   src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
+  src/render/tactical_map.cpp src/render/tactical_map.h
   src/render/cockpit.cpp src/render/cockpit.h
   src/render/instruments/gauges.cpp src/render/instruments/gauges.h
   src/render/instruments/overlays.cpp src/render/instruments/overlays.h
@@ -412,3 +414,7 @@ target_link_libraries(flanker_audio_device_check PRIVATE flanker_core flanker_au
 add_executable(flanker_cockpit_view_check tools/cockpit_view_check.cpp)
 configure_first_party(flanker_cockpit_view_check)
 target_link_libraries(flanker_cockpit_view_check PRIVATE flanker_core)
+
+add_executable(flanker_tactical_map_check tools/tactical_map_check.cpp)
+configure_first_party(flanker_tactical_map_check)
+target_link_libraries(flanker_tactical_map_check PRIVATE flanker_core)

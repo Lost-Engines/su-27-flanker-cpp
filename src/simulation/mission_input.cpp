@@ -1,4 +1,5 @@
 #include "simulation/detail/mission_runtime_state.h"
+#include "render/detail/tactical_map.h"
 
 namespace flanker::simulation {
 
@@ -36,6 +37,7 @@ void mission_runtime::implementation::connect_input() {
   keys.next_camera = [this](uint32_t camera) { record(runtime_event::kind::camera_input,{1,narrow32(camera),0,e.get(0x462da0)}); };
   keys.camera_key = [this](uint32_t camera,uint8_t code) {
     if(camera == 0x51ae94) { head.select(code); }
+    else if(camera == 0x484e20) { flanker::detail::tactical_map_state{e}.key(code); }
     else { record(runtime_event::kind::camera_input,{2,narrow32(camera),code,e.get(0x462da0)}); }
   };
   keys.lower_view = [this](uint8_t code) {

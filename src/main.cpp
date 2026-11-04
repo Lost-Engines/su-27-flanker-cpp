@@ -175,6 +175,9 @@ int main(int const argc, char const *const *const argv) {
           try { audio->update(*runtime,events,exit_menu); }
           catch(std::exception const &error) { std::cerr << "Sound stopped: " << error.what() << '\n'; audio.reset(); }
         }
+        if(display.clicked && !exit_menu) {
+          if(auto const point = display.pointer()) { flight->click(*runtime,(*point)[0],(*point)[1]); }
+        }
         flight->draw(frame,*runtime);
         if(exit_menu) {
           // Temporary mission controls until the original editor shell is connected.

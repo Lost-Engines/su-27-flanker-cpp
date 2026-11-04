@@ -64,7 +64,9 @@ rudder. Ctrl+T clears trim.
 F1 selects the cockpit; F2 aircraft, F3 tower/flyby, F4 ground units, F5 weapons,
 F6 aircraft chase, F7 weapon chase and F8 ships. Repeating a view key cycles
 subjects; Shift filters the side. Mission permissions can disable external views.
-The tactical map and editor views are still being connected.
+F10 opens the tactical map; click a symbol for its details. Keypad 8/2/4/6 pans,
+multiply/divide zooms, and 5 restores the overview. Ctrl or Alt speeds up map
+movement. The map respects the mission's contact-visibility rules.
 
 Keypad 4/6 and 8/2 rotate external views; multiply/divide zoom. Keypad 1–9 moves
 the cockpit view and 5 centres it. Hold keypad 0 to look down at the panel.

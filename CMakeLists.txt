@@ -15,6 +15,7 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/network/remote_aircraft.cpp src/network/remote_aircraft.h
   src/network/actor_codec.cpp src/network/actor_codec.h
   src/network/datagram.cpp src/network/datagram.h
   src/network/reliability.cpp src/network/reliability.h
@@ -551,3 +552,7 @@ target_link_libraries(flanker_reliability_check PRIVATE flanker_core)
 add_executable(flanker_network_actor_check tools/network_actor_check.cpp)
 configure_first_party(flanker_network_actor_check)
 target_link_libraries(flanker_network_actor_check PRIVATE flanker_core)
+
+add_executable(flanker_remote_aircraft_check tools/remote_aircraft_check.cpp)
+configure_first_party(flanker_remote_aircraft_check)
+target_link_libraries(flanker_remote_aircraft_check PRIVATE flanker_core)

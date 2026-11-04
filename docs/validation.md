@@ -1482,3 +1482,20 @@ and scenery-target lookup. Other serialisation routines, reference lookup,
 reference counting, angle conversion and actuator updates execute unmodified.
 The cases use synthetic actor fields and supplied resource pointers; they do
 not yet exercise complete network missions.
+
+
+## Remote aircraft motion
+
+`flanker_remote_aircraft_check INSTALL FIXTURE` matches **10,000** original
+transitions across construction, tick, coarse movement, fine movement and
+destruction-event handling. Entire supplied actor and global records match,
+including untouched bytes. Cases exercise random valid attitudes, velocity
+corrections, signed-word wrapping, atmosphere updates and the 160-tick packet-age
+limit. A remote aircraft runs its own extrapolation and smoothing, not the local
+player or AI flight model.
+
+Release and ASan/UBSan pass. RNA1 SHA-256:
+`d5065d512017684af443990cc85ca1be6f588dc88a17b088eb6b9622dc0cc482`.
+The original mathematical and atmosphere routines execute. The harness supplies
+the numeric CRT conversion and unused event-sender lookup. These isolated
+transitions do not establish complete host/client interoperability.

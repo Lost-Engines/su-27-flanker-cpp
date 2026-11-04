@@ -1625,3 +1625,41 @@ multiplayer mission or native-client interoperability.
 
 NSF1 SHA-256:
 `8033ea14a2bbcc5d08050ca23147f8eb18320b9e54092f358692d135646f4a9e`.
+
+
+## Network actor lifecycle, contacts and recordings
+
+`flanker_world_network_check INSTALL FIXTURE` matches **7,500** original
+transitions: actor creation/removal, ownership-event forwarding, shared-contact
+insertion/update and local/remote expiry. All supplied and allocated bytes,
+logs, outgoing packets and pending buffers match. The native registry, encoders,
+references and contact arithmetic execute; allocation, transport, placement
+updates and log output are supplied interfaces.
+
+Creation sends the actor's dirty state immediately. Ballistics and shape effects
+use the unreliable channel. Events for a different owner's actor are forwarded;
+codes 1–4 and 8 are emitted on both channels, unreliable first. Removing a
+replicated actor emits a zero-state update; a non-head actor in the main list
+gets that update twice, matching the original. Remote contact tables refresh
+positions from replicated actors and remove entries whose contact bit has gone.
+Local expiry broadcasts the changed contact mask.
+
+Release and ASan/UBSan pass, including the affected 12,144 offline world checks,
+8,048 actor receive checks and 6,400 session commands. NSW1 SHA-256:
+`9da87bb983ef396fc60cc211f2ba1ea088afcb40c80ab59b9e600e15640fcade`.
+
+The recording checker now also accepts captured network operations. **24 native
+streams**, each 400 ticks, contain **3,909 packets** and **22,333 key calls**.
+Recording bytes match after every received packet and tick; native playback
+matches controls and the ordered key/packet callbacks for all 9,600 ticks.
+The existing 28,000 recorder ticks, 50,129 key calls, 42 streams, 43,511 playback
+ticks and 256 camera-filter checks still pass. Both suites pass sanitizers.
+The recorder flushes pending keys and control changes with the received packet,
+then permits further packets at the same tick. Playback exposes a packet callback
+and fails explicitly if a network recording has no receiver connected.
+
+Network REC1 SHA-256:
+`efa23a24f4f26af8bf9cd7c37d659d06bf8344dc5a58f578832f68df00c9f0d3`.
+The native recorder and playback parser execute; streams, key delivery and
+packet application are supplied. These checks do not yet cover network mission
+file prefixes, live sockets or end-to-end mission replay.

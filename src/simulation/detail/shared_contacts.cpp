@@ -21,4 +21,30 @@ void report_shared_contact(world_state &e, angle_table const &angles, uint32_t c
   else if(!existing) { e.put<uint16_t>(entry + 20, 0); }
 }
 
+int32_t expire_shared_contacts(world_state &e, angle_table const &angles, uint32_t const country, contact_recorder const &record) {
+  int32_t remaining{e.get(country + 1)}, removed{0}, next{168};
+  if(remaining < 0 || remaining > 40) { throw format_error{"invalid shared contact count"}; }
+  auto const side{e.get<uint8_t>(country)}; auto const bit{1U << (side & 7)};
+  for(uint32_t p{country + 5}; remaining; p += 22) {
+    if(p >= country + 885) { throw format_error{"invalid contact expiry count"}; }
+    auto const id{e.get<int16_t>(p)}; if(!id) { continue; } --remaining;
+    if(side & 128) {
+      if(auto const a{e.find(id)}; a && (e.get<uint8_t>(a + 0x8b) & bit)) {
+        e.put(p + 2,e.get(0x462b70)); e.set_vector(p + 6,e.vector<int32_t>(a + 0x25));
+        e.put<uint16_t>(p + 20,(e.get<uint16_t>(p + 18) & 8) ? angle_atan2(-e.get<int16_t>(a + 0x99),e.get<int16_t>(a + 0x95),angles) & 16383 : 0);
+        continue;
+      }
+      e.put<int16_t>(p,0); ++removed; continue;
+    }
+    auto const delay{narrow32(int64_t{e.get(p + 2)} - e.get(0x462b70) + 168)};
+    if(delay > 0) { next = std::min(next,delay); continue; }
+    e.put<int16_t>(p,0); ++removed;
+    if(auto const a{e.find(id)}) {
+      e.put<uint8_t>(a + 0x8b,e.get<uint8_t>(a + 0x8b) & ~bit);
+      if(e.get<uint8_t>(0x482860) & 4) { record(id,e.get<uint8_t>(a + 0x8b)); }
+    }
+  }
+  e.put(country + 1,e.get(country + 1) - removed); return next;
+}
+
 } // namespace flanker::simulation::detail

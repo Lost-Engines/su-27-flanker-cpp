@@ -28,6 +28,7 @@ public:
   explicit input_recorder(bool correct_angles = false) : correct_angles{correct_angles} {}
   void key(uint8_t code,uint32_t modifiers);
   void controls(recorded_controls const &values);
+  void packet(recorded_packet const &packet);
   void tick();
   bytes const &output() const { return data; }
   bytes finish() const;
@@ -36,7 +37,7 @@ private:
   bytes data{13,0}, keys, changes;
   recorded_controls last{};
   uint8_t delta{0}, tag{0};
-  void flush();
+  void flush(recorded_packet const *packet = nullptr);
 };
 
 class input_playback {
@@ -44,6 +45,8 @@ public:
   explicit input_playback(recording source);
   recorded_controls controls{};
   bool manual_camera{false};
+  std::function<void(recorded_packet const &)> packet = [](auto const &) { throw format_error{"network recording receiver is not connected"}; };
+  bool has_network_packets() const;
   bool apply(uint32_t tick,std::function<void(uint8_t)> const &key);
   uint32_t end_tick() const { return source.end_tick; }
 private:

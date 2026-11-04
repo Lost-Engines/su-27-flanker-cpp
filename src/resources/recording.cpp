@@ -1,5 +1,6 @@
 #include "recording.h"
 #include <limits>
+#include <algorithm>
 
 namespace flanker {
 recording decode_recording(std::span<uint8_t const> const data) {
@@ -34,9 +35,13 @@ bool recorded_view_key(uint8_t const code) {
   default: return false;
   }
 }
-void input_recorder::flush() {
-  data.push_back(delta); data.push_back(tag | 0x60);
+void input_recorder::flush(recorded_packet const *const packet) {
+  data.push_back(delta); data.push_back(tag | 0x60 | (packet ? 16 : 0));
   data.insert(data.end(),keys.begin(),keys.end()); data.insert(data.end(),changes.begin(),changes.end());
+  if(packet) {
+    auto const add{[&](auto value) { for(size_t j{0}; j<sizeof(value); ++j) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value)>>(8*j))); } }};
+    add(static_cast<uint16_t>(packet->payload.size())); add(packet->first); add(packet->second); data.insert(data.end(),packet->payload.begin(),packet->payload.end());
+  }
   delta = tag = 0; keys.clear(); changes.clear();
 }
 void input_recorder::key(uint8_t const code,uint32_t const modifiers) {
@@ -54,6 +59,10 @@ void input_recorder::controls(recorded_controls const &values) {
   if(last[7] != values[7]) { add(7,bit); }
   if(mask) { tag |= 128; changes = {mask}; changes.insert(changes.end(),words.begin(),words.end()); }
 }
+void input_recorder::packet(recorded_packet const &value) {
+  if(value.first>=16 || value.payload.size()>500) { throw format_error{"invalid recorded network packet"}; }
+  flush(&value);
+}
 void input_recorder::tick() {
   if(tag) { flush(); delta = 1; }
   else if(++delta == 255) { data.push_back(255); delta = 0; }
@@ -61,14 +70,14 @@ void input_recorder::tick() {
 bytes input_recorder::finish() const {
   auto copy{*this}; if(copy.tag) { copy.flush(); } copy.data.push_back(copy.delta); return copy.data;
 }
-input_playback::input_playback(recording source) : source{std::move(source)} {
-  for(auto const &frame : this->source.frames) { if(frame.packet) { throw format_error{"network recording requires network simulation"}; } }
-}
+input_playback::input_playback(recording source) : source{std::move(source)} {}
+bool input_playback::has_network_packets() const { return std::ranges::any_of(source.frames,[](auto const &f) { return f.packet.has_value(); }); }
 bool input_playback::apply(uint32_t const tick,std::function<void(uint8_t)> const &key) {
   while(cursor < source.frames.size() && source.frames[cursor].tick <= tick) {
     auto const &frame{source.frames[cursor++]};
     for(auto code : frame.keys) { if(code && !(manual_camera && recorded_view_key(code))) { key(code); } }
     for(size_t j{0}; j < 8; ++j) { if(frame.controls[j]) { controls[j] = *frame.controls[j]; } }
+    if(frame.packet) { packet(*frame.packet); }
   }
   return tick < source.end_tick || cursor < source.frames.size();
 }

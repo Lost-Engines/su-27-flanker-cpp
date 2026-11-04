@@ -581,3 +581,7 @@ target_link_libraries(flanker_session_commands_check PRIVATE flanker_core)
 add_executable(flanker_session_flow_check tools/session_flow_check.cpp)
 configure_first_party(flanker_session_flow_check)
 target_link_libraries(flanker_session_flow_check PRIVATE flanker_core)
+
+add_executable(flanker_world_network_check tools/world_network_check.cpp)
+configure_first_party(flanker_world_network_check)
+target_link_libraries(flanker_world_network_check PRIVATE flanker_core)

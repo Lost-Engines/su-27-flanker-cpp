@@ -15,6 +15,7 @@ public:
   std::function<void(uint32_t)> missile_trail;
   std::function<void(uint16_t,uint32_t)> defer_activation;
   std::function<void(uint32_t)> move_fine;
+  void connect_registry();
   void receive(uint8_t owner,uint16_t identifier,binary_reader &input);
   void send_update(uint32_t actor,bool reliable);
   void activate(uint16_t identifier);

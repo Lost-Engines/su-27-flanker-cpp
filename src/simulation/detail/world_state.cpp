@@ -68,6 +68,7 @@ void world_state::insert_actor(uint32_t const p,std::optional<uint16_t> const su
   reference(p + 12, u(address)); reference(address, p); put<uint16_t>(p + 16, identifier);
   if(supplied) { put(0x4645dc,int64_t{get(0x4645dc)}+1); }
   if(u(p + 0x87) & 0x108) { log(0x44, p, 0); }
+  if(!supplied && (get<uint8_t>(0x482860) & 1) && get<uint8_t>(p + 0xa1)) { send_created_actor(p); }
 }
 
 void world_state::remove_actor(uint32_t const p) {
@@ -77,9 +78,14 @@ void world_state::remove_actor(uint32_t const p) {
   if(head == p) { reference(0x482450, u(p + 8)); }
   else {
     auto q{head}; size_t count{0}; while(q && u(q + 8) != p) { check_chain(++count); q = u(q + 8); }
-    if(q) { put<uint32_t>(q + 8, u(p + 8)); }
+    if(q) {
+      if((get<uint8_t>(0x482860) & 1) && (u(p + 0x87) & 0x100000)) { send_removed_actor(get<uint16_t>(p + 16)); }
+      put<uint32_t>(q + 8, u(p + 8));
+    }
   }
-  put<uint32_t>(p + 0x87, u(p + 0x87) & 0xffff7f00); auto node{u(0x46444c)};
+  put<uint32_t>(p + 0x87, u(p + 0x87) & 0xffff7f00);
+  if((get<uint8_t>(0x482860) & 1) && (u(p + 0x87) & 0x100000)) { send_removed_actor(get<uint16_t>(p + 16)); }
+  auto node{u(0x46444c)};
   if(node) {
     if(u(node) == p) { put<uint32_t>(0x46444c, u(node + 4)); }
     else {
@@ -99,6 +105,11 @@ void world_state::deactivate(uint32_t const p) {
 }
 
 uint32_t world_state::enqueue(actor_event const &event) {
+  if((get<uint8_t>(0x482860) & 4) && event.recipient && (static_cast<uint16_t>(event.recipient) & 0xf000) != get<uint16_t>(0x4645e8)) {
+    // Codes 1–4 and 8 go down both channels in the original, in this order.
+    if((event.code >= 1 && event.code <= 4) || event.code == 8) { send_event(event,false); }
+    send_event(event,true); return 0;
+  }
   auto const p{allocate(12)}; blocks.insert_or_assign(p, bytes(12)); put<uint32_t>(p, u(0x4645f0));
   put<int16_t>(p + 4, event.sender); put<int16_t>(p + 6, event.recipient); put<int16_t>(p + 8, event.code); put<int16_t>(p + 10, event.value);
   put<uint32_t>(0x4645f0, p); return p;

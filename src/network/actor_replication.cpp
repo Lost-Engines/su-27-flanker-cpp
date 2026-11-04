@@ -1,5 +1,6 @@
 #include "actor_replication.h"
 #include "remote_aircraft.h"
+#include "render/actor_animation.h"
 #include "simulation/detail/aircraft.h"
 
 namespace flanker::network {
@@ -39,6 +40,15 @@ uint32_t create_remote_actor(simulation::detail::world_state &e,uint8_t const ty
   if(vt==0x45e4b0) { e.put<uint32_t>(a+0xb0,0); e.put<uint32_t>(a+0xb4,0); }
   if(timer) { e.put<uint16_t>(a+timer,0); e.put<uint8_t>(a+timer+2,0); for(uint32_t j{3}; j<6; ++j) { e.put<uint8_t>(a+timer+j,1); } }
   return a;
+}
+void actor_replication::connect_registry() {
+  e.send_created_actor = [this](uint32_t a) { auto const kind{actor_class(e,a)}; send_update(a,kind!=0x300f && kind!=0x3010); };
+  e.send_removed_actor = [this](uint16_t id) { outbox.append(true,e.get<uint32_t>(0x462b88),id,std::array<uint8_t,1>{0}); };
+  e.send_event = [this](simulation::detail::actor_event const &v,bool reliable) {
+    bytes payload;
+    for(auto field:{v.sender,v.code,v.value}) { payload.push_back(static_cast<uint8_t>(field)); payload.push_back(static_cast<uint8_t>(static_cast<uint16_t>(field)>>8)); }
+    outbox.append(reliable,e.get<uint32_t>(0x462b88),static_cast<uint16_t>(v.recipient),payload);
+  };
 }
 void actor_replication::receive(uint8_t const owner,uint16_t const identifier,binary_reader &input) {
   auto const flags{e.get<uint8_t>(0x482860)}; if(!(flags&16)) { return; }

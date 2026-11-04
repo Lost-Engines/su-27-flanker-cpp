@@ -171,17 +171,7 @@ int32_t mission_runtime::implementation::player_call(player_request const kind,s
 }
 
 int32_t mission_runtime::implementation::expire_contacts(uint32_t const country) {
-  if(e.get<uint8_t>(country) & 128) { throw format_error{"network contact expiry requested in offline mission"}; }
-  int32_t remaining{e.get(country + 1)}, removed{0}, next{168};
-  for(uint32_t p{country + 5}; remaining; p += 22) {
-    if(p >= country + 885) { throw format_error{"invalid contact expiry count"}; }
-    auto const id{e.get<int16_t>(p)}; if(!id) { continue; } --remaining;
-    auto const delay{narrow32(int64_t{e.get(p + 2)} - e.get(0x462b70) + 168)};
-    if(delay > 0) { next = std::min(next,delay); continue; }
-    e.put<int16_t>(p,0); ++removed;
-    if(auto const a{e.find(id)}) { e.put<uint8_t>(a + 0x8b,e.get<uint8_t>(a + 0x8b) & ~(1U << (e.get<uint8_t>(country) & 7))); }
-  }
-  e.put(country + 1,e.get(country + 1) - removed); return next;
+  return expire_shared_contacts(e,angles,country,surface_sensors.record_contact);
 }
 uint32_t mission_runtime::implementation::run_task(uint32_t const task) {
   switch(e.get<uint32_t>(task)) {

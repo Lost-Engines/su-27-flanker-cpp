@@ -35,6 +35,12 @@ public:
   std::function<void(uint32_t, int32_t)> enter_other_waypoint = [](uint32_t, int32_t) { throw format_error{"AI wingman waypoint entry is not connected"}; };
   std::function<void()> countermeasure = [] { throw format_error{"AI countermeasure creation is not connected"}; };
   std::function<void(int16_t, uint8_t)> record_contact = [](int16_t, uint8_t) { throw format_error{"contact recording is not connected"}; };
+  std::function<bool()> collision = []() -> bool { throw format_error{"AI collision scheduling is not connected"}; };
+  std::function<void(vector3i const &)> impact = [](vector3i const &) { throw format_error{"AI impact creation is not connected"}; };
+  std::function<int32_t(int32_t)> other_behaviour = [](int32_t) -> int32_t { throw format_error{"unrecognised AI behaviour"}; };
+  int32_t advance_route();
+  int32_t manoeuvre(flight::terrain_queries const &terrain, flight::airports const &airports);
+  int32_t tick(flight::terrain_queries const &terrain, flight::airports const &airports);
   void incoming_missile(uint32_t missile);
   int32_t evade(flight::terrain_queries const &terrain);
   void report_contact(uint32_t country, uint32_t target, uint16_t flags);

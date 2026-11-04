@@ -300,8 +300,7 @@ after extending the shared state reader to support Q17 bases.
 
 A startup sweep reaches the first player tick in all 46 installed missions that
 contain a player slot. The remaining six missions have no player slot. This
-checks loading and player setup, rather than mission completion. AI-specific
-construction and mission population still need to connect the shared routines.
+checks loading and player setup, rather than mission completion. Mission population still needs to connect the shared routines.
 
 
 ## AI construction and route steering
@@ -319,8 +318,7 @@ following match 9,600 original cases. The comparisons cover complete actor
 records, including both precision levels of the orientation basis, phase changes,
 steering requests and return values. `flanker_ai_navigation_check INSTALLATION
 FIXTURES` reads AIN1 fixtures. Both suites pass address and undefined-behaviour
-sanitizers. Mission placement, outer AI updates, airport procedures and combat
-still need to be connected; these results cover the named routines.
+sanitizers. Mission placement still needs integration; these results cover the named routines.
 
 
 ## AI preparation, terrain avoidance and airport procedures
@@ -346,11 +344,11 @@ orders, the special manoeuvre and sending an order to an eligible wingman.
 Actor records, reference counts, ordered events and return values are compared.
 The original tests supply actor ID lookup; C++ seeds its tested registry for
 that boundary. `flanker_formation_check` reads FCH1 fixtures. Close formation
-steering and combat behaviour remain separate work.
+steering and combat have their own comparisons below.
 
 These preparation, terrain, airport and formation suites also pass address and
 undefined-behaviour sanitizers. They establish the component behaviour; complete
-mission population and continuous C++ AI flight still need integration checks.
+mission population remains separate from the continuous flight checks below.
 
 ## Pursuit and formation flight
 
@@ -368,8 +366,8 @@ the original. Both Q14 and Q17 bases are compared. `flanker_ai_formation_check`
 reads AIF1 fixtures. Waypoint entry and parachute creation are recorded at the
 interface; the full formation cases execute the real chain manipulation.
 
-Both suites pass address and undefined-behaviour sanitizers. Complete AI ticks,
-combat and mission population remain integration work.
+Both suites pass address and undefined-behaviour sanitizers. Complete AI ticks
+and combat are checked separately below; mission population remains integration work.
 
 ## AI air combat decisions
 
@@ -416,3 +414,29 @@ randomness and spatial target results are controlled; waypoint entry and effect
 creation are recorded. Contact recording/network output is disabled in these
 offline checks. `flanker_ai_defence_check` reads AID1 fixtures. The suite also
 passes address and undefined-behaviour sanitizers.
+
+
+## Continuous AI flights and native-game capture
+
+The complete outer AI tick now joins preparation, behaviour dispatch, waypoint
+advancement, defensive work and collision scheduling. Six solo flights match
+33,252 original ticks and every intervening movement call: 16,625 legacy steps
+and 133,000 fine steps. Takeoff, route loops and landing run for up to 6,400 ticks
+per flight. State is seeded once at each flight's beginning; C++ then advances
+its own state continuously. Full actor/global bytes, return values and ordered
+side effects are compared. These fixtures execute the original waypoint,
+airport, terrain and movement routines without replacing them.
+
+The same C++ implementation also matches all 256 complete AI ticks from the
+native AIR6 capture and 255 between-tick movement intervals. Tick comparisons
+check all captured actor bytes; movement comparisons cover simulation pose and
+angular rates, excluding display/animation writes performed elsewhere in the
+original frame. `flanker_ai_sequence_check` reads both local AIS1 datasets.
+Both continuous and native-capture checks pass address and undefined-behaviour
+sanitizers.
+
+These are solo flight scenarios. The collision branch handles terrain; scenery
+and other-aircraft queries are deliberately not due, and are rejected if they
+reach this isolated scheduler. Threat search has no targets; group/audio/effect
+requests are recorded. Full mission population, object collision, actor event
+routing and projectile integration still need their own checks.

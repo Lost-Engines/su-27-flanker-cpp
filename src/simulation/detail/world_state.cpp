@@ -49,17 +49,24 @@ uint32_t world_state::next_actor(uint32_t &cursor, uint32_t const mask) const {
   return 0;
 }
 
-void world_state::register_actor(uint32_t const p) {
+void world_state::register_actor(uint32_t const p) { insert_actor(p,{}); }
+void world_state::register_remote_actor(uint32_t const p,uint16_t const identifier) { insert_actor(p,identifier); }
+void world_state::insert_actor(uint32_t const p,std::optional<uint16_t> const supplied) {
   if(!p) { return; }
   auto const flags{u(p + 0x87)}; put<uint32_t>(p + 0x87, flags | 0x8000);
   if(flags & 0x800) { update_placement(p); }
   if(!(flags & 0x86000)) {
     auto const node{allocate(8)}; blocks.insert_or_assign(node, bytes(8)); reference(node, p); put<uint32_t>(node + 4, u(0x46444c)); put<uint32_t>(0x46444c, node);
   } else { put<uint32_t>(p + 8, u(0x482450)); reference(0x482450, p); }
-  put(0x4645dc, int64_t{get(0x4645dc)} + 1);
-  uint16_t const identifier{static_cast<uint16_t>(((u(0x4645e4) + u(0x4645e0)) & 0xfff) | get<uint16_t>(0x4645e8))}; put(0x4645e4, identifier);
+  uint16_t identifier;
+  if(supplied) { identifier = *supplied; }
+  else {
+    put(0x4645dc, int64_t{get(0x4645dc)} + 1);
+    identifier = static_cast<uint16_t>(((u(0x4645e4) + u(0x4645e0)) & 0xfff) | get<uint16_t>(0x4645e8)); put(0x4645e4, identifier);
+  }
   uint32_t const address{0x482458 + bucket(narrow16(identifier)) * 4U};
   reference(p + 12, u(address)); reference(address, p); put<uint16_t>(p + 16, identifier);
+  if(supplied) { put(0x4645dc,int64_t{get(0x4645dc)}+1); }
   if(u(p + 0x87) & 0x108) { log(0x44, p, 0); }
 }
 

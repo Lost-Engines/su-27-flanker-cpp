@@ -44,7 +44,7 @@ void actor_animation::aircraft(uint32_t const a, shape_pose &pose, bool const pl
   v.actuators = {e.get<uint16_t>(a + 0x107),e.get<uint16_t>(a + 0x109),e.get(a + 0x10b),{}};
   for(uint32_t j{0}; j < 7; ++j) { v.actuators.values[j] = e.get<int16_t>(a + 0x10f + j * 2); }
   v.speed = e.get(a + 0x91); v.alpha = e.get<int16_t>(a + 0xeb); v.beta = e.get<int16_t>(a + 0xed); v.mach = e.get<int16_t>(a + 0xf1);
-  v.angular_rates = e.vector(a + 0xf3); v.airborne = e.get(a + 0x1d8) != 0;
+  v.angular_rates = e.vector(a + 0xf3); v.airborne = player && e.get(a + 0x1d8) != 0;
   auto const count{e.get<int16_t>(e.get<uint32_t>(a + 0x125))};
   if(count < 0 || count > 12) { throw format_error{"invalid scene aircraft pylon count"}; }
   for(int j{1}; j < count; ++j) {
@@ -59,6 +59,9 @@ void actor_animation::aircraft(uint32_t const a, shape_pose &pose, bool const pl
     if(pointer) { cache.basis = e.basis(pointer); cache.position = e.vector<int32_t>(pointer + 18); input.cache = &cache; input.cache_valid = e.get(0x4645cc) != 0; }
     animation.player(v,pose,input);
     if(pointer) { e.set_basis(pointer,cache.basis); e.set_vector(pointer + 18,cache.position); e.put(0x4645cc,input.cache_valid); }
+  } else if(e.get<uint32_t>(a) == 0x45e858) {
+    v.damaged = (e.get<uint8_t>(a + 0x17c) & 128) != 0;
+    animation.ai(v,pose,e.get(0x462b70));
   } else {
     // The mission AI uses 0x449580: body attitude and optional rear gun turret.
     v.damaged = !(e.get<uint32_t>(a + 0x87) & 8);
@@ -120,8 +123,9 @@ void actor_animation::surface(uint32_t const a, shape_pose &pose, int const kind
 
 void actor_animation::write(uint32_t const a, shape_pose &pose) {
   switch(actor_class(e,a)) {
+  case 0x3003: pose.count = 0; break;
   case 0x3005: aircraft(a,pose,true); break;
-  case 0x3006: aircraft(a,pose,false); break;
+  case 0x3002: case 0x3006: aircraft(a,pose,false); break;
   case 0x3007: pose.count = 2; pose.parameters[0] = 0; pose.parameters[1] = narrow16(e.get(a + 0xa6)); break;
   case 0x3008: pose.count = 1; pose.parameters[0] = e.get<int16_t>(a + 0xa6); break;
   case 0x300a: surface(a,pose,1); break;

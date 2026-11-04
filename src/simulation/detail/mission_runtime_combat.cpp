@@ -1,5 +1,6 @@
 #include "mission_runtime_state.h"
 #include <format>
+#include "network/remote_aircraft.h"
 #include "simulation/detail/ballistic_actor.h"
 #include "simulation/detail/bomb.h"
 #include "simulation/detail/effects.h"
@@ -69,6 +70,7 @@ void mission_runtime::implementation::explode(uint32_t const source,uint32_t con
 int32_t mission_runtime::implementation::tick_actor(uint32_t const a) {
   switch(e.get<uint32_t>(a)) {
   case 0x45e0e8: return player.main_tick();
+  case 0x45e858: return network::remote_aircraft{e,a}.tick();
   case 0x45e710:
     try { return ai(a).tick(terrain,airports); }
     catch(format_error const &error) { throw format_error{std::format("AI actor {:#x}, route {:#x}, waypoint {}/{}: {}",a,e.get<uint32_t>(a + 0x103),e.get<int16_t>(a + 0xff),e.get<int16_t>(a + 0x101),error.what())}; }
@@ -104,7 +106,7 @@ int32_t mission_runtime::implementation::tick_actor(uint32_t const a) {
   case 0x45ea00: {
     temporary_state scratch{e,244}; e.put(scratch.address() + 240,0); surface_sensors.search(a + 0xcb,scratch.address(),scratch.address() + 240); return 0;
   }
-  case 0x45e8c0: case 0x45e910: case 0x45e960: case 0x45e9b0: case 0x45ea50: return 0;
+  case 0x45e2a8: case 0x45e8c0: case 0x45e910: case 0x45e960: case 0x45e9b0: case 0x45ea50: return 0;
   default: throw format_error{"unknown actor main tick"};
   }
 }
@@ -112,6 +114,8 @@ void mission_runtime::implementation::move_actor(uint32_t const a,bool const fin
   switch(e.get<uint32_t>(a)) {
   case 0x45e0e8: player.movement_step(fine); break;
   case 0x45e710: detail::move_aircraft(e,a,fine); break;
+  case 0x45e858: network::remote_aircraft{e,a}.move(fine); break;
+  case 0x45e2a8: break;
   case 0x45e4b0: case 0x45e1e8: case 0x45ebb0: move_projectile(e,a,fine); break;
   case 0x45e6c0: case 0x45e670: case 0x45e808: detail::move_actor(e,a,fine); break;
   default: throw format_error{"unknown actor movement"};
@@ -121,6 +125,7 @@ void mission_runtime::implementation::event(uint32_t const a,actor_event const &
   switch(e.get<uint32_t>(a)) {
   case 0x45e0e8: player.handle_event(v); break;
   case 0x45e710: ai(a).handle_event(v); break;
+  case 0x45e858: network::remote_aircraft{e,a}.event(v.code); break;
   case 0x45e4b0: missile_actor{e,a}.event(v.code); break;
   default: break; // The other recovered actor classes inherit the empty event method.
   }

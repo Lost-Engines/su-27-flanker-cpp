@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <optional>
 #include "io/address_space.h"
 
 namespace flanker::simulation::detail {
@@ -30,6 +31,7 @@ public:
   uint32_t find(int16_t identifier) const;
   uint32_t next_actor(uint32_t &cursor, uint32_t mask) const;
   void register_actor(uint32_t actor);
+  void register_remote_actor(uint32_t actor,uint16_t identifier);
   void remove_actor(uint32_t actor);
   void deactivate(uint32_t actor);
   uint32_t enqueue(actor_event const &event);
@@ -37,6 +39,7 @@ public:
   void main_tick(uint32_t guard_address);
   int32_t ownership_check(uint32_t task);
 private:
+  void insert_actor(uint32_t actor,std::optional<uint16_t> identifier);
   uint32_t next_address{0x20000000};
   uint32_t u(uint32_t address) const { return get<uint32_t>(address); }
 };

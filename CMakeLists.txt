@@ -15,6 +15,7 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/network/actor_replication.cpp src/network/actor_replication.h
   src/network/transport.cpp src/network/transport.h
   src/network/session_protocol.cpp src/network/session_protocol.h
   src/network/remote_aircraft.cpp src/network/remote_aircraft.h
@@ -566,3 +567,7 @@ target_link_libraries(flanker_session_protocol_check PRIVATE flanker_core)
 add_executable(flanker_transport_check tools/transport_check.cpp)
 configure_first_party(flanker_transport_check)
 target_link_libraries(flanker_transport_check PRIVATE flanker_core)
+
+add_executable(flanker_actor_replication_check tools/actor_replication_check.cpp)
+configure_first_party(flanker_actor_replication_check)
+target_link_libraries(flanker_actor_replication_check PRIVATE flanker_core)

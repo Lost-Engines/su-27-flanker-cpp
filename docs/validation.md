@@ -1547,3 +1547,28 @@ object. The reconstruction skips that write. Native comparisons exclude this
 out-of-object write and seed the full duplicate window to avoid dependence on
 the original partial-clear fault. These checks do not yet cover initial client
 discovery, IPX packet padding or complete mission synchronisation.
+
+
+## Actor replication and creation
+
+`flanker_actor_replication_check INSTALL FIXTURE` matches **8,048** original
+operations: all 256 factory class bytes repeated eight times, 3,000 explicit-ID
+registrations and 3,000 receive dispatches. Checks compare every supplied and
+live allocated byte, allocation order, input consumption, callback order and
+requests for missing actors. Cases cover ownership forwarding, partial updates,
+new actors, missing missile targets, ignored classes and signed lag catch-up.
+
+The native actor decoder and registry execute. Tick/movement, delayed scheduling,
+trail construction and destruction are observed interfaces. This establishes
+receive dispatch, not a complete networked mission. Release and ASan/UBSan pass.
+NAR1 SHA-256:
+`210592c126f2f1c02cd6a36b61d064035d35b1d686fafe3691fbe135dd071f5d`.
+The existing 12,144 registry/event-loop comparisons still pass.
+
+The mission runtime now recognises remote-aircraft ticks, movement, events and
+destruction, plus the surface proxy's empty callbacks. Model pose comparisons
+now include 2,000 remote-aircraft cases, bringing the complete scene animation
+bridge suite to **9,000**. SAP1 SHA-256:
+`26ab436d8911a710a288ab79eab4ec054aeafed6868d773821b0da93af8e72ec`.
+These pass sanitizers. The startup weapon-ID initialiser at `0x450230` is also
+reproduced; weapon definitions contain zero IDs in the file before it runs.

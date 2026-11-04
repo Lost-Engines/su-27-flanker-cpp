@@ -70,6 +70,8 @@ void mission_runtime::implementation::initialise() {
     e.put<uint8_t>(p + 15,data.shapes_archive.at(name + ".ssh").at(7));
     for(uint32_t j{0}; j < 3; ++j) { e.put<int16_t>(std::array<uint32_t,3>{0x480330,0x4808e0,0x480608}[j] + model * 2U,m.extents[j]); }
   }
+  // Static initialiser 0x450230 stores the wire ID in each weapon definition.
+  for(uint16_t id{1}; id < 69; ++id) { e.put<uint8_t>(weapons.at(id).address,id); }
   construct_aircraft(e,player_address,0x4663e0); e.put<uint32_t>(player_address,0x45e0e8);
 }
 

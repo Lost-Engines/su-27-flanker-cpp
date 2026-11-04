@@ -258,6 +258,26 @@ void shape_tests() {
   rejects([&] { flanker::shape invalid{data}; }, "SSH pointer before base");
 }
 
+void colour_layer_tests() {
+  using namespace flanker;
+  auto const rgba{[](uint8_t r,uint8_t g,uint8_t b) { return std::bit_cast<uint32_t>(std::array<uint8_t,4>{r,g,b,255}); }};
+  framebuffer scene{4,4}; scene.clear(1); scene.scene_palette[1] = {10,20,30}; scene.scene_palette[2] = {80,90,100};
+  scene.colour_pixels.assign(16,rgba(200,100,50)); scene.colour_coverage.assign(16,255);
+  scene.write(1,2); scene.fill(4,2,2);
+  auto pixels{scene.rgba(scene.scene_palette)};
+  check(pixels[0] == rgba(200,100,50) && pixels[1] == rgba(80,90,100) && pixels[4] == pixels[1],"indexed overlays replace true-colour pixels");
+  framebuffer clipped{2,2}; clipped.inherit_backend(scene); clipped.copy_span(0,scene,0,2); clipped.copy_span(2,scene,4,2);
+  clipped.write(0,1); scene.copy_span(0,clipped,0,2);
+  check(scene.rgba(scene.scene_palette)[0] == rgba(10,20,30) && scene.colour_coverage[1] == 0,"clipped cockpit overlays retain coverage");
+  framebuffer mirror{4,4}; mirror.copy_span(0,scene,0,16); mirror.tint_colours(8192,{0,0,0});
+  pixels = mirror.rgba(scene.scene_palette);
+  check(pixels[2] == rgba(100,50,25) && pixels[1] == rgba(80,90,100),"G effects tint interpolated colours without tinting indexed overlays twice");
+  framebuffer map{4,4}; map.clear(2); mirror.copy_span(0,map,0,16);
+  check(mirror.rgba(scene.scene_palette) == map.rgba(scene.scene_palette),"tactical map replaces previous true-colour world");
+  scene.clear(1); check(scene.colour_coverage.empty() && scene.colour_pixels.empty(),"next frame clears old scene colours");
+  rejects([&] { scene.copy_span(15,map,0,2); },"framebuffer span overflow");
+}
+
 void mission_tests() {
   flanker::bytes data(51, 0);
   data[0] = 'F'; data[1] = 'M'; data[2] = '1'; data[3] = '0';
@@ -283,6 +303,7 @@ int main() {
   try {
     network_tests();
     rendering_tests();
+    colour_layer_tests();
     flight_tests();
     terrain_font_tests();
     binary_tests();

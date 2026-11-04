@@ -18,8 +18,8 @@ std::filesystem::path checked_image(std::filesystem::path const &directory) {
 
 } // namespace
 
-game_data::game_data(std::filesystem::path const &directory,bool const legacy_terrain)
-  : image{checked_image(directory)}, shapes_archive{read_file(find_file(directory, "shplib.lbb"))}, maps_archive{read_file(find_file(directory, legacy_terrain ? "map0.lbb" : "map.lbb"))}, cockpit_archive{read_file(find_file(directory, "fs.lbb"))}, legacy_terrain{legacy_terrain} {
+game_data::game_data(std::filesystem::path const &directory,bool const legacy_terrain,bool const alternate_terrain)
+  : image{checked_image(directory)}, shapes_archive{read_file(find_file(directory, "shplib.lbb"))}, maps_archive{read_file(find_file(directory, legacy_terrain ? "map0.lbb" : "map.lbb"))}, cockpit_archive{read_file(find_file(directory, "fs.lbb"))}, legacy_terrain{legacy_terrain}, alternate_terrain{alternate_terrain} {
   /// The layout fingerprint selects the recovered table addresses, not executable code.
   for(auto const &[name, data] : shapes_archive.members()) {
     if(name.ends_with(".ssh")) {
@@ -28,7 +28,7 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
   }
   for(auto const &[name, data] : maps_archive.members()) {
     if(name.ends_with(".map")) {
-      terrain.emplace(name, decode_terrain(data, name));
+      terrain.emplace(name, decode_terrain(data, name,alternate_terrain));
     }
   }
   auto const &raw{shapes_archive.at("shplib.bin")};
@@ -64,12 +64,12 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
   }
 }
 
-void game_data::select_terrain(std::filesystem::path const &directory,bool const legacy) {
-  if(legacy == legacy_terrain) { return; }
+void game_data::select_terrain(std::filesystem::path const &directory,bool const legacy,bool const alternate) {
+  if(legacy == legacy_terrain && alternate == alternate_terrain) { return; }
   archive replacement{read_file(find_file(directory,legacy ? "map0.lbb" : "map.lbb"))};
   std::map<std::string,terrain_tile> decoded;
-  for(auto const &[name,raw] : replacement.members()) { if(name.ends_with(".map")) { decoded.emplace(name,decode_terrain(raw,name)); } }
-  maps_archive = std::move(replacement); terrain = std::move(decoded); legacy_terrain = legacy;
+  for(auto const &[name,raw] : replacement.members()) { if(name.ends_with(".map")) { decoded.emplace(name,decode_terrain(raw,name,alternate)); } }
+  maps_archive = std::move(replacement); terrain = std::move(decoded); legacy_terrain = legacy; alternate_terrain = alternate;
 }
 
 } // namespace flanker

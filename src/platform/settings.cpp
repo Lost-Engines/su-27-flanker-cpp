@@ -56,6 +56,7 @@ game_settings load_settings() {
     while(in >> key) {
       if(key == "joystick") { in >> s.joystick; }
       else if(key == "mirrors") { in >> s.mirrors; }
+      else if(key == "smooth") { in >> s.smooth; }
       else if(key == "sound") { in >> s.sound; }
       else if(key == "detail") { in >> s.detail; }
       else if(key == "device") { in >> s.device_index >> std::quoted(s.device_guid) >> std::quoted(s.device_name); }
@@ -73,7 +74,7 @@ game_settings load_settings() {
 void save_settings(game_settings const &s) {
   validate(s); auto const directory{user_config_directory()}; std::filesystem::create_directories(directory);
   std::ostringstream out;
-  out << "FLANKER_OPTIONS 1\njoystick " << s.joystick << "\nmirrors " << s.mirrors << "\nsound " << s.sound << "\ndetail " << s.detail << "\ndevice " << s.device_index << ' ' << std::quoted(s.device_guid) << ' ' << std::quoted(s.device_name) << "\naxes";
+  out << "FLANKER_OPTIONS 1\njoystick " << s.joystick << "\nmirrors " << s.mirrors << "\nsmooth " << s.smooth << "\nsound " << s.sound << "\ndetail " << s.detail << "\ndevice " << s.device_index << ' ' << std::quoted(s.device_guid) << ' ' << std::quoted(s.device_name) << "\naxes";
   for(auto x : s.axes) { out << ' ' << x; } out << "\ninvert";
   for(auto x : s.invert) { out << ' ' << x; } out << "\ncentres";
   for(auto x : s.centres) { out << ' ' << x; } out << "\ndead_zone " << s.dead_zone << "\nbuttons";
@@ -131,24 +132,25 @@ void settings_menu::change(int direction) {
   } else if(selection == 15) { value.sound = (value.sound + direction + 3) % 3; }
   else if(selection == 16) { value.mirrors = !value.mirrors; }
   else if(selection == 17) { value.detail = (value.detail + direction + 4) % 4; }
+  else if(selection == 18) { value.smooth = !value.smooth; }
 }
 settings_menu::action settings_menu::update(window const &input) {
   if(input.pressed(GLFW_KEY_ESCAPE)) { return action::cancel; }
   if(input.pressed(GLFW_KEY_ENTER)) { return action::apply; }
   if(input.pressed(GLFW_KEY_C)) { calibrate(); }
-  if(input.pressed(GLFW_KEY_DOWN)) { selection = (selection + 1) % 18; }
-  if(input.pressed(GLFW_KEY_UP)) { selection = (selection + 17) % 18; }
+  if(input.pressed(GLFW_KEY_DOWN)) { selection = (selection + 1) % 19; }
+  if(input.pressed(GLFW_KEY_UP)) { selection = (selection + 18) % 19; }
   if(input.pressed(GLFW_KEY_LEFT)) { change(-1); } if(input.pressed(GLFW_KEY_RIGHT) || input.pressed(GLFW_KEY_SPACE)) { change(1); }
   if(input.clicked) { if(auto const point = input.pointer()) {
     if((*point)[1] >= 432) { return (*point)[0] >= 320 ? action::apply : action::cancel; }
-    if((*point)[1] >= 64 && (*point)[1] < 64+18*18) { selection = ((*point)[1]-64)/18; change((*point)[0] < 320 ? -1 : 1); }
+    if((*point)[1] >= 64 && (*point)[1] < 64+19*18) { selection = ((*point)[1]-64)/18; change((*point)[0] < 320 ? -1 : 1); }
   } }
   return action::none;
 }
 void settings_menu::draw(framebuffer &target) const {
   target.clear(24); large.draw(target,16,14,"FLIGHT OPTIONS",15);
   small.draw(target,16,40,"UP/DOWN: SELECT   LEFT/RIGHT: CHANGE   C: CALIBRATE CENTRES",7);
-  std::array<std::string,18> rows;
+  std::array<std::string,19> rows;
   rows[0] = std::string{"Controls: "} + (value.joystick ? "Joystick" : "Keyboard");
   rows[1] = "Device: " + (value.device_name.empty() ? "None selected" : value.device_name);
   std::array<std::string,4> const names{"Roll","Pitch","Rudder","Throttle"};
@@ -157,9 +159,10 @@ void settings_menu::draw(framebuffer &target) const {
   rows[15] = "Sound: "+std::array<std::string,3>{"All","Effects only","Off"}[static_cast<size_t>(value.sound)];
   rows[16] = std::string{"Rear-view mirrors: "}+(value.mirrors ? "On" : "Off");
   rows[17] = "Ground detail (next flight): "+std::array<std::string,4>{"None","Moderate","Most","All"}[static_cast<size_t>(value.detail)];
+  rows[18] = std::string{"Renderer (next flight): "}+(value.smooth ? "Smooth (OpenGL)" : "Flat (software)");
   for(size_t j{0}; j < rows.size(); ++j) { int const y{64+static_cast<int>(j)*18}; if(static_cast<int>(j)==selection) { fill(target,8,y-2,624,18,33); } small.draw(target,16,y,rows[j].substr(0,76),static_cast<int>(j)==selection ? 15 : 7); }
   std::string status{notice};
   if(status.empty()) { auto copy{value}; copy.joystick = true; if(auto const sample = sample_joystick(copy)) { status = "Input R/P/Y/T:"; for(auto v : sample->axes) { status += " "+std::to_string(v); } } else { status = "No usable joystick selected. Keyboard flight remains available."; } }
-  small.draw(target,16,400,status.substr(0,76),7); fill(target,0,432,640,48,33); large.draw(target,16,446,"ESC: CANCEL",15); large.draw(target,336,446,"ENTER: APPLY",15);
+  small.draw(target,16,416,status.substr(0,76),7); fill(target,0,432,640,48,33); large.draw(target,16,446,"ESC: CANCEL",15); large.draw(target,336,446,"ENTER: APPLY",15);
 }
 } // namespace flanker

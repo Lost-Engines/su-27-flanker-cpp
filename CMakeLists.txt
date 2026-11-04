@@ -286,6 +286,7 @@ target_link_libraries(flanker_audio_device PUBLIC Threads::Threads ${CMAKE_DL_LI
 
 add_executable(flanker
   src/platform/audio_output.cpp src/platform/audio_output.h
+  src/platform/opengl_scene.cpp src/platform/opengl_scene.h
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
   src/platform/mission_menu.cpp src/platform/mission_menu.h
@@ -615,3 +616,11 @@ target_link_libraries(flanker_alternate_render_check PRIVATE flanker_core)
 add_executable(flanker_opengl_submission_check tools/opengl_submission_check.cpp)
 configure_first_party(flanker_opengl_submission_check)
 target_link_libraries(flanker_opengl_submission_check PRIVATE flanker_core)
+
+add_executable(flanker_opengl_scene_check tools/opengl_scene_check.cpp src/platform/opengl_scene.cpp src/platform/window.cpp)
+configure_first_party(flanker_opengl_scene_check)
+target_link_libraries(flanker_opengl_scene_check PRIVATE flanker_core glfw OpenGL::GL)
+
+add_executable(flanker_opengl_marks_check tools/opengl_marks_check.cpp)
+configure_first_party(flanker_opengl_marks_check)
+target_link_libraries(flanker_opengl_marks_check PRIVATE flanker_core)

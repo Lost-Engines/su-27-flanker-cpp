@@ -59,7 +59,31 @@ framebuffer::framebuffer(int const width, int const height) : width{width}, heig
 }
 
 void framebuffer::clear(uint8_t const colour) {
-  std::fill(pixels.begin(), pixels.end(), colour);
+  std::fill(pixels.begin(), pixels.end(), colour); colour_pixels.clear(); colour_coverage.clear();
+}
+
+void framebuffer::tint_colours(int32_t strength,std::array<int32_t,3> const &colour) {
+  if(!strength) { return; }
+  for(size_t i{0}; i<colour_coverage.size(); ++i) { if(colour_coverage[i]) {
+    auto pixel{std::bit_cast<std::array<uint8_t,4>>(colour_pixels[i])};
+    for(size_t j{0}; j<3; ++j) { pixel[j] = static_cast<uint8_t>(pixel[j]-(narrow32(int64_t{pixel[j]-colour[j]}*strength)>>14)); }
+    colour_pixels[i] = std::bit_cast<uint32_t>(pixel);
+  } }
+}
+
+void framebuffer::fill(size_t at,size_t count,uint8_t colour) {
+  std::fill_n(pixels.begin()+static_cast<ptrdiff_t>(at),count,colour);
+  if(!colour_coverage.empty()) { std::fill_n(colour_coverage.begin()+static_cast<ptrdiff_t>(at),count,uint8_t{0}); }
+}
+
+void framebuffer::copy_span(size_t at,framebuffer const &source,size_t from,size_t count) {
+  if(at>pixels.size() || count>pixels.size()-at || from>source.pixels.size() || count>source.pixels.size()-from) { throw format_error{"framebuffer copy outside surface"}; }
+  std::copy_n(source.pixels.begin()+static_cast<ptrdiff_t>(from),count,pixels.begin()+static_cast<ptrdiff_t>(at));
+  if(!source.colour_coverage.empty()) {
+    if(colour_coverage.empty()) { colour_coverage.resize(pixels.size(),0); colour_pixels.resize(pixels.size()); }
+    std::copy_n(source.colour_coverage.begin()+static_cast<ptrdiff_t>(from),count,colour_coverage.begin()+static_cast<ptrdiff_t>(at));
+    std::copy_n(source.colour_pixels.begin()+static_cast<ptrdiff_t>(from),count,colour_pixels.begin()+static_cast<ptrdiff_t>(at));
+  } else if(!colour_coverage.empty()) { std::fill_n(colour_coverage.begin()+static_cast<ptrdiff_t>(at),count,uint8_t{0}); }
 }
 
 void framebuffer::polygon(draw_command const &command) {
@@ -138,23 +162,23 @@ void framebuffer::polygon(draw_command const &command) {
       size_t const begin{static_cast<size_t>(y * width + x0)};
       int const mode{command.mode & 7};
       if(mode == 0 || mode == 6 || mode == 7) {
-        std::fill_n(pixels.data() + begin, x1 - x0 + 1, command.colour);
+        fill(begin,static_cast<size_t>(x1-x0+1),command.colour);
         continue;
       }
       for(int x{x0}; x <= x1; ++x) {
         size_t const pos{static_cast<size_t>(y * width + x)};
         if(mode == 3) {
           if(pixels[pos] == command.background) {
-            pixels[pos] = command.colour;
+            write(pos,command.colour);
           }
         } else {
           int const size{mode == 1 || mode == 2 ? 4 : 8};
           size_t const column{size == 4 ? pos & 3 : static_cast<size_t>(x & 7)};
           bool const on{(command.pattern[static_cast<size_t>(y & (size - 1))] & (1U << column)) != 0};
           if(on) {
-            pixels[pos] = command.colour;
+            write(pos,command.colour);
           } else if(mode == 1 || mode == 4) {
-            pixels[pos] = command.background;
+            write(pos,command.background);
           }
         }
       }
@@ -199,7 +223,7 @@ void framebuffer::line(point2s a, point2s b, uint8_t const colour) {
   } else if(dx > dy) {
     int error{dx >> 1};
     for(int i{0}; i <= dx; ++i) {
-      pixels[static_cast<size_t>(y * width + x)] = colour; x += step; error -= dy;
+      write(static_cast<size_t>(y*width+x),colour); x += step; error -= dy;
       if(error < 0) {
         error += dx; ++y;
       }
@@ -207,7 +231,7 @@ void framebuffer::line(point2s a, point2s b, uint8_t const colour) {
   } else {
     int error{dy >> 1};
     for(int i{0}; i <= dy; ++i) {
-      pixels[static_cast<size_t>(y * width + x)] = colour; ++y; error -= dx;
+      write(static_cast<size_t>(y*width+x),colour); ++y; error -= dx;
       if(error < 0) {
         error += dy; x += step;
       }
@@ -234,7 +258,7 @@ void framebuffer::bitmap(std::span<uint8_t const> const record, point2s const po
       }
       int const bit{(hf & 32768) ? column & 7 : 7 - (column & 7)};
       if(record[static_cast<size_t>(10 + row * row_bytes + column / 8)] & (1 << bit)) {
-        pixels[static_cast<size_t>(y * width + x)] = colour;
+        write(static_cast<size_t>(y*width+x),colour);
       }
     }
   }
@@ -243,7 +267,7 @@ void framebuffer::bitmap(std::span<uint8_t const> const record, point2s const po
 void framebuffer::point(point2s const point, uint8_t const colour) {
   int const x{point[0] + origin[0]}, y{point[1] + origin[1]};
   if(x >= 0 && x < width && y >= 0 && y < height) {
-    pixels[static_cast<size_t>(y * width + x)] = colour;
+    write(static_cast<size_t>(y*width+x),colour);
   }
 }
 
@@ -252,7 +276,7 @@ void framebuffer::image(indexed_image const &source, std::array<int, 2> const po
   for(int y{std::max(0, -y0)}; y < std::min(int{source.height}, height - y0); ++y) {
     for(int x{std::max(0, -x0)}; x < std::min(int{source.width}, width - x0); ++x) {
       size_t const i{static_cast<size_t>(y * source.width + x)};
-      if(source.coverage[i]) { pixels[static_cast<size_t>((y + y0) * width + x + x0)] = source.pixels[i]; }
+      if(source.coverage[i]) { write(static_cast<size_t>((y+y0)*width+x+x0),source.pixels[i]); }
     }
   }
 }
@@ -307,9 +331,9 @@ void framebuffer::draw(std::span<draw_command const> const commands) {
 void framebuffer::save_ppm(std::filesystem::path const &path, std::array<rgb, 256> const &palette) const {
   std::ofstream file{path, std::ios::binary};
   file << "P6\n" << width << ' ' << height << "\n255\n";
-  for(auto const index : pixels) {
-    auto const &colour{palette[index]};
-    file.put(static_cast<char>(colour.red)); file.put(static_cast<char>(colour.green)); file.put(static_cast<char>(colour.blue));
+  for(auto const pixel : rgba(palette)) {
+    auto const colour{std::bit_cast<std::array<uint8_t,4>>(pixel)};
+    file.put(static_cast<char>(colour[0])); file.put(static_cast<char>(colour[1])); file.put(static_cast<char>(colour[2]));
   }
   if(!file) {
     throw std::runtime_error{"cannot write " + path.string()};
@@ -332,8 +356,8 @@ std::vector<uint32_t> framebuffer::rgba(std::array<rgb, 256> const &palette) con
   }
   std::vector<uint32_t> result;
   result.reserve(pixels.size());
-  for(auto const index : pixels) {
-    result.push_back(colours[index]);
+  for(size_t i{0}; i<pixels.size(); ++i) {
+    result.push_back(!colour_coverage.empty() && colour_coverage[i] ? colour_pixels[i] : colours[pixels[i]]);
   }
   return result;
 }

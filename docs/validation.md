@@ -29,7 +29,8 @@ model hierarchy, clipping, materials, authored ordering, stipple and light sprit
 
 An isolated X11 session exercised window creation, display presentation, rotation,
 shadow toggling, model switching and clean exit. The window uses the CPU renderer;
-OpenGL only presents the completed image.
+In flat mode, OpenGL only presents the completed image. The optional smooth
+backend and its comparison boundaries are described at the end of this document.
 
 Additional viewing angles, LOD states and world scenes are separate checks.
 
@@ -1771,3 +1772,54 @@ a Y-only offset is ignored. Its blend alpha is the population count of the first
 pattern word times 17, narrowed to one byte, including wraparound for 16 set
 bits. The reconstruction preserves both quirks. Backend presentation and full
 alternate frames remain a separate integration stage.
+
+
+## Connected smooth rendering
+
+The window now offers flat software and smooth OpenGL scenes. The smooth path
+uses the alternate terrain decomposition, per-vertex model/mesh/sky colours and
+recovered polygon submission described above. It retains the 640×480 projection
+and painter ordering. Settings apply on the next flight, including a replay or
+network launch; `--renderer flat|smooth` provides a launch override.
+
+`flanker_opengl_marks_check` adds **4,500 original submissions** from the scene
+outline, point and bitmap-scatter routines (`43ec1d`, `43f421`, `43eea3`). These
+cover 1,278 visible outlines, 1,500 point groups, 1,500 bitmap substitutes and 222
+rejections. The GL path ignores the software polyline closing flag, substitutes
+two-pixel points for bitmap scatter, and preserves the same X-only translation
+guard as polygons. Release and ASan/UBSan match all cases. GLM1 SHA-256:
+`b6c738ace8826b1c8c03541743d0d9766fbba2ef95b5a4288884bf41480e159e`.
+
+The renderer composites its true-colour scenes with the original indexed cockpit
+and text. Masked mirror spans and the seeker/target TV retain their colours when
+copied between surfaces. Indexed instruments clear the covered scene pixels;
+the tactical map and menus replace the scene. Glare and G tint also apply to the
+interpolated colours. Flat rendering does not allocate the extra colour layers.
+
+`flanker_opengl_scene_check [INSTALL]` checks image transfer, colour interpolation,
+painter order, indexed overlays, subview copies and restoration of the window's
+GL state at three target sizes. With the installation it exercises **18 assembled
+views**, including **8 mirror/TV scene calls**. Those checks and separate window
+runs through cockpit, external view, tactical map and options pass ASan/UBSan,
+with leak detection enabled, on a private Xvfb/Mesa display. These are integration
+and safety checks, not pixel comparisons against a historical GL driver.
+
+All **60** native flat world/cockpit/mirror/TV comparisons were rerun after the
+compositing change: every indexed pixel and final visual random state still
+matches. Resource/core checks pass too. The smooth renderer uses a modern RGBA8
+target rather than forcing the desktop to 16-bit colour. Cockpit bitmap drawing
+continues through the independently checked indexed routines; the old graphics
+wrapper and diagnostic wireframe are not recreated.
+
+The radial fade flag is used by procedural fire/smoke discs, not just a diagnostic
+path. It is connected: an opaque centre at the outline's bounding-box midpoint
+fades to transparent perimeter vertices in a closed triangle fan. This path
+always translates both origin axes. **3,000** additional original calls match
+(2,898 fans and 102 culled outlines), including colours and per-vertex alpha.
+GLP2 SHA-256:
+`57e3633b548d5c3a729c08b7bb0c44683f98ba2f3940bf30aa218927711a51a0`.
+
+The final radial implementation, the 6,000 polygon and 4,500 marker cases, and
+the integrated context checks also pass ASan/UBSan. An isolated window run saves
+both renderer choices, restarts into each and returns to the options menu without
+errors. The tested process and virtual display are closed afterwards.

@@ -7,7 +7,7 @@
 
 namespace flanker {
 struct game_settings {
-  bool joystick{false}, mirrors{false};
+  bool joystick{false}, mirrors{false}, smooth{false};
   int sound{0}, detail{3}, device_index{-1}, dead_zone{2};
   std::string device_guid,device_name;
   std::array<int,4> axes{0,1,-1,-1};

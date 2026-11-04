@@ -17,6 +17,7 @@
 #include "platform/debrief_menu.h"
 #include "platform/window.h"
 #include "platform/audio_output.h"
+#include "platform/opengl_scene.h"
 #include "render/flight_view.h"
 #include "render/models.h"
 #include "render/raster.h"
@@ -32,6 +33,7 @@ int main(int const argc, char const *const *const argv) {
     int scale{0}, frame_limit{0};
     bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false}, replay{false};
     std::string mission_name{"t_freef.mis"};
+    std::optional<bool> smooth;
     std::optional<flanker::peer_options> command_network;
     uint16_t network_port{10325}, local_port{10325}; std::string bind_address;
     auto const port_value{[](std::string const &s,bool zero) { size_t end{0}; auto const n{std::stoul(s,&end)}; if(end!=s.size() || n>65535 || (!n && !zero)) { throw std::invalid_argument{"invalid UDP port"}; } return static_cast<uint16_t>(n); }};
@@ -64,6 +66,10 @@ int main(int const argc, char const *const *const argv) {
         mission_name = value(); direct_mission = flight_mode = replay = true;
       } else if(option == "--mission") {
         mission_name = value(); direct_mission = true;
+      } else if(option == "--renderer") {
+        auto const name{value()};
+        if(name != "flat" && name != "smooth") { throw std::invalid_argument{"renderer must be flat or smooth"}; }
+        smooth = name == "smooth";
       } else if(option == "--scale") {
         scale = std::stoi(value());
         if(scale < 0 || scale > 8) {
@@ -96,6 +102,7 @@ int main(int const argc, char const *const *const argv) {
           << "--flight         Fly the selected mission with live cockpit instruments\n"
           << "--inspect        Browse the scenery without simulation\n"
           << "--model NAME     Open the model inspector instead\n"
+          << "--renderer MODE  flat (software, default) or smooth (OpenGL)\n"
           << "--scale N        Integer window scale; 0 fits the desktop\n"
           << "--frames N       Exit after N rendered frames\n"
           << "--capture FILE   Write the last frame as PPM\n"
@@ -113,8 +120,9 @@ int main(int const argc, char const *const *const argv) {
       command_network->port = network_port; command_network->local_port = local_port; command_network->bind_address = bind_address;
     }
     auto settings{flanker::load_settings()}; if(mirrors) { settings.mirrors = true; } mirrors = settings.mirrors;
+    if(smooth) { settings.smooth = *smooth; }
     auto const directory{flanker::select_data_directory(supplied)};
-    flanker::game_data data{directory};
+    flanker::game_data data{directory,false,settings.smooth};
     if(remember) {
       flanker::remember_data_directory(directory);
     }
@@ -128,7 +136,17 @@ int main(int const argc, char const *const *const argv) {
     }
     auto index{static_cast<size_t>(std::find(names.begin(), names.end(), selected) - names.begin())};
     flanker::window display{scale};
+    std::unique_ptr<flanker::opengl_scene> smooth_scene;
     flanker::framebuffer frame;
+    auto const configure_rendering{[&](bool legacy) {
+      if(settings.smooth && !smooth_scene) {
+        try { smooth_scene = std::make_unique<flanker::opengl_scene>(); }
+        catch(std::exception const &error) { settings.smooth = false; std::cerr << "Smooth renderer unavailable: " << error.what() << "; using flat shading.\n"; }
+      }
+      frame.backend = settings.smooth ? smooth_scene.get() : nullptr; frame.scene_palette = data.palette;
+      data.select_terrain(directory,legacy,settings.smooth);
+    }};
+    configure_rendering(false);
     flanker::world_renderer world{data};
     flanker::bitmap_font const font{data.cockpit_archive.at("fint8x8.fnt")};
     std::filesystem::path mission_path{mission_name};
@@ -143,7 +161,7 @@ int main(int const argc, char const *const *const argv) {
       mission_path = flanker::find_file(mission_directory, mission_name);
     }
     auto mission{flanker::decode_mission(flanker::read_file(mission_path))};
-    if(replay) { data.select_terrain(directory,mission.format == "FM10"); }
+    if(replay) { configure_rendering(mission.format == "FM10"); }
     std::unique_ptr<flanker::mission_menu> missions;
     std::unique_ptr<flanker::debrief_menu> debrief;
     std::unique_ptr<flanker::settings_menu> options;
@@ -194,12 +212,12 @@ int main(int const argc, char const *const *const argv) {
     }};
     auto const launch_network{[&](flanker::peer_options const &o) {
       auto connection{std::make_unique<flanker::network_peer>(o)};
-      disconnect(); audio.reset(); peer = std::move(connection); network_ended = false; browsing = false; join_request_time = -10; flight_notice.clear();
+      disconnect(); audio.reset(); configure_rendering(false); peer = std::move(connection); network_ended = false; browsing = false; join_request_time = -10; flight_notice.clear();
     }};
     auto const launch{[&](bool replaying) {
       disconnect();
       audio.reset(); flight.reset(); runtime.reset(); network_ended = false; browsing = false;
-      data.select_terrain(directory,replaying && mission.format == "FM10");
+      configure_rendering(replaying && mission.format == "FM10");
       runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(replaying),replaying,static_cast<uint8_t>(settings.detail));
       runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
       flight = std::make_unique<flanker::flight_view>(data,directory); flight_notice.clear(); start_audio();
@@ -279,7 +297,7 @@ int main(int const argc, char const *const *const argv) {
         auto const action{missions->update(display)};
         if(action == flanker::mission_menu::action::quit) { break; }
         if(action == flanker::mission_menu::action::edit || action == flanker::mission_menu::action::create) {
-          data.select_terrain(directory,false); editor = std::make_unique<flanker::mission_editor>(data,directory,action == flanker::mission_menu::action::create ? mission : missions->selected().scenario,action == flanker::mission_menu::action::create); continue;
+          configure_rendering(false); editor = std::make_unique<flanker::mission_editor>(data,directory,action == flanker::mission_menu::action::create ? mission : missions->selected().scenario,action == flanker::mission_menu::action::create); continue;
         }
         if(action == flanker::mission_menu::action::network) { mission = missions->selected().scenario; network_options = std::make_unique<flanker::network_menu>(data); continue; }
         if(action == flanker::mission_menu::action::options) { settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
@@ -406,10 +424,12 @@ int main(int const argc, char const *const *const argv) {
           renderer.flags = shadows;
           renderer.light_distance = radius / 2;
           renderer.view.shadows = shadows;
+          renderer.view.smooth = frame.backend != nullptr;
           renderer.view.shadow_basis = {{{16384, 0, 0}, {-6000, 0, -4000}, {0, 0, 16384}}};
           renderer.view.shadow_position = {0, -std::max(100, radius / 4), 0};
           renderer.draw(selected, transform, {}, 0, true);
-          frame.clear(8); frame.draw(renderer.commands);
+          frame.clear(8);
+          if(frame.backend) { frame.backend->draw(frame,renderer.commands); } else { frame.draw(renderer.commands); }
           display.title("Su-27 Flanker C++ — model preview: " + selected + " | Drag: rotate, wheel: zoom, PgUp/PgDn: model, S: shadow");
           font.draw(frame, 8, 8, "MODEL INSPECTOR: " + selected, 15);
           font.draw(frame, 8, 464, "DRAG: ROTATE  WHEEL: ZOOM  PGUP/DN: MODEL  M: SCENE", 15);

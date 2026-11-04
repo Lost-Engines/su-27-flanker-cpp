@@ -234,9 +234,12 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
     }
   }
   auto const camera{camera_transform(view, position, basis, lighting.direction)};
+  target.scene_palette = display_palette(lighting.palette);
   target.clear(8); world.draw(view,camera,target,true,actors,{},mission ? &scene : nullptr,camera_mode == flight_camera::cockpit ? subject_address : 0);
   if(camera_mode == flight_camera::cockpit && !unobstructed) { cockpit.draw(target,p,tick,head_x,head_y,mission ? &mission->presentation_state() : nullptr,mission ? &scene : nullptr,view,lighting.direction); }
   effects.frame(lighting, camera_mode == flight_camera::cockpit ? (p.g_load ? p.g_load : 1) : 2, world.glare, update_light, [&](game_palette const &palette) { colours = display_palette(palette); }, [] {});
+  target.tint_colours(std::max(0,int{effects.previous_glare}),{255,255,0});
+  if(effects.previous_g) { target.tint_colours(std::abs(int{effects.previous_g}),effects.previous_g>0 ? std::array<int32_t,3>{0,0,0} : std::array<int32_t,3>{255,0,0}); }
 }
 
 } // namespace flanker

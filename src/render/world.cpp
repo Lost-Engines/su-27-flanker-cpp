@@ -624,7 +624,7 @@ void world_renderer::actor(actor_view const &a, view_context const &view, model_
 }
 
 void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky, std::span<actor_view const> const actors, std::span<smoke_trail> const trails, world_scene *scene, uint32_t const hidden_actor) {
-  queue.clear(); live_scene = scene;
+  queue.clear(); live_scene = scene; view.smooth = view.smooth || target.backend != nullptr;
   model_renderer renderer{data, std::move(view)};
   renderer.globals = parameters; renderer.material_mapping(mapping,shade_gains);
   renderer.random_state(scene ? scene->random_state : random_state);
@@ -662,6 +662,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
           for(auto const &p : project_plume(value,renderer.view,camera)) {
             auto const back{static_cast<uint8_t>((p.colours >> 4) & 15)};
             polygon(plume_outline(p),p.depth,back ? 1 : 2,static_cast<uint8_t>(p.colours & 15),back,255,static_cast<uint16_t>(p.pattern));
+            queue.back().commands.front().radial = true;
           }
         }
       },item);
@@ -696,7 +697,8 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   random_state = renderer.random_state();
   if(scene) { scene->random_state = random_state; if(scene->commit_random) { scene->commit_random(random_state); } }
   command_count = renderer.commands.size();
-  target.draw(renderer.commands);
+  if(target.backend) { target.backend->draw(target,renderer.commands); }
+  else { target.draw(renderer.commands); }
 }
 
 } // namespace flanker

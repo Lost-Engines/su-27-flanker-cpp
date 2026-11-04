@@ -48,7 +48,7 @@ void tactical_map_renderer::draw(framebuffer &target,simulation::mission_runtime
   if(!cached || eye != previous || eye[1] <= 200000 || (flags & 2)) {
     background.clear(8); auto scene{mission.scene()}; terrain.draw(view,camera,background,true,{},{},&scene); previous = eye; cached = true;
   }
-  target.pixels = background.pixels; e.put<uint8_t>(f,flags & ~2U);
+  target.copy_span(0,background,0,background.pixels.size()); e.put<uint8_t>(f,flags & ~2U);
   for(auto a : state.visible([&](int16_t id) { return e.find(id); })) {
     if(auto const marker = state.marker(a,actor_class(e,a))) {
       target.bitmap(data.image.read(static_cast<uint32_t>((*marker)[0]),1024),{narrow16((*marker)[1] - 320),narrow16((*marker)[2] - 240)},static_cast<uint8_t>((*marker)[3]));

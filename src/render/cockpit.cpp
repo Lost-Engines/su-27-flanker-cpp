@@ -63,9 +63,9 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
     int const x0{std::max(0, origin[0] + clip[0])}, y0{std::max(0, origin[1] + clip[1])};
     int const x1{std::min(target.width - 1, origin[0] + clip[2])}, y1{std::min(target.height - 1, origin[1] + clip[3])};
     if(x0 <= x1 && y0 <= y1) {
-      framebuffer scratch{x1 - x0 + 1, y1 - y0 + 1}; scratch.origin = short_point({origin[0] - x0, origin[1] - y0});
+      framebuffer scratch{x1 - x0 + 1, y1 - y0 + 1}; scratch.inherit_backend(target); scratch.origin = short_point({origin[0] - x0, origin[1] - y0});
       for(int y{0}; y < scratch.height; ++y) {
-        std::copy_n(target.pixels.data() + (y0 + y) * target.width + x0, scratch.width, scratch.pixels.data() + y * scratch.width);
+        scratch.copy_span(static_cast<size_t>(y*scratch.width),target,static_cast<size_t>((y0+y)*target.width+x0),static_cast<size_t>(scratch.width));
       }
       for(auto const &c : list.subspan(begin, end - begin)) {
         switch(c.kind) {
@@ -109,12 +109,12 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
           view.frustum = {record.read<int16_t>(0xe5),record.read<int16_t>(0xe7),record.read<int16_t>(0xe9)};
           auto const camera{camera_transform(view, position, basis, light)};
           int const width{record.read<int16_t>(8)}, height{record.read<int16_t>(10)};
-          framebuffer scene{width, height}; scene.origin = {narrow16(width / 2), narrow16(height / 2)}; scene.clear(69);
+          framebuffer scene{width, height}; scene.inherit_backend(target); scene.origin = {narrow16(width / 2), narrow16(height / 2)}; scene.clear(69);
           scenery.material_selector(c.selector); scenery.terrain_only = true;
           scenery.draw(view,camera,scene,false,{},{},live_scene,0x481d50);
           for(int y{0}; y < height; ++y) { for(int x{0}; x < width; ++x) {
             int const tx{x + scratch.origin[0] - width / 2}, ty{y + scratch.origin[1] - height / 2};
-            if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.pixels[static_cast<size_t>(ty * scratch.width + tx)] = scene.pixels[static_cast<size_t>(y * width + x)]; }
+            if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.copy_span(static_cast<size_t>(ty*scratch.width+tx),scene,static_cast<size_t>(y*width+x),1); }
           } }
           break;
         }
@@ -124,7 +124,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
         }
       }
       for(int y{0}; y < scratch.height; ++y) {
-        std::copy_n(scratch.pixels.data() + y * scratch.width, scratch.width, target.pixels.data() + (y0 + y) * target.width + x0);
+        target.copy_span(static_cast<size_t>((y0+y)*target.width+x0),scratch,static_cast<size_t>(y*scratch.width),static_cast<size_t>(scratch.width));
       }
     }
     begin = end;
@@ -201,7 +201,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     for(auto const &mirror : mirrors) {
       if(!mirror.visible(target,origin)) { continue; }
       auto reflected{view}; auto const camera{mirror.camera(aircraft,reflected,light)};
-      framebuffer source{mirror.stride,mirror.height}; source.origin = {narrow16(mirror.width / 2),narrow16(mirror.height / 2)}; source.clear(8);
+      framebuffer source{mirror.stride,mirror.height}; source.inherit_backend(target); source.origin = {narrow16(mirror.width / 2),narrow16(mirror.height / 2)}; source.clear(8);
       scenery.draw(reflected,camera,source,true,{},{},scene,mirror.show_aircraft ? 0 : 0x481d50); mirror.blit(target,source,origin);
     }
   }

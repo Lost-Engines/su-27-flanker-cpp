@@ -2,8 +2,9 @@
 
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
 1.5. Missions now run with aircraft, ground units, weapons, sensors, damage,
-live cockpit instruments, sound and IPv4 multiplayer. This is still a work in
-progress; the alternate rendering modes remain to be connected.
+live cockpit instruments, sound and IPv4 multiplayer. Both the flat software
+renderer and the smooth OpenGL renderer are available. This is an experimental
+reconstruction; the comparison coverage and known limits are recorded below.
 
 The program reads an existing installation. Original game assets, executables,
 disc images and extracted resources are not included in this repository.
@@ -39,10 +40,13 @@ Press M in mission selection to enable the rear-view mirrors, or launch with
 `--mirrors`.
 
 Press O in mission selection or the pause menu to choose controls, sound,
-mirrors and ground detail. Keyboard is the default. For a joystick, select the
+mirrors, ground detail and rendering mode. Keyboard is the default. For a joystick, select the
 device, assign its axes and centre the stick before pressing C to calibrate.
 Rudder and throttle can remain on the keyboard. Enter saves; Escape cancels.
 If the selected device is disconnected, flight falls back to the keyboard.
+Rendering changes apply to the next flight. Flat software rendering is the
+default; choose Smooth for interpolated model, terrain and sky colours.
+`--renderer flat` or `--renderer smooth` overrides the saved choice for a launch.
 Settings live in `~/.config/flanker-cpp/settings` (or under `XDG_CONFIG_HOME`),
 and `%APPDATA%/Lost Engines/flanker-cpp/settings` on Windows.
 
@@ -186,7 +190,11 @@ To validate an installation's resources without changing them:
 ```
 
 Configure `FLANKER_TEST_DATA` with an installation path to include that check
-in CTest. The alternate Windows rendering backends remain compatibility work.
+in CTest. The OpenGL scene uses the recovered screen-space submissions on a
+modern colour target; historical driver pixels are not claimed to be identical.
+The original editor layout, IPX transport and separate legacy graphics wrapper
+are not reproduced. Physical joystick and original Windows-peer interoperability
+still need testing.
 
 [Lost Engines](https://lostengines.com/) ·
 [Source](https://github.com/Lost-Engines/su-27-flanker-cpp)

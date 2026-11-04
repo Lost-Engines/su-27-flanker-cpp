@@ -14,8 +14,8 @@ namespace flanker {
 
 class game_data {
 public:
-  explicit game_data(std::filesystem::path const &directory,bool legacy_terrain = false);
-  void select_terrain(std::filesystem::path const &directory,bool legacy);
+  explicit game_data(std::filesystem::path const &directory,bool legacy_terrain = false,bool alternate_terrain = false);
+  void select_terrain(std::filesystem::path const &directory,bool legacy,bool alternate = false);
   bool uses_legacy_terrain() const { return legacy_terrain; }
   struct model_metadata {
     vector3s extents{};
@@ -36,7 +36,7 @@ public:
   sine_table trigonometry;
   std::array<rgb, 256> palette;
 private:
-  bool legacy_terrain{false};
+  bool legacy_terrain{false},alternate_terrain{false};
 };
 
 } // namespace flanker

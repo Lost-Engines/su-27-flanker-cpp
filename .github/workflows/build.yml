@@ -52,7 +52,7 @@ jobs:
               base=$(git hash-object -t tree /dev/null)
             fi
             git cat-file -e "${base}^{tree}"
-            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src CMakeLists.txt cmake ':!cmake/package.cmake'; then
+            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src CMakeLists.txt cmake .github/workflows/build.yml ':!cmake/package.cmake'; then
               release=true
             fi
           fi
@@ -122,10 +122,9 @@ jobs:
           brew install gcc ccache ninja
           gcc_prefix="$(brew --prefix gcc)"
           gcc_cxx=("$gcc_prefix"/bin/g++-[0-9]*)
-          gcc_version="${gcc_cxx[0]##*g++-}"
-          echo "CC=$gcc_prefix/bin/gcc-$gcc_version" >> "$GITHUB_ENV"
+          echo "CC=$(xcrun --find clang)" >> "$GITHUB_ENV"
           echo "CXX=${gcc_cxx[0]}" >> "$GITHUB_ENV"
-          # GLFW's Cocoa integration uses Apple's Objective-C compiler.
+          # The SDK exposes blocks in C headers too; only C++ uses GCC.
           echo "OBJC=$(xcrun --find clang)" >> "$GITHUB_ENV"
           echo 'ARCHFLAGS=-arch arm64' >> "$GITHUB_ENV"
           echo MACOSX_DEPLOYMENT_TARGET=15.0 >> "$GITHUB_ENV"

@@ -671,13 +671,14 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   queued_count = queue.size();
   std::vector<size_t> order(queue.size());
   std::iota(order.begin(), order.end(), size_t{0});
+  auto const &items{queue};
   auto const sort{[&](this auto const &self, ptrdiff_t const first, ptrdiff_t const last) -> void {
     if(last < first) { return; }
     ptrdiff_t low{first}, high{last};
-    auto const pivot{queue[order[static_cast<size_t>((first + last) / 2)]].depth};
+    auto const pivot{items[order[static_cast<size_t>((first + last) / 2)]].depth};
     for(;;) {
-      while(queue[order[static_cast<size_t>(low)]].depth > pivot) { ++low; }
-      while(queue[order[static_cast<size_t>(high)]].depth < pivot) { --high; }
+      while(items[order[static_cast<size_t>(low)]].depth > pivot) { ++low; }
+      while(items[order[static_cast<size_t>(high)]].depth < pivot) { --high; }
       if(low <= high) { std::swap(order[static_cast<size_t>(low)], order[static_cast<size_t>(high)]); ++low; --high; }
       if(low >= high) { break; }
     }

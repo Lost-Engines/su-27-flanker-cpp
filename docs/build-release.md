@@ -2,8 +2,8 @@
 
 The GitHub workflow builds Debug and Release configurations for Linux x86-64,
 Windows x86-64 and macOS Apple Silicon. All use C++26. Linux uses GCC 14; Windows
-uses MSYS2 UCRT64; macOS uses Homebrew GCC with Apple Clang for the platform's
-Objective-C code. GLFW and miniaudio are pinned by commit and archive hash.
+uses MSYS2 UCRT64; macOS uses Homebrew GCC for C++ and Apple Clang for C and
+Objective-C. GLFW and miniaudio are pinned by commit and archive hash.
 
 Every build runs the resource-independent format, arithmetic and network tests.
 Linux also runs the OpenGL compositing test on a temporary virtual display.
@@ -17,7 +17,7 @@ recordings or captures are packaged. Compiler runtimes and GLFW are linked
 statically for these builds; operating-system graphics/audio libraries remain
 system dependencies.
 
-Successful code pushes to `master` publish the three Release packages, plus
+Successful code or build-configuration pushes to `master` publish the three Release packages, plus
 SHA-256 checksums, under a commit-specific release tag. Debug packages and test
 reports are retained as short-lived workflow artifacts. A slower older build
 cannot replace a newer release. Pull requests only build and test. A manual run

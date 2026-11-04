@@ -188,6 +188,23 @@ uint32_t scenery_store::next(uint32_t const it, predicate const &accept) {
   return 0;
 }
 
+void scenery_store::select_target(uint32_t const output, vector3i const &position, int32_t radius, uint16_t const include, uint16_t const exclude) {
+  auto const it{e.allocate(44)}, temporary{it + 40};
+  e.put<uint32_t>(it + 26, 0); e.put<uint32_t>(temporary, 0);
+  begin(it, {position[0], 0, position[2]}, radius, narrow16(include & 0xf7ff));
+  try {
+    e.reference(output, 0);
+    for(;;) {
+      auto const actor{next(it)}; e.reference(temporary, actor); if(!actor) { break; }
+      auto const distance{e.get(it + 36)};
+      if(distance >= radius || ((include & 0x800) && e.get<int16_t>(actor + 0xa2))) { continue; }
+      if(exclude && (e.get<uint16_t>(0x47e9b2 + e.get<uint32_t>(actor + 0x7f) * 18) & exclude)) { continue; }
+      radius = distance; e.reference(output, actor);
+    }
+  } catch(...) { e.reference(temporary, 0); e.blocks.erase(it); throw; }
+  e.blocks.erase(it);
+}
+
 bool scenery_store::contact_candidate(uint32_t const actor, uint32_t const slot, vector3i const &position, int32_t const distance,
   int32_t const own_radius, bool const skip, vector3s const &direction, int32_t &interval) const {
   auto const model{e.get<uint16_t>(slot + 6) & 511U}; if(skip && (e.get<uint16_t>(0x47e9b2 + model * 18) & 0x2000)) { return false; }

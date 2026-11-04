@@ -739,3 +739,48 @@ All three suites pass address and undefined-behaviour sanitizers. Local fixtures
 - `flanker_ground_sensor_check`: GSC1, SHA256 `ce5474d5ade90dc750f303fd2a4bc433c57703c1b45eee9763ea6b4d65a33fcb`.
 - `flanker_weapon_aim_check`: WAM1, SHA256 `aa90d170becb42b9b760270726691b832d683452b33a1cb4bac3034923e4601e`.
 - `flanker_sensor_tick_check`: STK1, SHA256 `486646f0fe95dbd50946d5964ec6092576ec16aa67efbd86f3dae0df4fa4ad7f`.
+
+## Ground selection and surface defences
+
+The nearest-ground-object selector (`0x403a90`) matches 5,000 cases with live
+references, lazily constructed scenery, occupied target reservations, include
+and exclude masks, equal-distance candidates and empty searches. The selector
+measures from sea level, removes the reservation bit from the scenery mask, and
+keeps the first candidate at an equal distance. Temporary and output references
+follow the original ownership order.
+
+`flanker_surface_sensor_check` matches 19,500 calls covering all fourteen sensor
+definitions: search initialisation, channel resets, tracker construction,
+tracking direction, search, periodic illumination and acquisition. Byte records,
+reference counts, shared contact reports and ordered warning/visibility calls
+are compared. The first-direction weighting in the original tracker is retained.
+Shared contacts use the same implementation as airborne early warning; its
+existing 19,500 AI-defence comparisons also pass after that extraction.
+
+`flanker_surface_weapon_check` matches 27,500 calls covering all 82 mount layouts
+and nineteen mount definitions. This includes gun and missile lead, elevation
+and sector limits, firing gates, sixteen-shot bursts, ammunition, visible-store
+bits, shared launch cooldown and delayed reload requests. The direct firing
+cases produce 768 gun shots and 475 missile launches; the combined mount update
+adds 531 shots/launches. Projectile and trail constructors, world registration
+and task scheduling are observed interfaces here. Their physics are tested in
+the separate projectile checks; these mount fixtures do not integrate a flight.
+
+Fixtures remain local and are not included in this repository:
+
+| Fixture | SHA-256 |
+| --- | --- |
+| Ground selector (SCY1) | `44dadcd4678541193a69741d7e58a6cc8294fcb7a142306f2e084fda59e94500` |
+| Surface sensors (SSF1) | `a7f18823e4349a41e284a10c47895cb847e9e7fd7a9a8a9b9653e15c044f4891` |
+| Surface mounts (SWF1) | `85c932e1397a8b864b951c710b4ddd1459c5e2e81580f5168e96e109251f5fbe` |
+
+The self-contained unit wrapper matches a further 8,500 calls: 2,000 constructors,
+2,500 scans/assignments and 4,000 complete ticks. These execute the sensor and
+mount code together, with real unit definitions and seeded engagement phases.
+They cover contention, expiry, failed launches and the original mission-format
+and owner-ID branches. The constructor's literal skill-zero argument and the
+successively accumulated mount offsets are preserved. Normal and sanitizer
+builds match all four new fixture sets.
+
+The SUF1 fixture SHA-256 is
+`6da0593cee8475171d4b9a693371853e3015f3e4212934bd7445f36366c076ce`.

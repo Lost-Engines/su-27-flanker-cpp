@@ -15,6 +15,10 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/simulation/detail/surface_units.cpp src/simulation/detail/surface_units.h src/simulation/detail/temporary_state.h
+  src/simulation/detail/surface_weapons.cpp src/simulation/detail/surface_weapons.h
+  src/simulation/detail/surface_sensors.cpp src/simulation/detail/surface_sensors.h
+  src/simulation/detail/shared_contacts.cpp src/simulation/detail/shared_contacts.h
   src/simulation/detail/ai_pursuit.cpp src/simulation/detail/ai_vectors.h
   src/simulation/detail/ai_formation.cpp src/simulation/detail/ai_combat.cpp
   src/simulation/ballistics.cpp src/simulation/ballistics.h
@@ -91,6 +95,18 @@ add_library(flanker_core
   src/resources/terrain.cpp src/resources/terrain.h
 )
 configure_first_party(flanker_core)
+
+add_executable(flanker_surface_sensor_check tools/surface_sensor_check.cpp)
+configure_first_party(flanker_surface_sensor_check)
+target_link_libraries(flanker_surface_sensor_check PRIVATE flanker_core)
+
+add_executable(flanker_surface_weapon_check tools/surface_weapon_check.cpp)
+configure_first_party(flanker_surface_weapon_check)
+target_link_libraries(flanker_surface_weapon_check PRIVATE flanker_core)
+
+add_executable(flanker_surface_unit_check tools/surface_unit_check.cpp)
+configure_first_party(flanker_surface_unit_check)
+target_link_libraries(flanker_surface_unit_check PRIVATE flanker_core)
 
 add_executable(flanker_data_check tools/data_check.cpp)
 configure_first_party(flanker_data_check)

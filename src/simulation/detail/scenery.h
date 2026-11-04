@@ -29,6 +29,7 @@ public:
   void begin(uint32_t iterator, vector3i const &position, int32_t radius, int16_t mask);
   using predicate = std::function<bool(uint32_t, vector3i const &)>;
   uint32_t next(uint32_t iterator, predicate const &accept = {});
+  void select_target(uint32_t output, vector3i const &position, int32_t radius, uint16_t include, uint16_t exclude);
   bool contact_candidate(uint32_t actor, uint32_t slot, vector3i const &position,
     int32_t distance, int32_t own_radius, bool skip_decorative, vector3s const &direction, int32_t &interval) const;
   int32_t contact(uint32_t actor, int32_t radius, bool skip_decorative);

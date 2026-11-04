@@ -1,4 +1,5 @@
 #pragma once
+#include "simulation/detail/actor_reference.h"
 #include "flight/actuators.h"
 #include "flight/airports.h"
 #include "flight/terrain_queries.h"
@@ -28,7 +29,7 @@ public:
   std::function<void()> fire_guns;
   std::function<void()> request_missile;
   std::function<void(uint32_t, int32_t)> launch_weapon = [](uint32_t, int32_t) { throw format_error{"AI weapon creation is not connected"}; };
-  std::function<uint32_t(vector3i const &, int32_t, uint16_t, uint16_t)> find_ground_target = [](vector3i const &, int32_t, uint16_t, uint16_t) -> uint32_t { throw format_error{"AI ground-target lookup is not connected"}; };
+  std::function<actor_reference(vector3i const &, int32_t, uint16_t, uint16_t)> find_ground_target = [](vector3i const &, int32_t, uint16_t, uint16_t) -> uint32_t { throw format_error{"AI ground-target lookup is not connected"}; };
   std::function<void(uint32_t, uint32_t, int32_t)> schedule_claim = [](uint32_t, uint32_t, int32_t) { throw format_error{"AI target-claim scheduling is not connected"}; };
   std::function<void(int32_t, uint32_t)> release_store = [](int32_t, uint32_t) { throw format_error{"AI store release is not connected"}; };
   std::function<void(uint32_t, vector3s const &, vector3i const &, int32_t)> spawn_gun = [](uint32_t, vector3s const &, vector3i const &, int32_t) { throw format_error{"AI gun creation is not connected"}; };

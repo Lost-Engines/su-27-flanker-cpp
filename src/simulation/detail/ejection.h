@@ -21,6 +21,7 @@ private:
 class ejection_system {
 public:
   ejection_system(world_state &world, sine_table const &sine, angle_table const &angles);
+  std::function<uint32_t(size_t)> allocate_actor;
   std::function<void(uint32_t)> register_actor;
   std::function<void(uint32_t, bool)> reset_camera;
   uint32_t eject(uint32_t parent, int32_t mode);

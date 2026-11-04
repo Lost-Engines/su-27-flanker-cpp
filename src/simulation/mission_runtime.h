@@ -1,0 +1,41 @@
+#pragma once
+#include <memory>
+#include "flight/input.h"
+#include "flight/player.h"
+#include "resources/game_data.h"
+#include "resources/mission.h"
+#include "simulation/detail/world_state.h"
+
+namespace flanker::simulation {
+
+struct runtime_event {
+  enum class kind { sound, sound_start, camera, contact, log, blast, crater, feedback };
+  kind type;
+  int32_t tick{0};
+  std::array<int32_t, 8> values{};
+};
+
+/// Offline mission simulation. Presentation consumes events without advancing time.
+class mission_runtime {
+public:
+  mission_runtime(game_data const &data, mission const &scenario);
+  ~mission_runtime();
+  mission_runtime(mission_runtime const &) = delete;
+  mission_runtime &operator=(mission_runtime const &) = delete;
+  flight::controls input;
+  void step(); // One 1/128-second movement step; actors update every eight steps.
+  void key(uint32_t scan_code);
+  void command(uint16_t actions, uint16_t navigation = 0);
+  flight::player_telemetry telemetry() const;
+  int32_t ticks() const;
+  uint8_t substep() const;
+  bool player_present() const;
+  detail::world_state const &world() const;
+  std::vector<runtime_event> take_events();
+private:
+  friend struct mission_probe;
+  struct implementation;
+  std::unique_ptr<implementation> state;
+};
+
+} // namespace flanker::simulation

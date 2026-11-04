@@ -26,7 +26,7 @@ surface_aim surface_weapons::gun_aim(uint32_t const p) const {
   auto const owner{e.get<uint32_t>(p)}, target{e.get<uint32_t>(p + 4)}, layout{e.get<uint32_t>(p + 44)}, d{e.get<uint32_t>(layout)}, weapon{e.get<uint32_t>(d + 4)};
   auto const basis{e.basis(owner + 0x13)}; auto const offset{mount_transform(basis, e.vector(layout + 4))}; auto position{e.vector<int32_t>(owner + 0x25)};
   for(size_t j{0}; j < 3; ++j) { position[j] = narrow32(int64_t{position[j]} + offset[j]); }
-  auto [direction, ticks]{gun_lead(position, e.vector(owner + 0x95), e.vector<int32_t>(target + 0x25), e.vector(target + 0x95), e.vector(target + 0xf3), e.get<uint32_t>(target + 0x87), e.get<int16_t>(weapon + 47))};
+  auto [direction, ticks]{gun_lead(position, e.vector(owner + 0x95), e.vector<int32_t>(target + 0x25), e.vector(target + 0x95), (e.get<uint32_t>(target + 0x87) & 0x10000) ? e.vector(target + 0xf3) : vector3s{}, e.get<uint32_t>(target + 0x87), e.get<int16_t>(weapon + 47))};
   if(direction[1] < 0) { direction[1] = 0; return {0, direction, position}; }
   if(direction[1] >= e.get(d + 16)) { direction[1] = narrow16(e.get(d + 16)); return {0, direction, position}; }
   auto sector{e.get<int16_t>(layout + 10)};

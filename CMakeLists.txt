@@ -15,6 +15,10 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/simulation/mission_runtime.cpp src/simulation/mission_runtime.h
+  src/simulation/mission_telemetry.cpp
+  src/simulation/detail/mission_runtime_state.h src/simulation/detail/mission_runtime_connections.cpp
+  src/simulation/detail/mission_runtime_combat.cpp src/simulation/detail/mission_runtime_lifetime.cpp
   src/simulation/detail/surface_batteries.cpp src/simulation/detail/surface_batteries.h
   src/simulation/detail/surface_units.cpp src/simulation/detail/surface_units.h src/simulation/detail/temporary_state.h
   src/simulation/detail/surface_weapons.cpp src/simulation/detail/surface_weapons.h
@@ -97,6 +101,14 @@ add_library(flanker_core
   src/resources/terrain.cpp src/resources/terrain.h
 )
 configure_first_party(flanker_core)
+
+add_executable(flanker_mission_trace tools/mission_trace.cpp)
+configure_first_party(flanker_mission_trace)
+target_link_libraries(flanker_mission_trace PRIVATE flanker_core)
+
+add_executable(flanker_run_mission tools/run_mission.cpp)
+configure_first_party(flanker_run_mission)
+target_link_libraries(flanker_run_mission PRIVATE flanker_core)
 
 add_executable(flanker_surface_sensor_check tools/surface_sensor_check.cpp)
 configure_first_party(flanker_surface_sensor_check)

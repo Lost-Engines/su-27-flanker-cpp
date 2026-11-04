@@ -1,0 +1,28 @@
+#include <cstdlib>
+#include <iostream>
+#include "simulation/mission_runtime.h"
+
+int main(int argc,char **argv) {
+  try {
+    if(argc < 3 || argc > 4) { std::cerr << "Usage: flanker_run_mission INSTALL MISSION [TICKS]\n"; return 2; }
+    flanker::game_data data{argv[1]}; auto const mission{flanker::decode_mission(flanker::read_file(argv[2]))};
+    flanker::simulation::mission_runtime runtime{data,mission}; int const ticks{argc > 3 ? std::stoi(argv[3]) : 960};
+    size_t events{runtime.take_events().size()}, maximum{0};
+    for(int tick{0}; tick < ticks; ++tick) {
+      try { for(int j{0}; j < 8; ++j) { runtime.step(); } }
+      catch(std::exception const &error) { throw flanker::format_error{"tick " + std::to_string(tick) + ": " + error.what()}; }
+      events += runtime.take_events().size();
+      size_t actors{0}; auto const &world{runtime.world()}; auto cursor{world.get<uint32_t>(0x482450)};
+      while(world.next_actor(cursor,0)) { ++actors; } maximum = std::max(maximum,actors);
+    }
+    auto const &world{runtime.world()}; auto const position{world.vector<int32_t>(0x481d75)};
+    std::cout << "Mission: " << argv[2] << "\nTicks: " << runtime.ticks() << "; maximum active actors: " << maximum
+      << "; presentation events: " << events << "; allocations: " << world.blocks.size() << "\nPlayer: " << runtime.player_present()
+      << "; position: " << position[0] << ',' << position[1] << ',' << position[2] << "; status: " << world.get(0x47bac0) << '\n';
+    if(runtime.player_present()) {
+      auto const p{runtime.telemetry()};
+      std::cout << "Speed: " << p.speed << "; altitude: " << p.altitude_metres << "; route waypoints: " << p.navigation.route.size() << '\n';
+    }
+    return 0;
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+}

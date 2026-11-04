@@ -68,6 +68,7 @@ void ejection_actor::render_state(uint32_t const state) const {
 }
 
 ejection_system::ejection_system(world_state &world, sine_table const &sine, angle_table const &angles) : e{world}, sine{sine}, angles{angles} {
+  allocate_actor = [this](size_t size) { return e.allocate(size); };
   register_actor = [this](uint32_t actor) { e.register_actor(actor); };
   reset_camera = [](uint32_t,bool) { throw format_error{"ejection camera reset is not connected"}; };
 }
@@ -76,7 +77,7 @@ uint32_t ejection_system::eject(uint32_t const parent, int32_t const mode) {
   if(mode == 0) { offset = {e.get<int16_t>(0x4638b0),e.get<int16_t>(0x4638b2),0}; }
   else if(mode == 17) { model = 17; }
   else { auto const original_model{e.get<uint32_t>(parent + 0x7f)}; offset = {e.get<int16_t>(0x480330 + original_model * 2) >> 1,e.get<int16_t>(0x4808e0 + original_model * 2),0}; }
-  auto const actor{e.allocate(189)}; ejection_actor{e,actor,sine,angles}.initialise(parent,offset,model); register_actor(actor);
+  auto const actor{allocate_actor(189)}; ejection_actor{e,actor,sine,angles}.initialise(parent,offset,model); register_actor(actor);
   if(follows_player(e,parent)) {
     e.reference(0x51ae7c,actor);
     for(uint32_t j{0}; auto const camera = e.get<uint32_t>(0x465978 + j * 4); ++j) {
@@ -88,7 +89,7 @@ uint32_t ejection_system::eject(uint32_t const parent, int32_t const mode) {
 uint32_t ejection_system::detach_brake_chute(uint32_t const parent) {
   effect_request request; request.model = 174; request.motion = effect_motion::directed; request.position = e.vector<int32_t>(parent + 0x25); request.position[1] = 0;
   request.velocity = e.vector(parent + 0x13); request.speed = 0; request.duration = 640; request.drag = -1;
-  auto const actor{e.allocate(194)}; shape_effect{e,actor}.initialise(request); register_actor(actor); return actor;
+  auto const actor{allocate_actor(194)}; shape_effect{e,actor}.initialise(request); register_actor(actor); return actor;
 }
 
 } // namespace flanker::simulation::detail

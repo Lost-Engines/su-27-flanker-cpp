@@ -121,7 +121,7 @@ void player_sensors::air_gun_solution() {
   if(get(0x68) >= 44800) { put<int16_t>(0x88, 0); put<int16_t>(0x8a, 0); put(0x90, 20); return; }
   auto const basis{e.basis(0x481d63)}; auto position{e.vector<int32_t>(0x481d75)};
   auto const offset{world_direction(basis, e.vector(e.get<uint32_t>(0x481e75) + 2))}; for(size_t i{0}; i < 3; ++i) { position[i] = narrow32(int64_t{position[i]} + offset[i]); }
-  auto const [aim, ticks]{gun_lead(position, e.vector(0x481de5), e.vector<int32_t>(target + 0x25), e.vector(target + 0x95), e.vector(target + 0xf3), e.get<uint32_t>(target + 0x87), e.get<int16_t>(definition + 47))};
+  auto const [aim, ticks]{gun_lead(position, e.vector(0x481de5), e.vector<int32_t>(target + 0x25), e.vector(target + 0x95), (e.get<uint32_t>(target + 0x87) & 0x10000) ? e.vector(target + 0xf3) : vector3s{}, e.get<uint32_t>(target + 0x87), e.get<int16_t>(definition + 47))};
   auto const angles{direction_angles(body_direction(basis, aim), atan)}; put<int16_t>(0x88, get<int16_t>(0x78) - angles[0]); put<int16_t>(0x8a, get<int16_t>(0x7a) - angles[1]); put(0x90, ticks >> 4);
 }
 void player_sensors::ground_gun_solution() {

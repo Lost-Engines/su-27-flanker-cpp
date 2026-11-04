@@ -57,6 +57,7 @@ void missile_actor::launch(uint32_t const parent, vector3s const &offset, vector
 }
 
 void missile_actor::request_explosion(uint32_t const position_actor, uint32_t const victim) {
+  if(actor_explosion) { actor_explosion(position_actor,get<uint32_t>(0xc6) + 39,victim); return; }
   auto position{e.vector<int32_t>(position_actor + 0x25)};
   explosion(position, get<uint32_t>(0xc6) + 39, victim);
   e.set_vector(position_actor + 0x25, position);

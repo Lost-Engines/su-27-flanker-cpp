@@ -18,6 +18,7 @@ enum class player_request : uint32_t {
 class player_aircraft {
 public:
   player_aircraft(world_state &world, game_data const &data, weapon_catalogue const &weapons);
+  std::function<void(uint32_t)> release_engine_trail;
   std::function<void()> reset_input;
   std::function<void()> reset_sensors;
   void initialise(vector3i const &position, int16_t heading, uint32_t definition,

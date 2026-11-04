@@ -14,6 +14,7 @@ public:
   scenery_store(world_state &world, game_data const &data, flight::terrain_queries const &terrain);
   std::map<scenery_cell, uint32_t> cells;
   std::function<uint32_t(scenery_cell, int)> lookup;
+  std::function<uint32_t(size_t)> allocate_actor;
   std::function<uint32_t(uint32_t, size_t)> grow;
   std::function<int32_t(vector3i const &)> height;
 

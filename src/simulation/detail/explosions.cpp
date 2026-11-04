@@ -3,7 +3,7 @@
 
 namespace flanker::simulation::detail {
 
-void explosion_system::explode(uint32_t const source, vector3i &position, uint32_t const definition, uint32_t const contact) {
+void explosion_system::explode(uint32_t const source, vector3i &position, uint32_t const definition, uint32_t const contact, uint32_t const position_address) {
   auto const kind{e.get<int16_t>(definition)}, power{e.get<int16_t>(definition + 2)}, radius{e.get<int16_t>(definition + 4)};
   if(power < 1) { return; } int32_t sample{0};
   auto const stationary{[&](int32_t model, vector3i const &p, int32_t duration, int32_t scale = 0) { effect({effect_motion::stationary, model, p, {}, duration, 0, scale, 0}); }};
@@ -20,7 +20,7 @@ void explosion_system::explode(uint32_t const source, vector3i &position, uint32
     sample = 15; stationary(0x10a, position, 176);
     if(contact) { moving(0x136, contact, e.vector(contact + 0x95), 24, -1); for(int i{0}; i < 4; ++i) { moving(0x10b, contact, scatter(contact), 160, 3276); } } break;
   case 5:
-    sample = 16; if(position[1] < 3201) { position[1] = 0; }
+    sample = 16; if(position[1] < 3201) { position[1] = 0; if(position_address) { e.set_vector(position_address,position); } }
     stationary(e.get<uint32_t>(source) == 0x45e4b0 ? 0x106 : 0x10c, position, 216, power < 1500 ? divide(power * 16384, 1500) : 0); break;
   case 6:
     sample = 14; stationary(0x10c, position, 256, radius < 75 ? divide(radius * 16384, 75) : 0); e.put(0x4645fc, int64_t{e.get(0x4645fc)} + 1); break;

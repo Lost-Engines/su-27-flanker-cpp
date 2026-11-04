@@ -17,9 +17,11 @@ int32_t ai_aircraft::advance_route() {
 }
 
 int32_t ai_aircraft::manoeuvre(flight::terrain_queries const &terrain, flight::airports const &airports) {
-  auto const route{get<uint32_t>(0x103) + static_cast<uint32_t>(get<int16_t>(0xff)) * 18}; auto const position{e.vector<int32_t>(route)}; int32_t const command{e.get<int16_t>(route + 14)}, kind{get(0x242)};
+  auto const route{get<uint32_t>(0x103) + static_cast<uint32_t>(get<int16_t>(0xff)) * 18}; int32_t const kind{get(0x242)};
+  // Landing and combat can retain an exhausted route. Only route-following
+  // behaviours read its current waypoint in the original dispatch table.
   switch(kind) {
-  case 0: case 8: return follow_route(position, command);
+  case 0: case 8: return follow_route(e.vector<int32_t>(route), e.get<int16_t>(route + 14));
   case 1: return takeoff();
   case 2: return land(terrain);
   case 3: return air_combat(terrain);
@@ -28,7 +30,7 @@ int32_t ai_aircraft::manoeuvre(flight::terrain_queries const &terrain, flight::a
   case 7: return ground_attack(terrain);
   case 9: return awacs();
   case 10: return special_manoeuvre();
-  case 11: return release_formation(position, command);
+  case 11: return release_formation(e.vector<int32_t>(route), e.get<int16_t>(route + 14));
   case 12: return evade(terrain);
   default: return other_behaviour(kind);
   }

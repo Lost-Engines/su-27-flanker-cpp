@@ -1,4 +1,6 @@
 #include "damage.h"
+#include "simulation/detail/actor_reference.h"
+#include "simulation/detail/temporary_state.h"
 #include "simulation/detail/ai_vectors.h"
 
 namespace flanker::simulation::detail {
@@ -18,10 +20,12 @@ void damage_system::direct(uint32_t const actor, int16_t const power, uint16_t c
 }
 
 void damage_system::area(vector3i const &position, int16_t const power, int16_t const radius, int16_t const kind, uint16_t const source) {
-  auto const iterator{e.allocate(40)}; bool changed{false};
-  try {
+  temporary_state storage{e,40}; auto const iterator{storage.address()}; bool changed{false};
+  actor_reference held{e,e.allocate_temporary(4)};
+  {
     scenery.begin(iterator, position, (radius + 200) * 32, 0);
-    while(auto const actor{scenery.next(iterator)}) {
+    for(;;) {
+      auto const actor{scenery.next(iterator)}; held.reset(actor); if(!actor) { break; }
       auto const model{e.get<uint32_t>(actor + 0x7f)}; auto const metadata{0x47e9a8 + (model & 511) * 18};
       auto delta{ai_difference(e.vector<int32_t>(actor + 0x25), position)}; delta[1] = 0; auto const length{approximate_distance(delta)};
       if((e.get<uint8_t>(actor + 0xaa) & 128) || length >= (e.get<int16_t>(metadata + 4) + radius) * 32 || e.get(actor + 0x83) < 1) { continue; }
@@ -40,8 +44,7 @@ void damage_system::area(vector3i const &position, int16_t const power, int16_t 
       else if(e.get<uint16_t>(0x47e9b2 + model * 18) & 8) { code |= 0x400; }
       e.log(code, actor, source); changed = true;
     }
-  } catch(...) { e.blocks.erase(iterator); throw; }
-  e.blocks.erase(iterator);
+  }
   if(changed && (e.get<uint32_t>(0x482860) & 2)) { record_area(position, radius, power, kind, source); }
 }
 

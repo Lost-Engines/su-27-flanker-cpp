@@ -824,3 +824,41 @@ descent. Full world integration remains a separate validation step.
 
 The ordinary and sanitizer builds pass the same local EJC1 fixture, SHA-256
 `aaf584188d8b50755f9fd323aeea3cb1e98577771ede85d58009c92f327afbdd`.
+
+## Joined mission runtime
+
+`flanker_run_mission INSTALL MISSION [TICKS]` runs the complete offline actor
+world without a window. Player flight, timed mission launches, AI, surface
+batteries, weapon deployment, projectile flight, collision, damage, destruction,
+ejection and scenery changes now share one state and one allocation/lifetime
+model. Each main tick has eight movement steps, giving 16 Hz and 128 Hz.
+Presentation requests are emitted as events. Audio playback, camera changes,
+recording and debrief screens are not exercised by this runner.
+
+All 52 supplied SCE missions complete 9,600 ticks (ten simulated minutes), with
+no player input. This is a stability check, not proof of successful objectives
+or equivalence throughout those ten minutes. Three representative missions also
+complete 1,600 ticks under address/undefined-behaviour sanitizers.
+
+Three retained native comparisons start from the C++ mission's initial state:
+T_FREEF, NC_A2G1 and S_LEAD_5 each match 160 complete main ticks and 1,280 fine
+movement intervals. They compare all live allocation bytes and the selected
+shared simulation records after each tick. The original executes actors, task
+callbacks, spatial queries, damage and object retirement. Only resource/cache,
+allocator and presentation/recording interfaces are supplied. The S_LEAD_5 run
+includes the player's crash, explosion and persistent crater. Mission startup
+itself is not established by these comparisons; constructor and spawner checks
+cover its components separately.
+
+Joining the components exposed eager reads of exhausted AI routes, reads of
+non-aircraft angular rates, a short bomb allocation and local scenery references
+released too early. These have been corrected to follow the original access and
+ownership order. Model collision dimensions use the loader's X/Y/Z table order;
+heap actor records receive its allocation sentinel. Temporary native-stack data
+uses a separate scratch arena and does not consume persistent actor addresses.
+The player, continuous AI, scenery, damage, aiming and surface-weapon/battery
+regression suites continue to pass, including sanitizer runs on affected paths.
+
+`flanker_mission_trace` writes local comparison snapshots containing original
+data. These are ignored by Git and must not be distributed. The snapshots and
+native harness remain in the local investigation workspace.

@@ -1,0 +1,127 @@
+#include "mission_runtime.h"
+#include <algorithm>
+#include "simulation/detail/mission_runtime_state.h"
+#include "flight/atmosphere.h"
+#include "flight/detail/approach.h"
+#include "simulation/detail/temporary_state.h"
+
+namespace flanker::simulation {
+using namespace detail;
+
+mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input)
+  : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
+    scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
+    surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
+    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons} {
+  auto const raw{data.image.read(0x462658, angles.size() * 2)};
+  for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw}.read<uint16_t>(i * 2); }
+  // Load original constants and zero-initialised globals as data, never machine code.
+  e.blocks.clear(); e.blocks.emplace(0x462000, data.image.read(0x462000,0xb9024));
+  // Native stack records must not consume persistent actor addresses each tick.
+  e.allocate_temporary = [this](size_t size) {
+    if(!size || size > 65536) { throw format_error{"invalid temporary mission record"}; }
+    uint32_t p{0x2ff00000};
+    for(auto it{e.blocks.lower_bound(p)}; it != e.blocks.end() && p + size > it->first; ++it) {
+      p = (it->first + static_cast<uint32_t>(it->second.size()) + 15) & ~15U;
+    }
+    if(p + size > 0x30000000) { throw format_error{"temporary mission arena exhausted"}; }
+    e.blocks.emplace(p,bytes(size)); return p;
+  };
+  connect(); connect_combat(); initialise();
+}
+
+int32_t mission_runtime::implementation::random(uint16_t const bound) {
+  auto const value{e.get<uint32_t>(0x465768) * 0x15a4e35U + 1U}; e.put<uint32_t>(0x465768,value);
+  return static_cast<int32_t>(((value >> 16) & 32767U) * bound >> 15);
+}
+void mission_runtime::implementation::record(runtime_event::kind const type, std::initializer_list<int32_t> values) {
+  runtime_event result{type,e.get(0x462b70),{}};
+  if(values.size() > result.values.size()) { throw format_error{"oversized mission presentation event"}; }
+  std::copy(values.begin(),values.end(),result.values.begin()); events.push_back(result);
+}
+uint32_t mission_runtime::implementation::allocate_actor(size_t const size) {
+  auto const actor{e.allocate(size)}; e.put(actor + 4,0x1c42); return actor;
+}
+uint32_t mission_runtime::implementation::make_task(uint32_t const type, size_t const size, uint32_t const delay) {
+  auto const task{e.allocate(size)}; e.put<uint32_t>(task,type); tasks.schedule(task,delay); return task;
+}
+void mission_runtime::implementation::register_side(uint8_t const side) {
+  auto const address{0x468fd0 + (side & 7U) * 4}; if(e.get<uint32_t>(address)) { return; }
+  auto const country{e.allocate(885)}; e.put<uint8_t>(country,side); e.put<uint32_t>(address,country);
+  auto const task{make_task(0x45ec00,16,168)}; e.put<uint32_t>(task + 12,country);
+}
+
+void mission_runtime::implementation::initialise() {
+  for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
+  e.put<uint32_t>(0x4643f8,0x35314d46); e.put(0x464400,scenario.header[14] & 1);
+  e.put<uint32_t>(0x465768,binary_view{scenario.header}.read<uint32_t>(6));
+  e.put(0x4645e0,1); e.put(0x4659c8,3); e.put(0x462b70,0); e.put(0x482860,0);
+  e.put<uint32_t>(0x465de4,e.allocate(12)); guard = e.allocate(4);
+  for(auto const &[model,name] : data.registry) {
+    auto const &m{data.metadata.at(model)}; auto const p{0x47e9a8 + model * 18U};
+    e.put<int16_t>(p + 4,m.radius); e.put<int16_t>(p + 6,m.field_02); e.put<int16_t>(p + 8,m.maximum_distance); e.put<uint16_t>(p + 10,m.flags);
+    for(uint32_t j{0}; j < 6; ++j) { e.put<uint8_t>(p + 12 + j,m.remaining[j]); }
+    e.put<uint8_t>(p + 15,data.shapes_archive.at(name + ".ssh").at(7));
+    for(uint32_t j{0}; j < 3; ++j) { e.put<int16_t>(std::array<uint32_t,3>{0x480330,0x4808e0,0x480608}[j] + model * 2U,m.extents[j]); }
+  }
+  construct_aircraft(e,player_address,0x4663e0); e.put<uint32_t>(player_address,0x45e0e8);
+  flight::weather_words weather{};
+  for(size_t i{0}; i < weather.size(); ++i) { weather[i] = e.get<int16_t>(0x465770 + static_cast<uint32_t>(i) * 2); }
+  for(auto const &r : scenario.records) {
+    if(r.kind == 10) {
+      binary_view raw{r.payload}; for(size_t j{0}; j < weather.size(); ++j) { weather[j] = raw.read<int16_t>(j * 2); }
+      weather = flight::derive_weather(weather,data.trigonometry);
+      for(uint32_t j{40}; j < 52; ++j) { e.put<uint8_t>(0x465770 + j,raw.read<uint8_t>(j)); }
+    }
+  }
+  for(uint32_t j{0}; j < weather.size(); ++j) { e.put<int16_t>(0x465770 + j * 2,weather[j]); }
+  for(auto const &r : scenario.records) { if(r.kind == 2) { surface(r.payload); } }
+  for(auto const &flight : scenario.aircraft) { spawner.prepare(e.allocate(26),flight); }
+  tasks.advance(); input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
+}
+
+void mission_runtime::implementation::surface(std::span<uint8_t const> descriptor) {
+  if(descriptor.size() != 21) { throw format_error{"invalid mission surface record"}; }
+  std::array<uint8_t,21> adjusted; std::ranges::copy(descriptor,adjusted.begin()); binary_view const raw{adjusted};
+  if(raw.read<uint16_t>(0) & 128) { throw format_error{"persisted destroyed surface loading is not yet connected"}; }
+  if(adjusted[3] == 255) {
+    auto const a{allocate_actor(191)}; scenery.construct(a,raw.read<uint16_t>(19),adjusted); place_surface(e,a,adjusted,data.trigonometry); e.register_actor(a); return;
+  }
+  if(adjusted[3] >= 30) { throw format_error{"unknown surface definition"}; }
+  if(raw.read<uint16_t>(0) & 64) { if(!random(8)) { return; } adjusted[18] = static_cast<uint8_t>(random(adjusted[18] + 1)); }
+  adjusted[18] = std::max(scenario.header[12], std::min(adjusted[18],scenario.header[13])); register_side(adjusted[2]);
+  auto const definition{0x468b90 + adjusted[3] * 36U}; auto const flags{e.get<uint16_t>(definition + 18)};
+  if(flags & 16) { auto const a{allocate_actor(303)}; construct_surface_component(e,scenery,surface_sensors,surface_weapons,data.trigonometry,a,definition,adjusted,true); e.register_actor(a); }
+  auto const kind{flags & 15};
+  if(kind == 1) { auto const a{allocate_actor(251)}; surface_unit{e,a,data.trigonometry,scenery,surface_sensors,surface_weapons}.initialise(definition,adjusted); e.register_actor(a); }
+  else if(kind >= 2 && kind <= 7) {
+    std::array<size_t,6> const sizes{259,463,223,407,427,223}; auto const a{allocate_actor(sizes[static_cast<size_t>(kind - 2)])};
+    construct_surface_component(e,scenery,surface_sensors,surface_weapons,data.trigonometry,a,definition,adjusted,false); e.register_actor(a);
+  } else { throw format_error{"unknown mission surface class"}; }
+}
+
+void mission_runtime::implementation::step() {
+  if(!fine) {
+    input.update();
+    e.put<int16_t>(0x462a34,input.pitch); e.put<int16_t>(0x462a36,input.roll); e.put<int16_t>(0x462a38,input.rudder); e.put<int16_t>(0x462a3a,input.throttle);
+    e.put<int16_t>(0x462a3c,input.trim_roll); e.put<int16_t>(0x462a3e,input.trim_pitch); e.put<int16_t>(0x462a40,input.trim_rudder);
+    tasks.advance(); e.main_tick(guard); input.pitch = e.get<int16_t>(0x462a34);
+  }
+  auto cursor{e.get<uint32_t>(0x482450)}; while(auto const a = e.next_actor(cursor,0x4000)) { move_actor(a); }
+  fine = static_cast<uint8_t>((fine + 1) & 7);
+}
+
+mission_runtime::mission_runtime(game_data const &data, mission const &scenario) : state{std::make_unique<implementation>(data,scenario,input)} {}
+mission_runtime::~mission_runtime() = default;
+void mission_runtime::step() { state->step(); }
+void mission_runtime::key(uint32_t const key) { if(player_present()) { state->player.system_key(key); } }
+void mission_runtime::command(uint16_t const actions, uint16_t const navigation) {
+  auto &e{state->e}; e.put<uint16_t>(0x462a30,e.get<uint16_t>(0x462a30) | actions); e.put<uint16_t>(0x462a32,e.get<uint16_t>(0x462a32) | navigation);
+}
+int32_t mission_runtime::ticks() const { return state->e.get(0x462b70); }
+uint8_t mission_runtime::substep() const { return state->fine; }
+bool mission_runtime::player_present() const { return state->e.get(0x462428) != 0; }
+detail::world_state const &mission_runtime::world() const { return state->e; }
+std::vector<runtime_event> mission_runtime::take_events() { auto result{std::move(state->events)}; state->events.clear(); return result; }
+
+} // namespace flanker::simulation

@@ -39,12 +39,8 @@ void construct_surface_component(world_state &e, scenery_store &scenery, surface
 }
 surface_battery::surface_battery(world_state &world, uint32_t const actor, scenery_store &scenery, surface_sensors &sensors, surface_weapons &weapons) : e{world}, a{actor}, scenery{scenery}, sensors{sensors}, weapons{weapons} {
   nearest = [this](vector3i const &position,int32_t radius,uint16_t include,uint16_t exclude) {
-    temporary_state scratch{e,4}; auto const p{scratch.address()}; e.put<uint32_t>(p,0); this->scenery.select_target(p,position,radius,include,exclude);
-    auto const result{e.get<uint32_t>(p)}; e.reference(p,0); return result;
-  };
-  nearby = [this](vector3i const &position,int32_t radius,uint16_t include) {
-    temporary_state scratch{e,40}; auto const it{scratch.address()}; e.put<uint32_t>(it + 26,0); this->scenery.begin(it,position,radius,narrow16(include));
-    std::vector<uint32_t> result; while(auto const actor = this->scenery.next(it)) { result.push_back(actor); if(result.size() > 65536) { throw format_error{"oversized battery component query"}; } } return result;
+    auto const p{e.allocate_temporary(4)}; actor_reference held{e,p};
+    this->scenery.select_target(p,position,radius,include,exclude); return held;
   };
   find_actor = [this](int16_t id) { return e.find(id); };
 }
@@ -57,13 +53,25 @@ void surface_battery::discover() {
   e.put(a + 0xcb,1); auto const group{e.get<uint32_t>(e.get<uint32_t>(a + 0xbf) + 32)};
   auto const eligible{[&](uint32_t actor) { return e.get<uint8_t>(actor + 0x12) == e.get<uint8_t>(a + 0x12) && e.get<uint32_t>(e.get<uint32_t>(actor + 0xbf) + 32) == group; }};
   auto const append{[&](uint32_t offset,uint32_t count,int limit,uint32_t actor) { auto const index{e.get(a + count)}; if(index < 0) { throw format_error{"negative battery component count"}; } if(index < limit) { e.put(a + count,index + 1); e.reference(a + offset + static_cast<uint32_t>(index) * 4,actor); } }};
-  auto const position{e.vector<int32_t>(a + 0x25)}; auto const first{nearest(position,3200,8,0)};
-  if(first && eligible(first)) { auto const kind{surface_component_type(e,first)}; if(kind == 0x3013 || kind == 0x3014) { e.reference(a + 0xdb,first); } if(kind == 0x3014) { append(0xdf,0xd3,5,first); } }
-  for(auto const actor : nearby(position,160000,8)) {
-    auto const kind{surface_component_type(e,actor)}; if((kind != 0x3009 && kind != 0x3011 && kind != 0x3012) || !eligible(actor)) { continue; }
+  auto const position{e.vector<int32_t>(a + 0x25)}; auto first{nearest(position,3200,8,0)};
+  if(first) {
+    auto const kind{surface_component_type(e,first)};
+    if((kind == 0x3013 || kind == 0x3014) && eligible(first)) {
+      e.reference(a + 0xdb,first); if(kind == 0x3014) { append(0xdf,0xd3,5,first); }
+    }
+  }
+  auto const visit{[&](uint32_t actor) {
+    first.reset(actor);
+    auto const kind{surface_component_type(e,actor)}; if((kind != 0x3009 && kind != 0x3011 && kind != 0x3012) || !eligible(actor)) { return; }
     if(kind == 0x3009 || kind == 0x3012) { append(0xf7,0xcf,11,actor); }
     if(kind == 0x3011 || kind == 0x3012) { append(0xdf,0xd3,5,actor); }
+  }};
+  if(nearby) { for(auto const actor : nearby(position,160000,8)) { visit(actor); } }
+  else {
+    temporary_state scratch{e,40}; auto const it{scratch.address()}; scenery.begin(it,position,160000,8);
+    while(auto const actor = scenery.next(it)) { visit(actor); }
   }
+
 }
 void surface_battery::begin_channels() { e.put(a + 0x127,0); e.put(a + 0x12b,-1); }
 uint32_t surface_battery::next_channel() {

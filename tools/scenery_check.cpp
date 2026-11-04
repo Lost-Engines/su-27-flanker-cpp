@@ -27,6 +27,7 @@ int main(int argc, char const *const *argv) {
       auto const blocks{r.read<uint32_t>()}; if(blocks > 2048) { throw format_error{"too many scenery blocks"}; }
       for(uint32_t j{0}; j < blocks; ++j) { auto const p{r.read<uint32_t>()}, n{r.read<uint32_t>()}; auto const raw{r.take(n)}; e.blocks.emplace(p, bytes{raw.begin(),raw.end()}); } r.done();
       size_t allocated{0}; e.allocate = [&](size_t size) { if(size == 40 || size == 44) { e.blocks.emplace(0x2ff00000, bytes(size)); return uint32_t{0x2ff00000}; } if(allocated >= allocations.size()) { throw format_error{"unexpected scenery allocation"}; } auto const p{allocations[allocated++]}; if(op==10) { e.blocks.at(p).resize(size); } if(e.blocks.at(p).size()!=size) { throw format_error{"wrong scenery allocation size"}; } return p; };
+      uint32_t scratch{0x2fe00000}; e.allocate_temporary = [&](size_t size) { auto const p{scratch}; scratch += (static_cast<uint32_t>(size) + 15) & ~15U; e.blocks.emplace(p,bytes(size)); return p; };
       simulation::detail::scenery_store scenery{e,data,terrain}; scenery.cells = cells;
       scenery.lookup = [&](simulation::detail::scenery_cell key,int) { auto const it{scenery.cells.find(key)}; return it==scenery.cells.end()?0:it->second; };
       scenery.grow = [&](uint32_t table,size_t size) { e.blocks.at(table).resize(size,0xa5); return table; }; scenery.height = [&](vector3i const &) { return narrow32(d); };

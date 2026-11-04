@@ -1,4 +1,6 @@
 #include "scenery.h"
+#include "simulation/detail/actor_reference.h"
+#include "simulation/detail/temporary_state.h"
 #include <algorithm>
 #include "math/attitude.h"
 #include "simulation/detail/object_contact.h"
@@ -18,6 +20,7 @@ uint32_t slot_address(world_state const &e, uint32_t table, int16_t index) {
 }
 
 scenery_store::scenery_store(world_state &world, game_data const &data, flight::terrain_queries const &terrain) : e{world}, data{data} {
+  allocate_actor = [this](size_t size) { return e.allocate(size); };
   lookup = [this](scenery_cell key, int mode) { return load_cell(key, mode); };
   grow = [this](uint32_t table, size_t size) {
     auto const it{e.blocks.find(table)}; if(it == e.blocks.end()) { throw format_error{"scenery table is not an allocation"}; }
@@ -45,7 +48,7 @@ uint32_t scenery_store::load_cell(scenery_cell const key, int const mode) {
     }
   }
   if(placements.size() > 32759) { throw format_error{"too many scenery placements"}; }
-  auto const table{e.allocate(10 + placements.size() * 16)}; e.put<uint32_t>(table, 0x45e0d0);
+  auto const table{e.allocate(node ? 10 + placements.size() * 16 : 26)}; e.put<uint32_t>(table, 0x45e0d0);
   e.put<int16_t>(table + 4, static_cast<int64_t>(placements.size())); e.put<int16_t>(table + 6, static_cast<int64_t>(placements.size())); e.put<int16_t>(table + 8, 0);
   for(size_t i{0}; i < placements.size(); ++i) {
     auto const &p{placements[i]}; auto const slot{table + 10 + static_cast<uint32_t>(i) * 16};
@@ -174,7 +177,7 @@ uint32_t scenery_store::next(uint32_t const it, predicate const &accept) {
           auto const put{[&](size_t offset, uint32_t value, size_t size) { for(size_t j{0}; j < size; ++j) { descriptor[offset + j] = static_cast<uint8_t>(value >> (j * 8)); } }};
           for(size_t j{0}; j < 3; ++j) { put(4 + j * 4, static_cast<uint32_t>(position[j]), 4); }
           auto const heading{e.get<int16_t>(slot + 8)}; put(16, static_cast<uint16_t>(heading), 2); put(19, e.get<uint16_t>(slot + 6), 2);
-          actor = e.allocate(191); construct(actor, e.get<uint16_t>(slot + 6), descriptor); live_count(1); e.put<uint32_t>(slot + 12, actor);
+          actor = allocate_actor(191); construct(actor, e.get<uint16_t>(slot + 6), descriptor); live_count(1); e.put<uint32_t>(slot + 12, actor);
           e.set_vector(actor + 0x25, position); e.put<uint32_t>(actor + 0x87, e.get<uint32_t>(actor + 0x87) | 0x8000); e.put(actor + 0x83, e.get<int16_t>(slot + 10)); e.put(actor + 0x8d, heading);
           auto basis{e.basis(actor + 0x13)}; rotate(basis, 1, narrow16(-heading), data.trigonometry);
           if(e.get(0x4643f8) < 0x35314d46) { rotate(basis, 1, narrow16(-heading), data.trigonometry); } e.set_basis(actor + 0x13, basis);
@@ -189,7 +192,7 @@ uint32_t scenery_store::next(uint32_t const it, predicate const &accept) {
 }
 
 void scenery_store::select_target(uint32_t const output, vector3i const &position, int32_t radius, uint16_t const include, uint16_t const exclude) {
-  auto const it{e.allocate(44)}, temporary{it + 40};
+  auto const it{e.allocate_temporary(44)}, temporary{it + 40};
   e.put<uint32_t>(it + 26, 0); e.put<uint32_t>(temporary, 0);
   begin(it, {position[0], 0, position[2]}, radius, narrow16(include & 0xf7ff));
   try {
@@ -219,14 +222,16 @@ bool scenery_store::contact_candidate(uint32_t const actor, uint32_t const slot,
 }
 
 int32_t scenery_store::contact(uint32_t const actor, int32_t const radius, bool const skip) {
-  auto const it{e.allocate(40)}; e.put<uint32_t>(it + 26, 0); begin(it, e.vector<int32_t>(actor + 0x25), radius, 0);
+  temporary_state storage{e,44}; auto const it{storage.address()}; actor_reference held{e,e.allocate_temporary(4)};
+  e.put<uint32_t>(it + 26, 0); begin(it, e.vector<int32_t>(actor + 0x25), radius, 0);
   auto const own_radius{actor == 0x481d50 ? e.get<int16_t>(0x47e9ac + (e.get<uint32_t>(actor + 0x7f) & 511) * 18) : 0};
   auto const direction{normalise14(e.vector(actor + 0x95)).first}; int32_t interval{8};
   auto const accept{[&](uint32_t slot, vector3i const &position) { return contact_candidate(actor, slot, position, e.get(it + 36), own_radius, skip, direction, interval); }};
-  try {
-    while(auto const other{next(it, accept)}) { interval = std::min(interval, oriented_contact(e, actor, other)); if(!interval) { break; } }
-  } catch(...) { e.blocks.erase(it); throw; }
-  e.blocks.erase(it); return interval;
+  for(;;) {
+    auto const other{next(it,accept)}; held.reset(other); if(!other) { break; }
+    interval = std::min(interval,oriented_contact(e,actor,other)); if(!interval) { break; }
+  }
+  return interval;
 }
 
 } // namespace flanker::simulation::detail

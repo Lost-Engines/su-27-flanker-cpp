@@ -46,7 +46,7 @@ int main(int const argc, char const *const *const argv) {
         uint32_t const p{0x481d50}; e.put<uint32_t>(p, 0x45e0e8); e.set_vector(p + 0x25, pos); e.put<uint32_t>(p + 0x7f, e.get<uint32_t>(definition)); e.put<uint32_t>(p + 0x87, 0x37008);
         e.put<uint8_t>(p + 0x12, e.get<uint8_t>(descriptor + 2)); e.put<uint8_t>(p + 0xea, e.get<uint8_t>(descriptor + 1)); e.put<uint32_t>(p + 0xfb, definition); e.put<uint32_t>(p + 0x171, leader); e.put<uint16_t>(p + 0x17b, leader ? 3 : 0);
       };
-      spawn.player_view = [&] { event({5}); }; spawn.player_sensor = [&] { event({6}); };
+      spawn.player_view = [&] { event({5}); }; spawn.player_sound = [&] { event({6}); };
       spawn.player_wingman = [&](int32_t member) { event({7, static_cast<uint32_t>(member)}); };
       uint32_t draws{0};
       spawn.random = [&](int16_t bound) { event({11, static_cast<uint32_t>(bound)}); return narrow16((actors[2] * 37 + draws++ * 17) % static_cast<uint32_t>(std::max(1, int{bound}))); };

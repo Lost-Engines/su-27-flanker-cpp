@@ -14,10 +14,11 @@ bool launch_runway(world_state &world, flight::airports const &airports, sine_ta
 class mission_spawner {
 public:
   mission_spawner(world_state &world, game_data const &data, weapon_catalogue const &weapons);
+  std::function<uint32_t(size_t)> allocate_actor;
   std::function<bool(vector3i &, int16_t &, int32_t, vector3s &)> runway;
   std::function<void(vector3i const &, int16_t, uint32_t, uint32_t, uint32_t, int16_t, uint32_t)> player;
   std::function<void()> player_view;
-  std::function<void()> player_sensor;
+  std::function<void()> player_sound;
   std::function<void(int32_t)> player_wingman;
   std::function<void(uint32_t)> release_data;
   std::function<uint8_t()> network_slot;

@@ -16,6 +16,7 @@ class world_state : public address_space {
 public:
   explicit world_state(executable const &image);
   std::function<uint32_t(size_t)> allocate;
+  std::function<uint32_t(size_t)> allocate_temporary;
   std::function<void(uint32_t)> destroy_actor;
   std::function<void(uint32_t)> release_event;
   std::function<void(uint32_t)> update_placement = [](uint32_t) {};

@@ -72,13 +72,17 @@ int32_t player_aircraft::main_tick() {
   flight::detail::player_state state; auto const storage{e.mutable_bytes(address, state.data.size())}; std::ranges::copy(storage, state.data.begin());
   auto const approach{e.get<uint32_t>(0x482094)};
   environment.home_distance = approximate_distance(ai_difference(e.vector<int32_t>(address + 0x25), e.vector<int32_t>(approach + 0x1c)));
+  std::array<uint32_t,2> const engine_trails{e.get<uint32_t>(0x4623e0),e.get<uint32_t>(0x4623e4)};
   flight::detail::preparation(state, environment);
   if(!result) { result = state.get(0x1ba) < 0 ? environment.impact() : flight::detail::dynamics(state, environment); }
   std::ranges::copy(state.data, storage.begin());
   for(auto const &event : environment.events) {
     if(event.kind == flight::detail::event_kind::sound) { call(player_request::sound, {event.first, event.second}); }
     else if(event.kind == flight::detail::event_kind::mission_event) { call(player_request::group_departure, {event.first, event.second}); }
-    else { call(player_request::detach_engine_effect, {event.first}); }
+    else if(release_engine_trail) {
+      if(event.first < 0 || event.first > 1) { throw format_error{"invalid detached engine trail"}; }
+      release_engine_trail(engine_trails[static_cast<size_t>(event.first)]);
+    } else { call(player_request::detach_engine_effect, {event.first}); }
   }
   environment.events.clear();
   if(result == 2) {

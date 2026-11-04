@@ -34,10 +34,11 @@ mission_spawner::mission_spawner(world_state &world, game_data const &data, weap
   : e{world}, data{data}, weapons{weapons} {
   auto const raw{data.image.read(0x462658, angles.size() * 2)};
   for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw}.read<uint16_t>(i * 2); }
+  allocate_actor = [this](size_t size) { return e.allocate(size); };
   runway = [](vector3i &, int16_t &, int32_t, vector3s &) -> bool { throw format_error{"mission runway selection is not connected"}; };
   player = [](vector3i const &, int16_t, uint32_t, uint32_t, uint32_t, int16_t, uint32_t) { throw format_error{"mission player construction is not connected"}; };
   player_view = [] { throw format_error{"mission player camera setup is not connected"}; };
-  player_sensor = [] { throw format_error{"mission player sensor setup is not connected"}; };
+  player_sound = [] { throw format_error{"mission player audio setup is not connected"}; };
   player_wingman = [](int32_t) { throw format_error{"mission wingman radio setup is not connected"}; };
   release_data = [this](uint32_t p) { e.blocks.erase(p); };
   random = [](int16_t) -> int16_t { throw format_error{"mission random source is not connected"}; };
@@ -182,10 +183,10 @@ int32_t mission_spawner::spawn(uint32_t const task) {
       e.put(actor + 0x83, 80 << strength);
       player(position, heading, definition, descriptor, route, e.get<int16_t>(task + 0x18), previous);
       player_view();
-      if(e.get<uint32_t>(0x462cc0) & 4) { player_sensor(); e.put<uint32_t>(0x462cc0, e.get<uint32_t>(0x462cc0) | 3); }
+      if(e.get<uint32_t>(0x462cc0) & 4) { player_sound(); e.put<uint32_t>(0x462cc0, e.get<uint32_t>(0x462cc0) | 3); }
       e.put<uint8_t>(task + 0x17, index + 1);
     } else {
-      actor = e.allocate(0x256);
+      actor = allocate_actor(0x256);
       std::array<uint8_t, 68> bytes; for(uint32_t j{0}; j < bytes.size(); ++j) { bytes[j] = e.get<uint8_t>(descriptor + j); }
       construct_ai_aircraft(e, actor, position, heading, definition, bytes, route, e.get<int16_t>(task + 0x18), member ? previous : 0, data, weapons);
       if(!member) { e.put<int16_t>(actor + 0x175, previous ? e.get<int16_t>(previous + 0x10) : 0); }

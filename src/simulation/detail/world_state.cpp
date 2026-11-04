@@ -18,6 +18,7 @@ world_state::world_state(executable const &image) : address_space{image} {
     uint32_t const result{next_address}; next_address += (static_cast<uint32_t>(size) + 15) & ~15U;
     blocks.emplace(result, bytes(size)); return result;
   };
+  allocate_temporary = [this](size_t size) { return allocate(size); };
   destroy_actor = [this](uint32_t p) { blocks.erase(p); };
   release_event = [this](uint32_t p) { blocks.erase(p); };
   actor_tick = [](uint32_t) -> int32_t { throw format_error{"actor tick is not connected"}; };

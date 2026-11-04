@@ -40,7 +40,7 @@ std::pair<vector3s, vector3i> ai_aircraft::aim_weapon(uint32_t const weapon, uin
   for(size_t j{0}; j < 3; ++j) {
     int64_t sum{0}; for(size_t k{0}; k < 3; ++k) { sum += int64_t{basis[k][j]} * local[k]; } position[j] = narrow32(int64_t{position[j]} + narrow16(narrow32(sum) >> 14));
   }
-  auto const [direction, ticks]{gun_lead(position, vector(0x95), e.vector<int32_t>(target + 0x25), e.vector(target + 0x95), e.vector(target + 0xf3), e.get<uint32_t>(target + 0x87), e.get<int16_t>(weapon + 47))};
+  auto const [direction, ticks]{gun_lead(position, vector(0x95), e.vector<int32_t>(target + 0x25), e.vector(target + 0x95), (e.get<uint32_t>(target + 0x87) & 0x10000) ? e.vector(target + 0xf3) : vector3s{}, e.get<uint32_t>(target + 0x87), e.get<int16_t>(weapon + 47))};
   return {direction, position};
 }
 

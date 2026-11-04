@@ -1,4 +1,5 @@
 #pragma once
+#include "simulation/detail/actor_reference.h"
 #include "simulation/detail/surface_units.h"
 
 namespace flanker::simulation::detail {
@@ -14,7 +15,7 @@ void construct_surface_component(world_state &world, scenery_store &scenery, sur
 class surface_battery {
 public:
   surface_battery(world_state &world, uint32_t actor, scenery_store &scenery, surface_sensors &sensors, surface_weapons &weapons);
-  std::function<uint32_t(vector3i const &, int32_t, uint16_t, uint16_t)> nearest;
+  std::function<actor_reference(vector3i const &, int32_t, uint16_t, uint16_t)> nearest;
   std::function<std::vector<uint32_t>(vector3i const &, int32_t, uint16_t)> nearby;
   std::function<uint32_t(int16_t)> find_actor;
   void discover();

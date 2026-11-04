@@ -370,3 +370,15 @@ interface; the full formation cases execute the real chain manipulation.
 
 Both suites pass address and undefined-behaviour sanitizers. Complete AI ticks,
 combat and mission population remain integration work.
+
+## AI air combat decisions
+
+Payload-class selection, target acquisition, missile firing decisions and the
+five air-combat phases each match 4,000 original-code cases (16,000 total).
+Checks cover all supplied actors and tables, reference ownership, weapon slots,
+lock timers and ordered events. Target searches execute real list traversal and
+formation exclusions. Controlled visibility/random inputs and recorded gun,
+missile and projectile-creation interfaces isolate decision behaviour from the
+remaining weapons integration. `flanker_ai_combat_check INSTALLATION FIXTURES`
+reads AIC1 fixtures. This suite also passes address and undefined-behaviour
+sanitizers.

@@ -23,6 +23,15 @@ public:
   std::function<bool(uint32_t, uint32_t)> line_of_sight = [](uint32_t, uint32_t) -> bool { throw format_error{"AI visibility query is not connected"}; };
   std::function<void(int16_t)> leave_group;
   std::function<void(int16_t)> detach_group;
+  std::function<void(actor_event const &)> emit_event;
+  std::function<int32_t(int16_t)> random = [](int16_t) -> int32_t { throw format_error{"AI random source is not connected"}; };
+  std::function<void()> fire_guns = [] { throw format_error{"AI gun firing is not connected"}; };
+  std::function<void()> request_missile;
+  std::function<void(uint32_t, int32_t)> launch_weapon = [](uint32_t, int32_t) { throw format_error{"AI weapon creation is not connected"}; };
+  uint16_t select_payload(uint32_t mask, uint32_t actor = 0);
+  uint32_t acquire_air_target(uint32_t requested = 0, int32_t event = 0);
+  int32_t air_combat(flight::terrain_queries const &terrain);
+  void fire_missile();
   int32_t stable_follow(uint32_t leader, flight::terrain_queries const &terrain, flight::airports const &airports);
   int32_t follow_formation(flight::terrain_queries const &terrain, flight::airports const &airports);
   int32_t relative_geometry(uint32_t target);
@@ -64,6 +73,8 @@ private:
   std::pair<int16_t, vector3s> direction_change() const;
   void actuate(bool set, uint16_t mask);
   void actuate(flight::actuator_change operation, uint16_t mask);
+  uint32_t assigned_member(int16_t target) const;
+  void send(uint32_t recipient, int16_t code, int16_t value);
   void leave(int16_t target);
   void detach(int16_t target);
   void note_player_member(uint32_t actor);

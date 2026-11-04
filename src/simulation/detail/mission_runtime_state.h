@@ -1,4 +1,5 @@
 #pragma once
+#include <deque>
 #include "simulation/mission_runtime.h"
 #include "flight/keyboard.h"
 #include "resources/recording.h"
@@ -17,17 +18,32 @@
 #include "simulation/detail/surface_batteries.h"
 #include "simulation/detail/task_queue.h"
 #include "simulation/detail/weapon_deployment.h"
+#include "network/session_flow.h"
+#include "network/session_actions.h"
 
 namespace flanker::simulation {
 
 struct mission_runtime::implementation {
-  implementation(game_data const &data, mission const &scenario, flight::controls &input,bool replay,uint8_t detail);
+  implementation(game_data const &data, mission const &scenario, flight::controls &input,bool replay,uint8_t detail,std::optional<mission_network> online = {});
   game_data const &data;
   mission scenario;
   flight::controls &input;
   detail::world_state e;
   weapon_catalogue weapons;
   angle_table angles;
+  std::optional<mission_network> online;
+  network::session_outbox network_outbox;
+  network::actor_codec network_codec;
+  network::actor_replication network_actors;
+  network::session_commands network_commands;
+  network::session_clock network_clock;
+  network::session_flow network_flow;
+  network::session_actions network_actions;
+  std::deque<recorded_packet> incoming_packets;
+  uint64_t network_elapsed{0};
+  uint64_t network_time_base{0};
+  uint32_t network_wall_base{0};
+  bool network_driven{false};
   flight::terrain_queries terrain;
   flight::airports airports;
   detail::scenery_store scenery;
@@ -66,7 +82,10 @@ struct mission_runtime::implementation {
   static constexpr uint32_t player_address{detail::player_aircraft::address};
 
   void initialise();
-  void populate();
+  void populate(bool client = false);
+  void connect_network();
+  void set_network_time(uint32_t milliseconds);
+  void receive_network(uint8_t sender,uint32_t received_at,std::span<uint8_t const> payload);
   void connect();
   void connect_combat();
   void connect_input();

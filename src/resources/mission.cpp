@@ -18,6 +18,10 @@ mission decode_mission(std::span<uint8_t const> const data) {
     result.recording_source = reader.counted_string();
     result.format = magic();
   }
+  if(result.format == "F=12") {
+    auto const slot{reader.read<uint32_t>()}; file.require(slot < 16,"invalid network recording slot");
+    result.network_slot = static_cast<uint8_t>(slot); result.format = magic();
+  }
   bool const legacy{result.format == ".mis"};
   file.require(legacy || result.format == "FM10" || result.format == "FM11" || result.format == "FM12" || result.format == "FM15", "unsupported format");
   if(!legacy) {
@@ -107,6 +111,10 @@ bytes encode_mission(mission const &value) {
     scalar(out,static_cast<uint16_t>(text.size())); out.insert(out.end(),text.begin(),text.end());
   }};
   if(!value.recording_source.empty()) { out = {'.','m','i','t'}; string(value.recording_source); }
+  if(value.network_slot) {
+    if(*value.network_slot >= 16) { throw format_error{"invalid network recording slot"}; }
+    out.insert(out.end(),{'F','=','1','2'}); scalar(out,uint32_t{*value.network_slot});
+  }
   out.insert(out.end(),value.format.begin(),value.format.end()); scalar(out,uint16_t{39});
   out.insert(out.end(),value.header.begin(),value.header.end()); string(value.title); string(value.briefing);
   auto const record{[&](uint16_t kind,bytes const &payload) {

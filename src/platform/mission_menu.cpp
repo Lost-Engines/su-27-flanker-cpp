@@ -96,6 +96,7 @@ mission_choice const &mission_menu::selected() const { return choices.at(filtere
 size_t mission_menu::size() const { return choices.size(); }
 
 mission_menu::action mission_menu::update(window const &input) {
+  if(input.pressed(GLFW_KEY_J) && !filtered.empty()) { return action::network; }
   if(input.pressed(GLFW_KEY_N)) { return action::create; }
   if(input.pressed(GLFW_KEY_E) && !filtered.empty()) { return action::edit; }
   if(input.pressed(GLFW_KEY_O)) { return action::options; }
@@ -114,7 +115,8 @@ mission_menu::action mission_menu::update(window const &input) {
     auto const [x,y]{*p};
     if(input.wheel_delta != 0) { if(x < 252) { move(input.wheel_delta > 0 ? -3 : 3); } else { page(input.wheel_delta > 0 ? -3 : 3); } }
     if(input.clicked) {
-      if(x >= 500 && y < 30) { return action::options; }
+      if(y>=460 && x>=156 && x<300 && recording_note.empty()) { return action::network; }
+      else if(x >= 500 && y < 30) { return action::options; }
       else if(x >= 360 && y < 30) { mirrors = !mirrors; }
       else if(x < 472 && y >= 460 && replay_available) { return action::replay; }
       else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 8 : 1)) % 9; filter(); }
@@ -154,7 +156,7 @@ void mission_menu::draw(framebuffer &target) const {
   }
   fill(target,0,440,639,479,24); fill(target,472,440,639,479,33);
   small.draw(target,12,448,"ARROWS: SELECT   LEFT/RIGHT: CATEGORY",7);
-  small.draw(target,12,464,recording_note.empty() ? "E: EDIT   N: NEW   ESC: QUIT" : recording_note,7);
+  small.draw(target,12,464,recording_note.empty() ? "E: EDIT  N: NEW  J: MULTIPLAYER  ESC: QUIT" : recording_note,7);
   large.draw(target,488,450,"ENTER: FLY",15);
 }
 } // namespace flanker

@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <optional>
 #include <string>
 #include <vector>
 #include "io/binary.h"
@@ -37,6 +38,7 @@ struct mission_record {
 struct mission {
   std::string format;
   std::string recording_source;
+  std::optional<uint8_t> network_slot; // F=12 network recording wrapper.
   std::array<uint8_t, 39> header{};
   std::string title;
   std::string briefing;

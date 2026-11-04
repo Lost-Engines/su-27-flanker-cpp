@@ -30,6 +30,8 @@ public:
   uint16_t next_sequence{1};
   bool host{false},stopped{false},ipv4{true};
 
+  void request_join(socket_address const &host_address);
+  bool accept_initial_peers(socket_address const &source,std::span<uint8_t const> packet);
   void add(socket_address const &address);
   void drop(uint32_t peer);
   void fail(uint32_t peer);

@@ -2,8 +2,8 @@
 
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
 1.5. Missions now run with aircraft, ground units, weapons, sensors, damage,
-live cockpit instruments and sound. This is still a work in progress: the
-multiplayer and alternate rendering modes are not yet connected.
+live cockpit instruments, sound and IPv4 multiplayer. This is still a work in
+progress; the alternate rendering modes remain to be connected.
 
 The program reads an existing installation. Original game assets, executables,
 disc images and extracted resources are not included in this repository.
@@ -122,7 +122,9 @@ views during playback. `--replay FILE` opens a recording directly. Recordings ar
 saved under `~/.local/share/flanker-cpp/recordings` on Linux, or beneath
 `XDG_DATA_HOME` when set. On Windows they use `%APPDATA%/Lost Engines/flanker-cpp`.
 They replay the flight from its starting mission; they are not resumable saves.
-Network recordings are not yet supported. Use the same ground-detail setting
+Network recordings also load; the original format has weather and timing
+limitations described in [validation](docs/validation.md#connected-multiplayer-missions).
+Use the same ground-detail setting
 when replaying: the original recording format does not store this preference.
 
 S saves the current situation from the pause menu. Load it from **Saved situations**
@@ -132,6 +134,32 @@ and transient effects do not. Files go in the `saves` subdirectory alongside
 recordings. C recovers the aircraft after a crash or ejection when the mission
 permits it. Recovery is not represented in the original recording format, so
 recording export is unavailable afterwards; saving the situation still works.
+
+## Multiplayer
+
+Select a mission and press J to host or join. Enter the host's IPv4 address or
+hostname when joining. UDP port 10325 is the default. Each player needs an
+installation and a local mission supplying their **Me** flight; use the editor
+to choose distinct flights or starting positions. The host supplies the shared
+world, weather and other units. Mission files are not transferred automatically.
+
+For two copies on the same computer, set the client's local port to 0 so it can
+use a free port. Flight continues while multiplayer mission controls are open;
+pause and time acceleration are disabled. Returning to mission selection leaves
+the session. Clients are notified when the host leaves.
+
+The same setup is available on the command line:
+
+```sh
+./build/flanker --mission host.mis --host
+./build/flanker --mission client.mis --join 192.168.1.20
+```
+
+`--port N` selects the host port when joining. `--local-port N` changes the local
+port; on the host this is the port clients should use. `--bind-address ADDRESS`
+limits listening to one local IPv4 interface. No matchmaking service is used.
+Compatibility with an original Windows peer has not yet been tested. IPX is not
+implemented.
 
 ## Resource inspectors
 

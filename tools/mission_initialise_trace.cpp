@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iostream>
 #include "simulation/detail/mission_runtime_state.h"
+#include "simulation/detail/mission_rules.h"
 
 namespace {
 void word(std::ostream &out,uint32_t v) { for(int j{0}; j < 4; ++j) { out.put(static_cast<char>(v >> (j * 8))); } }
@@ -13,14 +14,21 @@ void blocks(std::ostream &out,std::map<uint32_t,flanker::bytes> const &values) {
 }
 namespace flanker::simulation {
 struct mission_probe {
-  static void capture(game_data const &data,mission const &scenario,std::ostream &out) {
+  static void capture(game_data const &data,mission const &scenario,std::ostream &out,int mode) {
     flight::controls input;
-    mission_runtime::implementation state{data,scenario,input,false,3};
+    std::optional<mission_network> online;
+    bool const client{mode == 1};
+    if(mode) {
+      online.emplace(); online->slot = client ? 1 : 0; online->send = [](auto const &) {}; online->service = [] {};
+      online->peer_active = [](uint8_t) { return false; }; online->pending = [](uint8_t) { return size_t{0}; }; online->milliseconds = [] { return 0U; };
+    }
+    mission_runtime::implementation state{data,scenario,input,false,3,std::move(online)};
+    if(client) { state.e.put<uint8_t>(0x482860,0x11); }
     auto const &encoded{state.scenario};
-    out.write("MIN1",4); blob(out,encode_mission(encoded)); blocks(out,state.e.blocks);
+    out.write(client ? "MIN2" : mode ? "MIN3" : "MIN1",4); blob(out,encode_mission(encoded)); blocks(out,state.e.blocks);
     std::vector<std::array<uint32_t,2>> allocations; auto allocate{state.e.allocate};
     state.e.allocate = [&](size_t size) { auto const p{allocate(size)}; allocations.push_back({p,static_cast<uint32_t>(size)}); return p; };
-    state.populate();
+    if(client) { detail::initialise_mission_rules(state.e); } state.populate(client); if(mode == 2) { state.e.put<uint8_t>(0x482860,0x17); state.tasks.advance(); }
     word(out,static_cast<uint32_t>(allocations.size())); for(auto const &a : allocations) { word(out,a[0]); word(out,a[1]); }
     std::map<uint32_t,bytes> selected;
     for(auto const &[p,n] : std::array<std::array<uint32_t,2>,15>{{
@@ -37,9 +45,9 @@ struct mission_probe {
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 4) { throw std::invalid_argument{"usage: flanker_mission_initialise_trace INSTALL MISSION OUTPUT"}; }
+    if(argc < 4 || argc > 5) { throw std::invalid_argument{"usage: flanker_mission_initialise_trace INSTALL MISSION OUTPUT [client|host]"}; }
     game_data data{argv[1]}; auto const scenario{decode_mission(read_file(argv[2]))};
-    std::ofstream out{argv[3],std::ios::binary}; simulation::mission_probe::capture(data,scenario,out);
+    std::ofstream out{argv[3],std::ios::binary}; simulation::mission_probe::capture(data,scenario,out,argc == 5 ? std::string{argv[4]} == "client" ? 1 : 2 : 0);
     if(!out) { throw format_error{"cannot write initialisation trace"}; }
   } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
 }

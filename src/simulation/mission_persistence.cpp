@@ -9,7 +9,7 @@ void append(bytes &out,uint16_t value) { out.push_back(static_cast<uint8_t>(valu
 }
 bool mission_runtime::can_recover() const {
   auto const &e{state->e};
-  return !replaying() && !(e.get<uint8_t>(0x482860) & 4) && e.get<uint16_t>(0x464408) && e.get(0x462428)
+  return !replaying() && !state->online && !(e.get<uint8_t>(0x482860) & 4) && e.get<uint16_t>(0x464408) && e.get(0x462428)
     && (!(e.get<uint32_t>(0x481dd7) & 0x8000) || e.get(0x46382c));
 }
 void mission_runtime::recover() {
@@ -18,6 +18,7 @@ void mission_runtime::recover() {
 }
 mission mission_runtime::saved_mission() {
   if(replaying()) { throw format_error{"finish playback before saving a tactical situation"}; }
+  if(state->online || (state->e.get<uint8_t>(0x482860) & 4)) { throw format_error{"tactical saves are unavailable during a network mission"}; }
   auto &s{*state}; auto &e{s.e}; mission result; result.format = "FM15";
   std::ranges::copy(e.read_bytes(0x482360,39),result.header.begin());
   auto const time{e.get<uint32_t>(0x462b70)};

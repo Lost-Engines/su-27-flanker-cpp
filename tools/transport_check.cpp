@@ -44,7 +44,7 @@ int main(int argc,char **argv) {
       auto const op{in.read<uint32_t>()},now{in.read<uint32_t>()},peer{in.read<uint32_t>()},dest{in.read<uint32_t>()},reliable{in.read<uint32_t>()}; auto const source{address(in)}; auto const packet{blob(in)};
       auto actual{state(blob(in))}; auto const expected{state(blob(in))}; std::vector<std::pair<socket_address,bytes>> sent;
       actual.milliseconds = [now] { return now; }; actual.emit = [&](auto const &to,auto data) { sent.emplace_back(to,bytes(data.begin(),data.end())); }; actual.is_local = [](auto const &) { return false; };
-      std::optional<received_payload> received;
+      std::optional<received_payload> received; bool joined{false};
       switch(op) {
       case 0: actual.add(source); break;
       case 1: actual.drop(peer); break;
@@ -54,13 +54,18 @@ int main(int argc,char **argv) {
       case 5: actual.fail(peer); break;
       case 6: actual.announce_peers(); break;
       case 7: actual.announce_leave(peer,static_cast<uint8_t>(dest)); break;
+      case 8: {
+        auto const local{actual.local_address}; actual.is_local = [local](auto const &a) { return a == local; };
+        joined = actual.accept_initial_peers(source,packet); break;
+      }
+      case 9: actual.request_join(source); break;
       default: throw format_error{"unknown transport fixture operation"};
       }
       compare(actual,expected); auto const n{in.read<uint32_t>()}; std::vector<std::pair<socket_address,bytes>> expected_sent;
       for(uint32_t j{0}; j<n; ++j) { auto const to{address(in)}; expected_sent.emplace_back(to,blob(in)); }
       if(sent!=expected_sent) { throw format_error{"sent packet/address sequence mismatch ("+std::to_string(sent.size())+" vs "+std::to_string(n)+")"}; }
       bool const delivered{in.read<uint32_t>()!=0}; auto const payload{blob(in)};
-      if(delivered!=received.has_value() || (received && received->payload!=payload)) { throw format_error{"delivered payload mismatch"}; }
+      if(delivered!=(op == 8 ? joined : received.has_value()) || (received && received->payload!=payload)) { throw format_error{"delivered payload mismatch"}; }
       ++count;
     }
     std::cout << count << " native peer protocol transitions passed\n";

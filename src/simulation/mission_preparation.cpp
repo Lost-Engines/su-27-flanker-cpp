@@ -4,7 +4,7 @@
 
 namespace flanker::simulation {
 mission prepare_live_mission(mission const &source,sine_table const &table) {
-  auto result{source}; result.format = "FM15"; result.recording_source.clear(); result.recording.clear();
+  auto result{source}; result.format = "FM15"; result.recording_source.clear(); result.recording.clear(); result.network_slot.reset();
   for(auto &record : result.records) {
     if(record.kind != 10) { continue; }
     binary_view const raw{record.payload}; raw.require(record.payload.size() == 52,"invalid mission weather record");

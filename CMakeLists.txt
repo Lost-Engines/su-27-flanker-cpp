@@ -41,6 +41,7 @@ add_library(flanker_core
   src/simulation/mission_persistence.cpp
   src/simulation/mission_telemetry.cpp
   src/simulation/detail/mission_runtime_state.h src/simulation/detail/mission_runtime_connections.cpp
+  src/simulation/detail/mission_runtime_network.cpp
   src/simulation/detail/mission_runtime_combat.cpp src/simulation/detail/mission_runtime_lifetime.cpp
   src/simulation/detail/surface_batteries.cpp src/simulation/detail/surface_batteries.h
   src/simulation/detail/surface_units.cpp src/simulation/detail/surface_units.h src/simulation/detail/temporary_state.h
@@ -139,6 +140,20 @@ add_library(flanker_core
   src/resources/terrain.cpp src/resources/terrain.h
 )
 configure_first_party(flanker_core)
+
+add_library(flanker_network_io src/platform/network_peer.cpp src/platform/network_peer.h)
+configure_first_party(flanker_network_io)
+target_link_libraries(flanker_network_io PUBLIC flanker_core)
+if(WIN32)
+  target_link_libraries(flanker_network_io PRIVATE ws2_32)
+endif()
+add_executable(flanker_network_socket_check tools/network_socket_check.cpp)
+configure_first_party(flanker_network_socket_check)
+target_link_libraries(flanker_network_socket_check PRIVATE flanker_network_io)
+
+add_executable(flanker_network_socket_mission_check tools/network_socket_mission_check.cpp)
+configure_first_party(flanker_network_socket_mission_check)
+target_link_libraries(flanker_network_socket_mission_check PRIVATE flanker_network_io)
 
 add_executable(flanker_mission_trace tools/mission_trace.cpp)
 configure_first_party(flanker_mission_trace)
@@ -273,6 +288,7 @@ add_executable(flanker
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
   src/platform/mission_menu.cpp src/platform/mission_menu.h
+  src/platform/network_menu.cpp src/platform/network_menu.h
   src/platform/mission_editor.cpp src/platform/mission_editor.h
   src/platform/debrief_menu.cpp src/platform/debrief_menu.h
   src/platform/user_files.cpp src/platform/user_files.h
@@ -280,7 +296,7 @@ add_executable(flanker
   src/platform/window.cpp src/platform/window.h
 )
 configure_first_party(flanker)
-target_link_libraries(flanker PRIVATE flanker_audio_device flanker_core glfw OpenGL::GL)
+target_link_libraries(flanker PRIVATE flanker_audio_device flanker_core flanker_network_io glfw OpenGL::GL)
 if(WIN32)
   target_link_libraries(flanker PRIVATE shell32 ole32)
 endif()
@@ -586,3 +602,7 @@ target_link_libraries(flanker_session_flow_check PRIVATE flanker_core)
 add_executable(flanker_world_network_check tools/world_network_check.cpp)
 configure_first_party(flanker_world_network_check)
 target_link_libraries(flanker_world_network_check PRIVATE flanker_core)
+
+add_executable(flanker_network_mission_check tools/network_mission_check.cpp)
+configure_first_party(flanker_network_mission_check)
+target_link_libraries(flanker_network_mission_check PRIVATE flanker_core)

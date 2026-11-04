@@ -23,7 +23,7 @@ void mission_runtime::implementation::connect_combat() {
   damage.notify = sensors.notify;
   damage.aircraft_destroy = [this](uint16_t id,uint32_t delay) { auto const p{make_task(0x45e620,15,delay)}; e.put<uint16_t>(p + 12,id); e.put<uint8_t>(p + 14,0); };
   damage.scenery_destroy = [this](uint32_t a,uint8_t phase,uint32_t delay) { auto const p{make_task(0x45e610,17,delay)}; e.put<uint32_t>(p + 12,a); e.put<uint8_t>(p + 16,phase); };
-  damage.record_area = [this](auto const &p,int16_t power,int16_t radius,int16_t kind,uint16_t source) { record(runtime_event::kind::blast,{p[0],p[1],p[2],power,radius,kind,source}); };
+  damage.record_area = [this](auto const &p,int16_t radius,int16_t power,int16_t kind,uint16_t source) { remember_area_damage(e,p,radius,power,kind,source); record(runtime_event::kind::blast,{p[0],p[1],p[2],power,radius,kind,source}); };
   explosions.effect = [this](auto const &v) { make_effect(v); }; explosions.random = surface_sensors.random; explosions.sound = sensors.sound;
   explosions.crater = [this](int16_t model,auto const &p,int16_t h) { scenery.crater(model,p,h); };
   explosions.record_crater = [this](int16_t model,auto const &p,int16_t h,int32_t tick) { history.crater(model,p,h,tick); record(runtime_event::kind::crater,{model,p[0],p[1],p[2],h,tick}); };

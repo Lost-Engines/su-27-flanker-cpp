@@ -11,8 +11,10 @@
 namespace flanker::simulation {
 using namespace detail;
 
-mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay,uint8_t const detail)
-  : data{data}, scenario{replay ? scenario : prepare_live_mission(scenario,data.trigonometry)}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
+mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay,uint8_t const detail,std::optional<mission_network> online)
+  : data{data}, scenario{replay ? scenario : prepare_live_mission(scenario,data.trigonometry)}, input{input}, e{data.image}, weapons{data.image}, online{std::move(online)},
+    network_codec{e,data.trigonometry,angles}, network_actors{e,network_codec,network_outbox}, network_commands{e,network_actors}, network_clock{e},
+    network_flow{e,network_codec,network_actors,network_commands,network_clock,network_outbox}, network_actions{e,network_outbox}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, history{e,scenery,data.trigonometry}, collision{e,terrain}, tasks{e}, special_tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
     ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e}, head{e,data.trigonometry} {
@@ -35,7 +37,7 @@ mission_runtime::implementation::implementation(game_data const &data, mission c
     if(data.uses_legacy_terrain() != (scenario.format == "FM10")) { throw format_error{"recording requires its original terrain variant"}; }
     playback.emplace(decode_recording(scenario.recording));
   }
-  connect(); connect_combat(); connect_input(); initialise();
+  connect(); connect_combat(); connect_input(); initialise(); connect_network();
 }
 
 int32_t mission_runtime::implementation::random(uint16_t const bound) {
@@ -75,19 +77,20 @@ void mission_runtime::implementation::initialise() {
   construct_aircraft(e,player_address,0x4663e0); e.put<uint32_t>(player_address,0x45e0e8);
 }
 
-void mission_runtime::implementation::populate() {
+void mission_runtime::implementation::populate(bool const client) {
   flight_log.header = scenario.header; flight_log.title = scenario.title;
-  for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
+  if(!client) { for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); } }
   uint32_t version{0x35314d46};
   if(playback) {
     version = 0; for(size_t j{0}; j < 4; ++j) { version |= uint32_t{static_cast<uint8_t>(scenario.format.at(j))} << (8 * j); }
   }
-  e.put<uint32_t>(0x4643f8,version); initialise_mission_rules(e); start_tick = e.get<uint32_t>(0x462b70);
+  e.put<uint32_t>(0x4643f8,version); if(!client) { initialise_mission_rules(e); } start_tick = e.get<uint32_t>(0x462b70);
   if(playback) { e.put<uint16_t>(0x464404,e.get<uint16_t>(0x464404) | 1); }
   // 0x42ac20 dispatches records in file order. Aircraft can launch immediately,
   // so moving ground units or weather ahead of them changes the initial world.
   size_t flight_index{0};
   for(auto const &r : scenario.records) {
+    if(client && r.kind != 1) { continue; }
     if(r.kind == 1) {
       if(flight_index < scenario.aircraft.size()) { spawner.prepare(e.allocate(26),scenario.aircraft[flight_index++]); }
     } else if(r.kind == 2) { surface(r.payload); }
@@ -111,6 +114,12 @@ void mission_runtime::implementation::populate() {
       if(e.get<int16_t>(0x4657a0) == 1) { e.put(0x465798,std::clamp(e.get(0x465798),64000,128000)); }
     }
   }
+  if(client) {
+    // 0x42a910 writes the host header and only the aircraft records to replay.
+    std::ranges::copy(e.read_bytes(0x482360,39),scenario.header.begin()); flight_log.header = scenario.header;
+    scenario.records.erase(std::remove_if(scenario.records.begin(),scenario.records.end(),[](auto const &r) { return r.kind != 1; }),scenario.records.end());
+    recorder = input_recorder{};
+  }
   // Programmatically authored flights may have no original record slots yet.
   while(flight_index < scenario.aircraft.size()) { spawner.prepare(e.allocate(26),scenario.aircraft[flight_index++]); }
   e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.put<uint32_t>(0x465970,0x51ae94);
@@ -118,7 +127,7 @@ void mission_runtime::implementation::populate() {
   flanker::detail::tactical_map_state{e}.reset();
   for(uint32_t j{0}; j < 5; ++j) { e.put<uint8_t>(0x484e46 + j,std::array<int,5>{7,13,14,12,3}[j]); }
   e.put<uint8_t>(0x4cfe4b,2);
-  tasks.advance(); input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
+  if(!online || online->slot) { tasks.advance(); } input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
 }
 
 void mission_runtime::implementation::surface(std::span<uint8_t const> descriptor) {
@@ -142,7 +151,7 @@ void mission_runtime::implementation::surface(std::span<uint8_t const> descripto
 }
 
 void mission_runtime::implementation::step() {
-  if(playback_complete) { return; }
+  if(playback_complete || (online && !(e.get<uint8_t>(0x482860) & 4))) { return; }
   if(!fine) {
     if(playback) {
       bool const more{playback->apply(e.get<uint32_t>(0x462b70) - start_tick,[&](uint8_t code) { keys.event(code); })};
@@ -165,6 +174,10 @@ void mission_runtime::implementation::step() {
       recorded_controls values; for(uint32_t j{0}; j < 6; ++j) { values[j] = e.get<int16_t>(0x462a30 + j * 2); }
       values[6] = e.get<int16_t>(0x481c04); values[7] = e.get<int16_t>(0x481c06); recorder.controls(values);
     }
+    while(!incoming_packets.empty()) {
+      auto packet{std::move(incoming_packets.front())}; incoming_packets.pop_front();
+      receive_network(static_cast<uint8_t>(packet.first),e.get<uint32_t>(0x462b88),packet.payload);
+    }
     tasks.advance(); e.main_tick(guard); input.pitch = e.get<int16_t>(0x462a34);
     if(!playback) { recorder.tick(); }
   }
@@ -173,9 +186,25 @@ void mission_runtime::implementation::step() {
   }
   if(e.get<uint32_t>(0x46596c) != e.get<uint32_t>(0x465970)) { keys.switch_camera(); }
   fine = static_cast<uint8_t>((fine + 1) & 7);
+  if(online && !network_driven) {
+    ++network_elapsed; e.put<uint64_t>(0x462b88,static_cast<int64_t>(network_time_base + network_elapsed * 1000 / 128));
+  }
 }
 
-mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay,uint8_t const detail) : state{std::make_unique<implementation>(data,scenario,input,replay,detail)} { state->populate(); }
+mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay,uint8_t const detail,std::optional<mission_network> online)
+  : state{std::make_unique<implementation>(data,scenario,input,replay,detail,std::move(online))} {
+  auto &s{*state};
+  if(!s.online || !s.online->slot) { s.populate(); }
+  if(s.online) {
+    if(!s.online->slot) { s.e.put<uint8_t>(0x482860,0x17); s.tasks.advance(); }
+    s.network_time_base = s.e.get<uint64_t>(0x462b88); s.network_wall_base = s.online->milliseconds();
+  }
+  if(replay && scenario.network_slot) {
+    s.e.put<uint8_t>(0x482860,s.e.get<uint8_t>(0x482860)|16);
+    if(*scenario.network_slot) { s.playback->initial_network_packets([&] { return (s.e.get<uint8_t>(0x482860)&4)!=0; }); }
+    s.e.put<uint8_t>(0x482860,(s.e.get<uint8_t>(0x482860)&~4U)|32); s.start_tick = s.e.get<uint32_t>(0x462b70);
+  }
+}
 mission_runtime::~mission_runtime() = default;
 debrief_log const &mission_runtime::debrief() const { return state->flight_log; }
 bool mission_runtime::replaying() const { return state->playback.has_value(); }
@@ -184,7 +213,7 @@ bool mission_runtime::can_save_recording() const { return !state->recording_inte
 mission mission_runtime::recorded_mission() const {
   if(!can_save_recording()) { throw format_error{"the original recording format does not capture aircraft recovery; save a situation instead"}; }
   auto result{state->scenario};
-  if(!state->playback) { result.format = "FM15"; result.recording_source.clear(); result.recording = state->recorder.finish(); }
+  if(!state->playback) { result.format = "FM15"; result.recording_source.clear(); result.recording = state->recorder.finish(); if(state->online) { result.network_slot = state->online->slot; } }
   return result;
 }
 void mission_runtime::step() { state->step(); }

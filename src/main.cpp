@@ -10,6 +10,7 @@
 #include <vector>
 #include "platform/data_directory.h"
 #include "platform/mission_menu.h"
+#include "platform/network_menu.h"
 #include "platform/mission_editor.h"
 #include "platform/user_files.h"
 #include "platform/settings.h"
@@ -31,6 +32,9 @@ int main(int const argc, char const *const *const argv) {
     int scale{0}, frame_limit{0};
     bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false}, replay{false};
     std::string mission_name{"t_freef.mis"};
+    std::optional<flanker::peer_options> command_network;
+    uint16_t network_port{10325}, local_port{10325}; std::string bind_address;
+    auto const port_value{[](std::string const &s,bool zero) { size_t end{0}; auto const n{std::stoul(s,&end)}; if(end!=s.size() || n>65535 || (!n && !zero)) { throw std::invalid_argument{"invalid UDP port"}; } return static_cast<uint16_t>(n); }};
     for(int i{1}; i < argc; ++i) {
       std::string const option{argv[i]};
       auto const value{[&]() -> std::string {
@@ -47,6 +51,15 @@ int main(int const argc, char const *const *const argv) {
         flight_mode = false;
       } else if(option == "--model") {
         selected = flanker::lower_ascii(value()); model_view = true; flight_mode = false;
+      } else if(option == "--host") {
+        if(command_network) { throw std::invalid_argument{"choose either --host or --join"}; }
+        command_network = flanker::peer_options{}; direct_mission = true;
+      } else if(option == "--join") {
+        if(command_network) { throw std::invalid_argument{"choose either --host or --join"}; }
+        command_network = flanker::peer_options{false,value(),10325,10325,{}}; direct_mission = true;
+      } else if(option == "--bind-address") { bind_address = value();
+      } else if(option == "--port") { network_port = port_value(value(),false);
+      } else if(option == "--local-port") { local_port = port_value(value(),true);
       } else if(option == "--replay") {
         mission_name = value(); direct_mission = flight_mode = replay = true;
       } else if(option == "--mission") {
@@ -74,6 +87,11 @@ int main(int const argc, char const *const *const argv) {
           << "Choose an installed mission and read its briefing before flight.\n"
           << "--data-dir PATH  Squadron Commander's Edition 1.5 installation\n"
           << "--mission FILE   Launch a mission directly (skips the briefing browser)\n"
+          << "--host           Host the selected mission over IPv4 UDP\n"
+          << "--join ADDRESS   Join a host with the selected local mission\n"
+          << "--port N         Host UDP port (default 10325)\n"
+          << "--bind-address A Bind only this local IPv4 interface\n"
+          << "--local-port N   Local UDP port (default 10325; 0 selects a free port)\n"
           << "--replay FILE    Watch a saved recording\n"
           << "--flight         Fly the selected mission with live cockpit instruments\n"
           << "--inspect        Browse the scenery without simulation\n"
@@ -89,6 +107,10 @@ int main(int const argc, char const *const *const argv) {
       } else {
         throw std::invalid_argument{"unknown option: " + option};
       }
+    }
+    if(command_network) {
+      if(replay || !flight_mode) { throw std::invalid_argument{"multiplayer requires live flight"}; }
+      command_network->port = network_port; command_network->local_port = local_port; command_network->bind_address = bind_address;
     }
     auto settings{flanker::load_settings()}; if(mirrors) { settings.mirrors = true; } mirrors = settings.mirrors;
     auto const directory{flanker::select_data_directory(supplied)};
@@ -125,6 +147,9 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::mission_menu> missions;
     std::unique_ptr<flanker::debrief_menu> debrief;
     std::unique_ptr<flanker::settings_menu> options;
+    std::unique_ptr<flanker::network_menu> network_options;
+    std::unique_ptr<flanker::network_peer> peer;
+    bool network_runtime{false}, network_audio_attempted{false}, network_ended{false}; double join_request_time{-10};
     std::unique_ptr<flanker::mission_editor> editor;
     if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); missions->mirrors = mirrors; }
     bool browsing{flight_mode && !direct_mission};
@@ -157,18 +182,29 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::audio_output> audio;
     auto const start_audio{[&] {
       audio.reset();
-      if(sound && flight_mode && !browsing) {
+      if(sound && flight_mode && !browsing && (!peer || (network_runtime && runtime->network_ready()))) {
         try { audio = std::make_unique<flanker::audio_output>(data,false,settings.sound); }
         catch(std::exception const &error) { std::cerr << "Sound unavailable: " << error.what() << '\n'; }
       }
     }};
+    auto const disconnect{[&] {
+      if(peer && network_runtime) { network_ended = true; runtime->network_leave(); }
+      if(peer) { peer->leave(); }
+      peer.reset(); network_runtime = false; network_audio_attempted = false;
+    }};
+    auto const launch_network{[&](flanker::peer_options const &o) {
+      auto connection{std::make_unique<flanker::network_peer>(o)};
+      disconnect(); audio.reset(); peer = std::move(connection); network_ended = false; browsing = false; join_request_time = -10; flight_notice.clear();
+    }};
     auto const launch{[&](bool replaying) {
-      audio.reset(); flight.reset(); runtime.reset(); browsing = false;
+      disconnect();
+      audio.reset(); flight.reset(); runtime.reset(); network_ended = false; browsing = false;
       data.select_terrain(directory,replaying && mission.format == "FM10");
       runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(replaying),replaying,static_cast<uint8_t>(settings.detail));
       runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
       flight = std::make_unique<flanker::flight_view>(data,directory); flight_notice.clear(); start_audio();
     }};
+    if(command_network) { launch_network(*command_network); }
     start_audio();
     bool exit_menu{false};
     double accumulated{0};
@@ -186,7 +222,41 @@ int main(int const argc, char const *const *const argv) {
       }
       double const now{glfwGetTime()}, elapsed{std::min(.1, now - previous)};
       previous = now;
-      if(options) {
+      if(peer) {
+        try {
+          peer->poll();
+          if(peer->protocol().stopped) { throw flanker::format_error{"The multiplayer connection has ended."}; }
+          if(peer->ready() && !network_runtime) {
+            runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(false),false,static_cast<uint8_t>(settings.detail),peer->mission_connection());
+            runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
+            flight = std::make_unique<flanker::flight_view>(data,directory); network_runtime = true;
+          }
+          if(network_runtime) {
+            for(auto const &p:peer->take_packets()) { runtime->network_receive(p.sender,p.payload); }
+            if(!runtime->network_ready() && now-join_request_time>=4.8) { runtime->network_join_request(); join_request_time = now; }
+            runtime->network_advance(); runtime->network_update();
+            if(runtime->world().get(0x47bac0)==10) { throw flanker::format_error{"The host has left the mission."}; }
+            if(runtime->network_ready() && !network_audio_attempted) { network_audio_attempted = true; start_audio(); }
+          }
+        } catch(std::exception const &error) {
+          flight_notice = error.what(); std::cerr << flight_notice << '\n';
+          try { disconnect(); } catch(...) { peer.reset(); network_runtime = false; }
+          exit_menu = true; runtime->release_keys();
+        }
+      }
+      if(network_options) {
+        auto const action{network_options->update(display)};
+        if(action == flanker::network_menu::action::cancel) { network_options.reset(); continue; }
+        if(action == flanker::network_menu::action::connect) {
+          try { launch_network(network_options->value()); network_options.reset(); exit_menu = false; continue; }
+          catch(std::exception const &error) { network_options->notice = error.what(); }
+        }
+        network_options->draw(frame); display.title("Su-27 Flanker C++ — Multiplayer");
+      } else if(peer && (!network_runtime || !runtime->network_ready())) {
+        if(display.pressed(GLFW_KEY_ESCAPE)) { disconnect(); browsing = true; continue; }
+        frame.clear(24); font.draw(frame,64,192,network_runtime ? "SYNCHRONISING THE MISSION..." : "CONNECTING TO HOST...",15);
+        font.draw(frame,64,224,"ESC: CANCEL",15); display.title("Su-27 Flanker C++ — Connecting");
+      } else if(options) {
         auto const action{options->update(display)};
         if(action != flanker::settings_menu::action::none) {
           if(action == flanker::settings_menu::action::apply) {
@@ -211,6 +281,7 @@ int main(int const argc, char const *const *const argv) {
         if(action == flanker::mission_menu::action::edit || action == flanker::mission_menu::action::create) {
           data.select_terrain(directory,false); editor = std::make_unique<flanker::mission_editor>(data,directory,action == flanker::mission_menu::action::create ? mission : missions->selected().scenario,action == flanker::mission_menu::action::create); continue;
         }
+        if(action == flanker::mission_menu::action::network) { mission = missions->selected().scenario; network_options = std::make_unique<flanker::network_menu>(data); continue; }
         if(action == flanker::mission_menu::action::options) { settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
         if(action == flanker::mission_menu::action::fly || action == flanker::mission_menu::action::replay) {
           settings.mirrors = missions->mirrors; mission = missions->selected().scenario; launch(action == flanker::mission_menu::action::replay);
@@ -228,9 +299,9 @@ int main(int const argc, char const *const *const argv) {
             debrief = std::make_unique<flanker::debrief_menu>(data,directory,runtime->debrief()); continue;
           }
           if(display.pressed(GLFW_KEY_M)) {
-            browsing = true; audio.reset(); missions->reload(); display.capture(false); continue;
+            disconnect(); browsing = true; audio.reset(); missions->reload(); display.capture(false); continue;
           }
-          if(display.pressed(GLFW_KEY_S) && !runtime->replaying()) {
+          if(display.pressed(GLFW_KEY_S) && !runtime->replaying() && !peer && !network_ended) {
             try {
               auto const path{flanker::save_user_file("saves","situation",".mis",flanker::encode_mission(runtime->saved_mission()))};
               flight_notice = "SAVED: " + path.filename().string();
@@ -242,10 +313,10 @@ int main(int const argc, char const *const *const argv) {
               flight_notice = "SAVED: " + path.filename().string();
             } catch(std::exception const &error) { flight_notice = "Could not save recording"; std::cerr << error.what() << '\n'; }
           }
-          if(display.pressed(GLFW_KEY_C) && runtime->can_recover()) { runtime->recover(); exit_menu = false; }
-          if(display.pressed(GLFW_KEY_R)) {
+          if(display.pressed(GLFW_KEY_C) && runtime->can_recover() && !peer) { runtime->recover(); exit_menu = false; }
+          if(display.pressed(GLFW_KEY_R) && !peer) {
             launch(runtime->replaying()); exit_menu = false;
-          } else if(!runtime->replay_finished() && (display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE))) {
+          } else if(!network_ended && !runtime->replay_finished() && (display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE))) {
             runtime->resume(); exit_menu = false;
           }
           accumulated = 0;
@@ -256,8 +327,8 @@ int main(int const argc, char const *const *const argv) {
             if(auto const code = flanker::flight_key_code(event.key)) { runtime->key(*code | (event.action == GLFW_RELEASE ? 128U : 0U)); }
           }
           if(display.focus_lost) { runtime->release_keys(); }
-          if(runtime->world().get(0x47bac0) == 7) { exit_menu = true; runtime->release_keys(); accumulated = 0; }
-          if(!exit_menu && runtime->speed()) {
+          if(runtime->world().get(0x47bac0) == 7) { exit_menu = true; runtime->release_keys(); accumulated = 0; if(peer) { runtime->resume(); } }
+          if(!peer && !exit_menu && runtime->speed()) {
             if(runtime->fast_forward()) {
               // The native launch/map clock runs as fast as simulation permits.
               // Yield to input and drawing regularly without skipping physics.
@@ -292,19 +363,19 @@ int main(int const argc, char const *const *const argv) {
         flight->draw(frame,*runtime);
         if(exit_menu) {
           // Temporary mission controls until the original editor shell is connected.
-          font.draw(frame,160,184,runtime->replay_finished() ? "RECORDING FINISHED" : "MISSION PAUSED",15);
-          if(!runtime->replay_finished()) { font.draw(frame,160,208,"ENTER: RESUME",15); }
-          font.draw(frame,160,224,"R: RESTART MISSION",15);
+          font.draw(frame,160,184,network_ended ? "MULTIPLAYER SESSION ENDED" : runtime->replay_finished() ? "RECORDING FINISHED" : peer ? "MISSION CONTROLS (FLIGHT CONTINUES)" : "MISSION PAUSED",15);
+          if(!network_ended && !runtime->replay_finished()) { font.draw(frame,160,208,"ENTER: RESUME",15); }
+          if(!peer) { font.draw(frame,160,224,"R: RESTART MISSION",15); }
           font.draw(frame,160,240,"M: CHOOSE ANOTHER MISSION",15);
           font.draw(frame,160,256,"D: MISSION DEBRIEF",15);
           if(runtime->can_save_recording()) { font.draw(frame,160,272,"F: SAVE FLIGHT RECORDING",15); }
-          if(!runtime->replaying()) { font.draw(frame,160,288,"S: SAVE SITUATION",15); }
+          if(!runtime->replaying() && !peer && !network_ended) { font.draw(frame,160,288,"S: SAVE SITUATION",15); }
           font.draw(frame,160,304,"O: FLIGHT OPTIONS",15);
-          if(runtime->can_recover()) { font.draw(frame,160,320,"C: RECOVER AIRCRAFT",15); }
+          if(runtime->can_recover() && !peer) { font.draw(frame,160,320,"C: RECOVER AIRCRAFT",15); }
           font.draw(frame,160,336,"Q: QUIT",15);
           if(!flight_notice.empty()) { font.draw(frame,16,448,flight_notice,15); }
         }
-        display.title(std::string{"Su-27 Flanker C++ — "} + (runtime->replaying() ? "Recording: " : "") + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));
+        display.title(std::string{"Su-27 Flanker C++ — "} + (runtime->replaying() ? "Recording: " : "") + mission.title + (!peer && (exit_menu || !runtime->speed()) ? " [paused]" : peer ? " [multiplayer]" : ""));
       } else {
         if(display.pressed(GLFW_KEY_PAGE_DOWN)) {
           index = (index + 1) % names.size();
@@ -365,15 +436,16 @@ int main(int const argc, char const *const *const argv) {
           display.title("Su-27 Flanker C++ — scene inspection: " + mission.title);
         }
       }
-      display.present(frame.rgba(editor ? editor->palette() : flight && !browsing && !debrief && !options ? flight->palette() : data.palette));
+      display.present(frame.rgba(editor ? editor->palette() : flight && !browsing && !debrief && !options && !network_options && (!peer || (network_runtime && runtime->network_ready())) ? flight->palette() : data.palette));
       ++frames;
       if(frame_limit > 0 && frames >= static_cast<size_t>(frame_limit)) {
         break;
       }
     }
     if(!capture.empty() && frames > 0) {
-      frame.save_ppm(capture, editor ? editor->palette() : flight && !browsing && !debrief && !options ? flight->palette() : data.palette);
+      frame.save_ppm(capture, editor ? editor->palette() : flight && !browsing && !debrief && !options && !network_options && (!peer || (network_runtime && runtime->network_ready())) ? flight->palette() : data.palette);
     }
+    disconnect();
   } catch(std::exception const &error) {
     std::cerr << "Flanker: " << error.what() << '\n';
     return 1;

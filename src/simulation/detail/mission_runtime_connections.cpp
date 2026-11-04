@@ -182,6 +182,10 @@ uint32_t mission_runtime::implementation::run_task(uint32_t const task) {
   case 0x45e610: return static_cast<uint32_t>(destruction.scenery_step(task));
   case 0x45e288: return static_cast<uint32_t>(e.ownership_check(task));
   case 0x45ec00: return static_cast<uint32_t>(expire_contacts(e.get<uint32_t>(task + 12)));
+  case 0x45e580: network_actors.activate(e.get<uint16_t>(task + 12)); return 0;
+  case 0x45e590: {
+    network_flow.broadcast_contacts(); auto const delay{e.get<uint32_t>(task + 12)}; e.put<uint32_t>(task + 12,0); return delay;
+  }
   case 0x45ecc8: surface_weapons.reload(e.get<uint32_t>(task + 14),e.find(e.get<int16_t>(task + 12)) != 0); return 0;
   default: throw format_error{"unknown mission timed callback"};
   }

@@ -7,6 +7,7 @@
 #include "resources/mission.h"
 #include "resources/debrief.h"
 #include "simulation/detail/world_state.h"
+#include "network/session_protocol.h"
 
 namespace flanker::simulation {
 
@@ -17,10 +18,19 @@ struct runtime_event {
   std::array<int32_t, 8> values{};
 };
 
-/// Offline mission simulation. Presentation consumes events without advancing time.
+struct mission_network {
+  uint8_t slot{0}; // Slot zero hosts; other slots join the host's world.
+  std::function<void(network::session_packet const &)> send;
+  std::function<void()> service;
+  std::function<bool(uint8_t)> peer_active;
+  std::function<size_t(uint8_t)> pending;
+  std::function<uint32_t()> milliseconds;
+};
+
+/// Shared mission simulation. Presentation consumes events without advancing time.
 class mission_runtime {
 public:
-  mission_runtime(game_data const &data, mission const &scenario,bool replay = false,uint8_t detail = 3);
+  mission_runtime(game_data const &data, mission const &scenario,bool replay = false,uint8_t detail = 3,std::optional<mission_network> online = {});
   ~mission_runtime();
   mission_runtime(mission_runtime const &) = delete;
   mission_runtime &operator=(mission_runtime const &) = delete;
@@ -53,6 +63,12 @@ public:
   mission saved_mission(); // Original tactical save, not a suspended-machine snapshot.
   bool replaying() const;
   bool replay_finished() const;
+  bool network_ready() const;
+  void network_join_request();
+  void network_update();
+  void network_advance(); // Advance to the synchronised clock, with bounded catch-up.
+  void network_receive(uint8_t sender,std::span<uint8_t const> payload);
+  void network_leave();
 private:
   friend struct mission_probe;
   struct implementation;

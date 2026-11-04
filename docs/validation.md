@@ -1688,3 +1688,62 @@ Release and ASan/UBSan pass. Selection, effect construction, damage application,
 allocation and transport are supplied interfaces. Native dispatch, enumeration,
 allegiance changes and message encoding execute. Live-session integration is
 checked separately as it is connected.
+
+
+## Connected multiplayer missions
+
+The shared runtime now connects mission startup, remote actors, contacts,
+explosions, scenery changes, peer departure and the F=12 recording wrapper.
+The portable IPv4 adapter uses the original datagram/reliability protocol; its
+non-blocking socket is separate from simulation and rendering. Live missions
+advance toward the synchronised clock. Catch-up runs physics in order and is
+bounded per frame so input and packet reception remain responsive.
+
+Native discovery adds **2,000 comparisons** of initial peer-list acceptance and
+join requests, including malformed packets. Peer states, assigned slots,
+returned status and complete sent bytes match in Release and ASan/UBSan.
+NTP1 discovery SHA-256:
+`698c894471f5d09c8133b32bdabba01bbf66ae3e64ff5ae07120272d2513128a`.
+The original discovery states run with socket/address/clock boundaries supplied.
+
+Client mission loading matches **204 valid installed inputs**, including their
+persistent allocations and selected globals. Three inputs contain recordings;
+only their starting mission is used by this live-loader check. The original
+client loader reads aircraft locally and receives the rest of the world from
+its host. A separate complete host-loader example also matches, including
+reserved multiplayer slots and the startup task ordering.
+
+`flanker_network_mission_check INSTALL MISSION [TICKS]` joins two runtimes,
+advances them, constructs scenes, records both participants and checks playback.
+All **201 non-recorded missions** pass **512 ticks per peer**: **205,824 peer
+ticks**. Comparison covers player flight/controls/progress/health/RNG and every
+actor's ID, transform, model and health. This is C++ integration evidence,
+separate from native function equivalence. Representative weather/ejection
+scenarios also pass ASan/UBSan.
+
+The original network recording has two reproducible omissions:
+
+- The client writer at `0x42a910` copies aircraft records, but omits the host
+  weather received before recording starts. Playback therefore uses default
+  weather, which can change the flight immediately.
+- Playback startup at `0x4311f0` clears the active-network flag. Actor creation
+  at `0x428160` then skips the live delay compensation gated by flags `0x44`.
+  A newly received ejection or projectile can consequently move differently.
+
+The checker first tries unmodified playback. **21 of the 402 recordings** differ
+because of these omissions. For those it restores the captured weather and
+live lag flag in the checker only, then requires every compared byte to match.
+No state differences are masked. Game playback retains the original behaviour;
+these 21 cases are not claimed as lossless original-format round trips.
+
+`flanker_network_socket_check` binds three peers only to 127.0.0.1 and checks
+64 reliable exchanges, broadcasts and departures. Release and ASan/UBSan pass.
+`flanker_network_socket_mission_check INSTALL MISSION` joins complete missions
+over loopback UDP, then checks 32 seconds of synchronised flight, reliable
+snapshot progression, bounded clock catch-up and host departure. Free flight,
+air-to-air and close-air-support missions pass the Release check; close air support
+also passes ASan/UBSan. Separate host and client windows on an isolated X server
+connect, display the running mission, open Ctrl+Q controls and exit cleanly.
+The multiplayer setup screen opens and cancels from mission selection. These
+tests do not establish interoperability with an original Windows process, behaviour over
+a lossy real network, or IPX support.

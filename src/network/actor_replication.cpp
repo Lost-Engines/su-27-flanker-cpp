@@ -6,7 +6,7 @@
 namespace flanker::network {
 actor_layout network_layout(address_space const &e,uint32_t const a) {
   switch(e.get<uint32_t>(a)) {
-  case 0x45e238: case 0x45e068: return actor_layout::base;
+  case 0x45e238: case 0x45e068: case 0x45e000: case 0x45ec58: return actor_layout::base;
   case 0x45e760: return actor_layout::moving;
   case 0x45e0e8: case 0x45e710: return actor_layout::aircraft;
   case 0x45e858: return actor_layout::remote_aircraft;
@@ -15,7 +15,7 @@ actor_layout network_layout(address_space const &e,uint32_t const a) {
   case 0x45ebb0: return actor_layout::ballistic;
   case 0x45e670: case 0x45e6c0: return actor_layout::effect;
   case 0x45e808: return actor_layout::ejection;
-  case 0x45e2a8: case 0x45e8c0: case 0x45e2f8: case 0x45e910: case 0x45e960: case 0x45e9b0: case 0x45ea50: case 0x45ea00: return actor_layout::surface;
+  case 0x45eaa0: case 0x45e2a8: case 0x45e8c0: case 0x45e2f8: case 0x45e910: case 0x45e960: case 0x45e9b0: case 0x45ea50: case 0x45ea00: return actor_layout::surface;
   default: throw format_error{"actor has no network update format"};
   }
 }

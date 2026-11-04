@@ -72,6 +72,16 @@ bytes input_recorder::finish() const {
 }
 input_playback::input_playback(recording source) : source{std::move(source)} {}
 bool input_playback::has_network_packets() const { return std::ranges::any_of(source.frames,[](auto const &f) { return f.packet.has_value(); }); }
+void input_playback::initial_network_packets(std::function<bool()> const &ready) {
+  while(!ready()) {
+    if(cursor >= source.frames.size()) { throw format_error{"network recording has no start command"}; }
+    auto const &frame{source.frames[cursor++]};
+    if(frame.tick || !frame.packet || !frame.keys.empty() || std::ranges::any_of(frame.controls,[](auto const &v) { return v.has_value(); })) {
+      throw format_error{"invalid network recording startup"};
+    }
+    packet(*frame.packet);
+  }
+}
 bool input_playback::apply(uint32_t const tick,std::function<void(uint8_t)> const &key) {
   while(cursor < source.frames.size() && source.frames[cursor].tick <= tick) {
     auto const &frame{source.frames[cursor++]};

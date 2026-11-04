@@ -13,6 +13,26 @@ void transport::deliver(socket_address const &address,std::span<uint8_t const> p
 bool transport::same(socket_address const &first,socket_address const &second) const {
   return std::equal(first.begin(),first.begin()+(ipv4 ? 16 : 14),second.begin());
 }
+void transport::request_join(socket_address const &host_address) {
+  if(host || stopped) { throw format_error{"invalid client discovery state"}; }
+  deliver(host_address,encode_datagram({0,packet_kind::join,0,0,bytes{host_address.begin(),host_address.end()}}));
+}
+bool transport::accept_initial_peers(socket_address const &source,std::span<uint8_t const> const raw) {
+  auto const packet{decode_datagram(raw)};
+  if(host || stopped || !packet || packet->delivery != 1 || packet->kind != packet_kind::peers || packet->payload.size() != 320) { return false; }
+  binary_view const payload{packet->payload}; socket_address first;
+  std::copy_n(packet->payload.begin()+4,16,first.begin());
+  if(!payload.read<uint32_t>(0) || !same(first,source) || same(source,local_address)) { return false; }
+  for(size_t i{0}; i<peers.size(); ++i) {
+    auto &peer{peers[i]}; peer.active = payload.read<uint32_t>(i*20)!=0;
+    auto const address{payload.range(i*20+4,16)}; std::copy(address.begin(),address.end(),peer.address.begin());
+    if(!peer.active) { continue; }
+    peer.failed = false; peer.last_receive = now();
+    if(is_local && is_local(peer.address)) { local_slot = static_cast<uint8_t>(i); local_address = peer.address; }
+  }
+  if(!local_slot || local_slot >= 16) { return false; }
+  deliver(source,encode_datagram({0,packet_kind::acknowledgement,packet->sequence,0,{}})); return true;
+}
 void transport::add(socket_address const &address) {
   for(auto const &peer : peers) { if(peer.active && same(peer.address,address)) { return; } }
   for(auto &peer : peers) { if(!peer.active) { peer.active = true; peer.failed = false; peer.last_receive = now()+200000; peer.address = address; return; } }

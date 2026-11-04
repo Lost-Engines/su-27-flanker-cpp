@@ -1629,9 +1629,9 @@ NSF1 SHA-256:
 
 ## Network actor lifecycle, contacts and recordings
 
-`flanker_world_network_check INSTALL FIXTURE` matches **7,500** original
+`flanker_world_network_check INSTALL FIXTURE` matches **9,000** original
 transitions: actor creation/removal, ownership-event forwarding, shared-contact
-insertion/update and local/remote expiry. All supplied and allocated bytes,
+insertion/update, local/remote expiry and the host blast list. All supplied and allocated bytes,
 logs, outgoing packets and pending buffers match. The native registry, encoders,
 references and contact arithmetic execute; allocation, transport, placement
 updates and log output are supplied interfaces.
@@ -1646,7 +1646,7 @@ Local expiry broadcasts the changed contact mask.
 
 Release and ASan/UBSan pass, including the affected 12,144 offline world checks,
 8,048 actor receive checks and 6,400 session commands. NSW1 SHA-256:
-`9da87bb983ef396fc60cc211f2ba1ea088afcb40c80ab59b9e600e15640fcade`.
+`e8ae96d173cbbd9598989cff6f50a571adaf49cdf82ee9fd1dd4fd25cf43f0ad`.
 
 The recording checker now also accepts captured network operations. **24 native
 streams**, each 400 ticks, contain **3,909 packets** and **22,333 key calls**.
@@ -1663,3 +1663,28 @@ Network REC1 SHA-256:
 The native recorder and playback parser execute; streams, key delivery and
 packet application are supplied. These checks do not yet cover network mission
 file prefixes, live sockets or end-to-end mission replay.
+
+
+## Outgoing damage and scenery targets
+
+EXP2 captures add **6,000 native explosion comparisons** with network state.
+Effects, sound/crater/history requests, local damage callbacks and buffered
+multiplayer messages match. Remote explosions retain visual effects without
+applying damage again. Locally owned explosions retire the remote projectile
+before reporting damage; area notifications precede local scenery damage,
+while direct damage precedes its notification. The host retains changed scenery
+blasts separately for peers joining later.
+
+EXP2 SHA-256: `288bff8d10764feeff61a9ccc747ac9f6445b4217c2bfcf792d0e4005158327a`.
+The existing 6,000 offline explosion comparisons also pass.
+
+MTS2 adds **6,000 native mission-task comparisons**, including 2,000 target
+assignments across network flags. The emitted position and side come from the
+selected object after assignment. No selected object means no notification.
+State bytes, references, callbacks, packets and pending buffers match.
+MTS2 SHA-256: `e32d84d6c281c9361d79544a25af15d3671550ea895c6cd6d60041ab9bf6744a`.
+
+Release and ASan/UBSan pass. Selection, effect construction, damage application,
+allocation and transport are supplied interfaces. Native dispatch, enumeration,
+allegiance changes and message encoding execute. Live-session integration is
+checked separately as it is connected.

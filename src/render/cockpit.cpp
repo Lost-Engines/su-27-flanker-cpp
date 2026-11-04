@@ -11,22 +11,23 @@ using namespace instruments;
 constexpr rectangle whole{-32768, -32768, 32767, 32767};
 point2s short_point(point const p) { return {narrow16(p[0]), narrow16(p[1])}; }
 
-indexed_image panel(bytes const &raw, game_data const &data) {
+indexed_image panel(bytes const &raw, game_data const &data, int32_t brightness, size_t protected_count) {
   auto result{decode_image(raw)};
   if(binary_view{raw}.read<uint16_t>(0) == 0x49) { return result; }
   std::array<uint8_t, 256> mapping{};
   auto const protected_colours{data.image.read(0x4632a0, 112)};
   binary_view const markers{protected_colours};
   for(size_t i{0}; i < mapping.size(); ++i) {
-    auto const c{result.palette[i]};
+    auto const original{result.palette[i]};
+    rgb const c{static_cast<uint8_t>(original.red * brightness >> 14), static_cast<uint8_t>(original.green * brightness >> 14), static_cast<uint8_t>(original.blue * brightness >> 14)};
     int best{1000};
     for(size_t j{0}; j < 160; ++j) {
       auto const d{data.palette[j]};
       int const distance{std::abs((c.red & 252) - (d.red & 252)) + std::abs((c.green & 252) - (d.green & 252)) + std::abs((c.blue & 252) - (d.blue & 252))};
       if(distance < best) { best = distance; mapping[i] = static_cast<uint8_t>(j); }
     }
-    for(size_t j{0}; j < 7; ++j) {
-      if(c.red == markers.read<uint32_t>(j * 16) && c.green == markers.read<uint32_t>(j * 16 + 4) && c.blue == markers.read<uint32_t>(j * 16 + 8)) {
+    for(size_t j{0}; j < protected_count; ++j) {
+      if(original.red == markers.read<uint32_t>(j * 16) && original.green == markers.read<uint32_t>(j * 16 + 4) && original.blue == markers.read<uint32_t>(j * 16 + 8)) {
         mapping[i] = markers.read<uint8_t>(j * 16 + 12); break;
       }
     }
@@ -42,13 +43,20 @@ cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path 
   for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   for(int i{0}; i < 5; ++i) {
     auto const name{std::format("sw{:02}.img", i)};
-    images.emplace(name, panel(read_file(find_file(directory, name)), data));
+    original_images.emplace(name, read_file(find_file(directory, name)));
   }
-  images.emplace("htan.img", panel(data.cockpit_archive.at("htan.img"), data));
+  original_images.emplace("htan.img", data.cockpit_archive.at("htan.img"));
+  brightness(16384);
   values.blocks.emplace(0x20000000, bytes(32 * 18)); values.blocks.emplace(0x20010000, bytes(40));
   values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
   values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
   values.put<int16_t>(0x463818, 128); values.put<int16_t>(0x46381c, 128);
+}
+
+void cockpit_renderer::brightness(int32_t value) {
+  if(value == panel_brightness) { return; }
+  for(auto const &[name, raw] : original_images) { images.insert_or_assign(name, panel(raw, data, value, name == "htan.img" ? 1 : 7)); }
+  panel_brightness = value;
 }
 
 void cockpit_renderer::image(framebuffer &target, indexed_image const &source, point const position) const {

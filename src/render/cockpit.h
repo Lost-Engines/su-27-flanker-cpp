@@ -12,6 +12,7 @@ class cockpit_renderer {
 public:
   cockpit_renderer(game_data const &data, std::filesystem::path const &directory);
   void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, int head_x = 0, int head_y = 0);
+  void brightness(int32_t value);
   void commands(framebuffer &target, std::span<instruments::command const> commands, instruments::point origin);
   void image(framebuffer &target, indexed_image const &image, instruments::point point) const;
 
@@ -20,6 +21,8 @@ private:
   instruments::state values;
   angle_table atans;
   std::map<std::string, indexed_image> images;
+  std::map<std::string, bytes> original_images;
+  int32_t panel_brightness{0};
   world_renderer scenery;
   bitmap_font small_font;
   bitmap_font large_font;

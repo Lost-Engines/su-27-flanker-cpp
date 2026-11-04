@@ -64,6 +64,7 @@ struct player_telemetry {
   vector3s relative_up{};
   basis3s roll_basis{};
   navigation_telemetry navigation;
+  int32_t mission_time{0};
 
 };
 

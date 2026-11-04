@@ -228,14 +228,14 @@ int main(int const argc, char const *const *const argv) {
           display.title("Su-27 Flanker C++ — scene inspection: " + mission.title);
         }
       }
-      display.present(frame.rgba(data.palette));
+      display.present(frame.rgba(flight ? flight->palette() : data.palette));
       ++frames;
       if(frame_limit > 0 && frames >= static_cast<size_t>(frame_limit)) {
         break;
       }
     }
     if(!capture.empty() && frames > 0) {
-      frame.save_ppm(capture, data.palette);
+      frame.save_ppm(capture, flight ? flight->palette() : data.palette);
     }
   } catch(std::exception const &error) {
     std::cerr << "Flanker: " << error.what() << '\n';

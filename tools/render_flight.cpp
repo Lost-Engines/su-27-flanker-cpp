@@ -16,7 +16,7 @@ int main(int const argc, char const *const *const argv) {
       player.main_tick(); for(int i{0}; i < 8; ++i) { player.movement_step(); }
     }
     if(argc >= 7) { view.look(std::stoi(argv[5]), std::stoi(argv[6])); }
-    flanker::framebuffer target; view.draw(target, player.telemetry(), player.ticks()); target.save_ppm(argv[4], data.palette);
+    flanker::framebuffer target; view.draw(target, player.telemetry(), player.ticks()); target.save_ppm(argv[4], view.palette());
     std::filesystem::path raw{argv[4]}; raw.replace_extension("raw"); target.save_indices(raw);
     auto const p{player.telemetry()};
     std::cout << "tick " << player.ticks() << ", speed " << p.speed << ", altitude " << p.altitude_metres << " metres\n";

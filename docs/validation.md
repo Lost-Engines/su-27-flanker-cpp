@@ -117,10 +117,10 @@ commands across navigation, radar and TV modes. These compare the contact cache,
 camera/frustum state, target coordinates and zoom selection as well as drawing
 commands.
 
-A separate 289-frame comparison checks all indexed pixels against the previously
+A separate 325-frame comparison checks all indexed pixels against the previously
 native-verified rasterisers. It covers HUD font changes, nested clips, partial
 offscreen widgets, bitmap and polygon drawing, all five panoramic cockpit
-panels, the attitude strip and head-down route/airport/contact displays. The component suites and pixel comparisons pass
+panels at night, twilight and daylight brightness, the attitude strip and head-down route/airport/contact displays. The component suites and pixel comparisons pass
 AddressSanitizer and UndefinedBehaviorSanitizer. The normal resource checks and
 a connected airborne cockpit render also pass those sanitizers.
 
@@ -135,12 +135,11 @@ checks opening the flight window, controls, pause, keypad look, capture and exit
 `flanker_render_flight INSTALLATION MISSION TICKS OUTPUT.ppm [X_STEPS Y_STEPS]`
 provides a deterministic local capture path. `flanker_hud_check`,
 `flanker_instrument_check`, `flanker_hdd_check` and `flanker_instrument_pixels`
-read local HDC1, GDC1, HDD1 and IPX1 fixture files respectively; none of those fixtures are distributed.
+read local HDC1, GDC1, HDD1 and IPX2 fixture files respectively; none of those fixtures are distributed.
 
 The flight window connects route guidance, airport symbols, steering cues and
 ILS needles to the live flight and selected navigation mode. Radar contacts,
-weapon selection, mirrors, head tracking and time-dependent palette updates
-still need mission integration. TV camera commands are checked, but complete TV images,
+weapon selection, mirrors and head tracking still need mission integration. TV camera commands are checked, but complete TV images,
 including target-focus traversal and moving actors, have not been validated.
 
 
@@ -171,3 +170,20 @@ and landing points. This reconstruction reports that invalid route instead.
 `flanker_navigation_check INSTALLATION FIXTURES` reads the local NAV1 fixtures.
 The simulation tool also accepts `route`, `return` and `modes` profiles;
 `flanker_render_flight` accepts a final navigation mode after its two look offsets.
+
+
+## Time of day and palette effects
+
+Lighting interpolation, cockpit brightness, palette tinting and per-frame G/glare
+composition match 12,000 original-code cases. These compare all supplied globals,
+colour records, callback decisions and uploaded palette bytes, including boundary
+times around midnight, dawn and dusk. Both the complete fixture suite and the
+325 cockpit pixel frames pass AddressSanitizer and UndefinedBehaviorSanitizer.
+`flanker_lighting_check INSTALLATION FIXTURES` reads the local LIT1 fixtures.
+
+The flight preview now uses the mission clock for sky and terrain colours,
+sun direction, building lights and cockpit brightness. Positive and negative G
+apply the original filtered palette effects. The sun-glare compositor is checked
+in isolation; the sun image and cloud visibility gate still need scene integration.
+The original lighting refresh countdown is preserved, including a helper that
+overwrites its intended four-update delay.

@@ -555,7 +555,7 @@ void world_renderer::sky(view_context const &view) {
 void world_renderer::draw(view_context view, model_transform const &camera, framebuffer &target, bool const with_sky) {
   queue.clear();
   model_renderer renderer{data, std::move(view)};
-  renderer.globals[0] = 1;
+  renderer.globals = parameters;
   if(with_sky) { sky(renderer.view); }
   terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); }};
   traversal.run();

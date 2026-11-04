@@ -42,6 +42,7 @@ add_library(flanker_core
   src/render/instruments/hud.cpp src/render/instruments/hud.h
   src/render/clip.cpp src/render/clip.h
   src/render/geometry.cpp src/render/geometry.h
+  src/render/lighting.cpp src/render/lighting.h
   src/render/models.cpp src/render/models.h
   src/render/raster.cpp src/render/raster.h
   src/render/types.h
@@ -80,6 +81,10 @@ target_link_libraries(flanker_hdd_check PRIVATE flanker_core)
 add_executable(flanker_hud_check tools/hud_check.cpp)
 configure_first_party(flanker_hud_check)
 target_link_libraries(flanker_hud_check PRIVATE flanker_core)
+
+add_executable(flanker_lighting_check tools/lighting_check.cpp)
+configure_first_party(flanker_lighting_check)
+target_link_libraries(flanker_lighting_check PRIVATE flanker_core)
 
 add_executable(flanker_navigation_check tools/navigation_check.cpp)
 configure_first_party(flanker_navigation_check)

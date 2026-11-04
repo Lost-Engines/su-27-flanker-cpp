@@ -14,6 +14,7 @@ class world_renderer {
 public:
   explicit world_renderer(game_data const &data);
   void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true);
+  std::array<int16_t, 128> parameters{1};
   size_t queued_count{0};
   size_t command_count{0};
 

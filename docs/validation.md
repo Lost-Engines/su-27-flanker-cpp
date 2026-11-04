@@ -403,3 +403,16 @@ AIG1 fixtures. Both suites pass address and undefined-behaviour sanitizers.
 Formation-order comparisons still pass after adding the optional event-delivery
 interface used by combat. These checks establish decisions and ballistic estimates;
 projectile actors and the complete mission remain separate integration work.
+
+## Threat response and AWACS
+
+Shared-contact updates match 3,000 original cases, AWACS scans 2,500, incoming
+threat decisions 4,000, evasive flight 6,000 and post-manoeuvre defensive work
+4,000 (19,500 total). These compare every supplied actor/table byte and ordered
+events, including coordinated breaks, formation relinking, deferred threats,
+countermeasure timing and defensive-gun requests. Original list traversal,
+radar-range calculation and steering run within the comparison. Visibility,
+randomness and spatial target results are controlled; waypoint entry and effect
+creation are recorded. Contact recording/network output is disabled in these
+offline checks. `flanker_ai_defence_check` reads AID1 fixtures. The suite also
+passes address and undefined-behaviour sanitizers.

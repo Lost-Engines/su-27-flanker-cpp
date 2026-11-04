@@ -32,6 +32,16 @@ public:
   std::function<void(uint32_t, int32_t)> schedule_claim = [](uint32_t, int32_t) { throw format_error{"AI target-claim scheduling is not connected"}; };
   std::function<void(int32_t, uint32_t)> release_store = [](int32_t, uint32_t) { throw format_error{"AI store release is not connected"}; };
   std::function<void(uint32_t, vector3s const &, vector3i const &, int32_t)> spawn_gun = [](uint32_t, vector3s const &, vector3i const &, int32_t) { throw format_error{"AI gun creation is not connected"}; };
+  std::function<void(uint32_t, int32_t)> enter_other_waypoint = [](uint32_t, int32_t) { throw format_error{"AI wingman waypoint entry is not connected"}; };
+  std::function<void()> countermeasure = [] { throw format_error{"AI countermeasure creation is not connected"}; };
+  std::function<void(int16_t, uint8_t)> record_contact = [](int16_t, uint8_t) { throw format_error{"contact recording is not connected"}; };
+  void incoming_missile(uint32_t missile);
+  int32_t evade(flight::terrain_queries const &terrain);
+  void report_contact(uint32_t country, uint32_t target, uint16_t flags);
+  int32_t awacs();
+  void after_manoeuvre();
+  void defensive_target();
+  void release_attack_target(int32_t delay);
   uint16_t select_definition(uint32_t definition);
   void reset_task();
   void claim_target(uint32_t target);
@@ -87,6 +97,7 @@ private:
   std::pair<int16_t, vector3s> direction_change() const;
   void actuate(bool set, uint16_t mask);
   void actuate(flight::actuator_change operation, uint16_t mask);
+  bool missile_guided(uint32_t missile) const;
   uint32_t assigned_member(int16_t target) const;
   void send(uint32_t recipient, int16_t code, int16_t value);
   void leave(int16_t target);

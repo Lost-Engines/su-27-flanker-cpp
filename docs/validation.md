@@ -1572,3 +1572,29 @@ bridge suite to **9,000**. SAP1 SHA-256:
 `26ab436d8911a710a288ab79eab4ec054aeafed6868d773821b0da93af8e72ec`.
 These pass sanitizers. The startup weapon-ID initialiser at `0x450230` is also
 reproduced; weapon definitions contain zero IDs in the file before it runs.
+
+
+## Session command dispatch
+
+`flanker_session_commands_check INSTALL FIXTURE` matches **6,400** original
+transitions: 25 command selectors across all 256 combinations of session flags.
+All supplied and live allocated bytes, input consumption, allocation order,
+callback order and full actor-update replies are compared. Native field parsing,
+class decisions, actor encoding, scenery construction and registration execute;
+UI, clocks, world loading, damage and contact-log sinks are observed interfaces.
+Release and ASan/UBSan pass. NSC1 SHA-256:
+`fb4a93ae5113bf80b8466b473aa6b9493d7db5be897a330e075cc1726b3df145`.
+
+Command 22 is an original receiver defect. The sender at `0x42a5ee` writes three
+32-bit position coordinates and a side byte. The receiver at `0x427f4e` reads
+none of them: it selects scenery using uninitialised stack coordinates and side.
+Only the command byte is consumed. C++ reads the 13 transmitted bytes, then
+selects the matching scenery object. This defined replacement has a separate
+sender-layout test and rejects every truncated input length; it is excluded from
+the native-equivalence count.
+
+The remaining commands cover peer departure, join requests, mission headers,
+weather, player descriptors/routes, clocks, start, full-update requests, direct
+and area damage, actor retirement, faction state, static scenery and contact
+reports. Original no-op and unknown selectors consume only their command byte.
+Session command parsing alone does not establish host/client interoperability.

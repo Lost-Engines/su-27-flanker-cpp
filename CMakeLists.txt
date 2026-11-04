@@ -15,6 +15,7 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/network/session_commands.cpp src/network/session_commands.h
   src/network/actor_replication.cpp src/network/actor_replication.h
   src/network/transport.cpp src/network/transport.h
   src/network/session_protocol.cpp src/network/session_protocol.h
@@ -571,3 +572,7 @@ target_link_libraries(flanker_transport_check PRIVATE flanker_core)
 add_executable(flanker_actor_replication_check tools/actor_replication_check.cpp)
 configure_first_party(flanker_actor_replication_check)
 target_link_libraries(flanker_actor_replication_check PRIVATE flanker_core)
+
+add_executable(flanker_session_commands_check tools/session_commands_check.cpp)
+configure_first_party(flanker_session_commands_check)
+target_link_libraries(flanker_session_commands_check PRIVATE flanker_core)

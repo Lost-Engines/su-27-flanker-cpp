@@ -32,6 +32,7 @@ add_library(flanker_core
   src/simulation/detail/player_sensors.cpp src/simulation/detail/player_sensors.h src/simulation/detail/player_weapon_selection.cpp
   src/simulation/detail/weapon_deployment.cpp src/simulation/detail/weapon_deployment.h
   src/simulation/detail/destruction.cpp src/simulation/detail/destruction.h
+  src/simulation/detail/ejection.cpp src/simulation/detail/ejection.h
   src/simulation/detail/effects.cpp src/simulation/detail/effects.h
   src/simulation/detail/explosions.cpp src/simulation/detail/explosions.h
   src/simulation/detail/damage.cpp src/simulation/detail/damage.h
@@ -358,3 +359,7 @@ target_link_libraries(flanker_weapon_aim_check PRIVATE flanker_core)
 add_executable(flanker_sensor_tick_check tools/sensor_tick_check.cpp)
 configure_first_party(flanker_sensor_tick_check)
 target_link_libraries(flanker_sensor_tick_check PRIVATE flanker_core)
+
+add_executable(flanker_ejection_check tools/ejection_check.cpp)
+configure_first_party(flanker_ejection_check)
+target_link_libraries(flanker_ejection_check PRIVATE flanker_core)

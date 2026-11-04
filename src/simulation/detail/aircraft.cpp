@@ -136,10 +136,14 @@ void initialise_aircraft(world_state &e, uint32_t const a, vector3i const &posit
   if(result) { e.put<uint8_t>(a + 0x8c, e.get<uint8_t>(a + 0x8c) | 0x42); }
 }
 
-void move_aircraft(world_state &e, uint32_t const a, bool const fine) {
+void move_actor(world_state &e, uint32_t const a, bool const fine) {
   auto const offset{a + (fine ? 0x73U : 0x25U)}; auto position{e.vector<int32_t>(offset)}; auto const velocity{e.vector(a + 0x95)};
   for(size_t i{0}; i < 3; ++i) { position[i] = narrow32(int64_t{position[i]} + velocity[i]); } e.set_vector(offset, position);
   if(fine) { for(auto &v : position) { v >>= 3; } e.set_vector(a + 0x25, position); }
+}
+
+void move_aircraft(world_state &e, uint32_t const a, bool const fine) {
+  move_actor(e,a,fine);
   e.put<int16_t>(a + 0xf3, e.get<int16_t>(a + 0x1f8));
   for(auto const &[out, request] : std::array<std::pair<uint32_t, uint32_t>, 2>{{{0xf7, 0x1fc}, {0xf5, 0x1fa}}}) {
     int16_t const current{e.get<int16_t>(a + out)}, desired{e.get<int16_t>(a + request)}, delta{narrow16((desired - current) >> 1)};

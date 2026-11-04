@@ -811,3 +811,16 @@ Normal and address/undefined-behaviour sanitizer builds pass. Local SBF1 capture
 | Constructors and individual operations | `d59e0388b142b1173870d7446cc0bb01a4c4d01e152fbe06a09fcb5db637897a` |
 | Continuing engagements | `9ffe9afb025052b9b3d6ecd2846c464eca407e3ac2551b940416ba227cffbc71` |
 | Missing-launcher recovery | `567741e48911b78e6a314862bbbdff187d93cddfed16a1a18d720c8fe91c629e` |
+
+## Ejection and parachutes
+
+Seat and parachutist construction, phase updates, model parameters, camera
+handover and detached brake chutes match **39,624** native operations. The
+24 complete descents cover both models, different starting attitudes and
+altitudes, and legacy/fine movement. **26,900** operations continue from the
+previous C++ state. Allocation, registration and camera reset are observed
+interfaces; creating the child parachutist is observed during isolated seat
+descent. Full world integration remains a separate validation step.
+
+The ordinary and sanitizer builds pass the same local EJC1 fixture, SHA-256
+`aaf584188d8b50755f9fd323aeea3cb1e98577771ede85d58009c92f327afbdd`.

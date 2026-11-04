@@ -16,6 +16,7 @@ void initialise_aircraft(world_state &world, uint32_t actor, vector3i const &pos
   int16_t heading, uint32_t definition, std::span<uint8_t const> descriptor,
   uint32_t route, int16_t initial_waypoint, uint32_t leader,
   game_data const &data, weapon_catalogue const &weapons);
+void move_actor(world_state &world, uint32_t actor, bool fine = true);
 void move_aircraft(world_state &world, uint32_t actor, bool fine = true);
 void display_aircraft(world_state &world, uint32_t actor, int16_t milliseconds, bool enabled = true);
 

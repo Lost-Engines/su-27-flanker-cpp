@@ -24,7 +24,7 @@ int main(int const argc, char const *const *const argv) {
     std::filesystem::path capture;
     std::string selected{"su27"};
     int scale{0}, frame_limit{0};
-    bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false};
+    bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false};
     std::string mission_name{"t_freef.mis"};
     for(int i{1}; i < argc; ++i) {
       std::string const option{argv[i]};
@@ -56,6 +56,8 @@ int main(int const argc, char const *const *const argv) {
         }
       } else if(option == "--capture") {
         capture = value();
+      } else if(option == "--mirrors") {
+        mirrors = true;
       } else if(option == "--no-sound") {
         sound = false;
       } else if(option == "--no-remember") {
@@ -71,6 +73,7 @@ int main(int const argc, char const *const *const argv) {
           << "--scale N        Integer window scale; 0 fits the desktop\n"
           << "--frames N       Exit after N rendered frames\n"
           << "--capture FILE   Write the last frame as PPM\n"
+          << "--mirrors        Enable cockpit rear-view mirrors\n"
           << "--no-sound       Disable audio output\n"
           << "--no-remember    Do not save the selected installation path\n"
           << "WASD/QE: move camera; drag/arrows: look; M: model/scene; PgUp/PgDn: model; Esc: exit\n";
@@ -110,7 +113,7 @@ int main(int const argc, char const *const *const argv) {
     }
     auto mission{flanker::decode_mission(flanker::read_file(mission_path))};
     std::unique_ptr<flanker::mission_menu> missions;
-    if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); }
+    if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); missions->mirrors = mirrors; }
     bool browsing{flight_mode && !direct_mission};
     flanker::vector3i camera_position{-1380720, 16000, -1310720};
     for(auto const &aircraft : mission.aircraft) {
@@ -125,6 +128,7 @@ int main(int const argc, char const *const *const argv) {
     if(flight_mode) {
       runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission);
       flight = std::make_unique<flanker::flight_view>(data, directory);
+      runtime->presentation_state().put<uint8_t>(0x4645d0,mirrors ? 3 : 0);
     }
     std::unique_ptr<flanker::audio_output> audio;
     auto const start_audio{[&] {
@@ -157,6 +161,7 @@ int main(int const argc, char const *const *const argv) {
         if(action == flanker::mission_menu::action::fly) {
           mission = missions->selected().scenario;
           runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission);
+          runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
           flight = std::make_unique<flanker::flight_view>(data,directory);
           browsing = exit_menu = false; accumulated = 0; previous = glfwGetTime(); start_audio(); continue;
         }
@@ -169,6 +174,7 @@ int main(int const argc, char const *const *const argv) {
           }
           if(display.pressed(GLFW_KEY_R)) {
             runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission);
+            runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
             flight = std::make_unique<flanker::flight_view>(data,directory); start_audio(); exit_menu = false;
           } else if(display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE)) {
             runtime->resume(); exit_menu = false;

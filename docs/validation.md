@@ -936,7 +936,7 @@ Keypad 0 temporarily looks down while held and restores the preceding view on
 release. Multiply selects an aircraft, landing runway or ground aim point;
 divide releases tracking. The held-key shell is integrated with the native
 dispatcher; its full window/message loop is not part of the isolated comparison.
-Mirrors and the complete original widget visibility/cache setup remain open.
+Mirror checks and the remaining widget work are described below.
 
 ## Tactical map
 
@@ -964,3 +964,23 @@ display check selects a training mission, enters flight, returns to the browser
 and exits normally. This replaces the Windows editor's mission-opening step; it
 does not yet provide the editor's mission-authoring controls. The same desktop
 check also exercises F10, map zoom and mouse selection.
+
+## Rear-view mirrors and remaining cockpit widgets
+
+`flanker_mirror_check INSTALL FIXTURE` matches 1,200 native cases across seven
+retained mirror resources. The comparison covers projection, reflected camera
+position/basis, inverse transforms, clipped placement and every masked output
+pixel. Its MIR1 fixture has SHA-256
+`dee06c210f8cc321903b0855be6b29fcad30a969c5bb3bbc616264eaaf038854`.
+The source image in these comparisons is deterministic; the world renderer is
+checked separately. A live reflected-world cockpit capture also passes ASan/UBSan.
+The original airport-specific mirror terrain shortcut is not yet connected.
+
+Another 2,940 original-routine cases match 5,090 drawing commands for the view
+heading strip, three compiled numeric formatters and all three indicator bars.
+Their fixture has SHA-256
+`dcc90170fdbc13eed40a3c4f12b44bca9e15eb550ba7ece99d9efbef0643dbe3`.
+Both suites pass Release and ASan/UBSan. Composition follows the two original
+widget visibility groups, including hiding the lower panel instruments during
+automatic target tracking. Whole-cockpit framebuffer equality and the original
+widget cache behaviour are not established by these component comparisons.

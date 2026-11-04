@@ -21,6 +21,40 @@ public:
 };
 }
 
+std::vector<command> view_direction(state const &e,int const y,int const width) {
+  overlay d{e,0};
+  d.add(command_kind::polygon,{{-100,-100},{100,-100},{100,100},{-100,100}});
+  d.ink = static_cast<uint8_t>(e.get<uint8_t>(0x462db0) + e.get<uint8_t>(0x47e35c));
+  int const x{-((e.get(0x481ddd) & 16383) + 68) * width / 16384};
+  d.bitmap("heye.dat",{x,y}); return d.result;
+}
+
+std::pair<std::vector<command>,int16_t> text_field(state const &e,text_definition const &definition) {
+  auto const source{definition.formatter};
+  int const x{definition.position[0]},y{definition.position[1]},length{definition.previous_length};
+  auto const slot{definition.colour_slot}; auto const fg{e.get<uint8_t>(0x462db0 + slot * 2U)}, bg{e.get<uint8_t>(0x462db1 + slot * 2U)};
+  overlay d{e,bg};
+  if(fg != bg && length > 0) { d.add(command_kind::polygon,{{x,y},{narrow16(x + length * 8),y},{narrow16(x + length * 8),narrow16(y + 7)},{x,narrow16(y + 7)}}); }
+  std::string text;
+  if(source == 0x41bcf0) { text = std::format("{:2}",e.get(0x46385c)); }
+  else if(source == 0x41be90) { text = std::format("{:3}",std::min(999,e.get(0x463c80) >> 11)); }
+  else if(source == 0x41bd50) {
+    int const value{e.get<int16_t>(0x481e41) * 100 >> 12}, rem{value % 100};
+    for(int ch : {value / 100,-2,rem / 10,rem % 10}) { text.push_back(static_cast<char>(static_cast<uint8_t>(ch + 48))); }
+  } else { throw format_error{"unknown cockpit text formatter"}; }
+  d.ink = static_cast<uint8_t>(fg + e.get<uint8_t>(0x47e35c)); d.text({x,y},text); return {std::move(d.result),narrow16(static_cast<int64_t>(text.size()))};
+}
+
+std::vector<command> bar(state const &e,bar_definition const &definition) {
+  auto const &b{definition}; int value{(b.flags & 2 ? e.get(b.source) >> (b.shift & 31) : e.get<int16_t>(b.source)) - b.minimum};
+  value = b.span < 1 ? std::clamp(value,b.span,0) : std::clamp(value,0,b.span);
+  int const size{divide(b.extent * value,b.span)};
+  if((b.extent < 1 && size >= 0) || (b.extent >= 1 && size < 1)) { return {}; }
+  auto extent{b.size}; extent[b.flags & 1 ? 0 : 1] = narrow16(size + (b.extent < 1 ? 1 : -1));
+  overlay d{e,e.get<uint8_t>(0x462db0 + b.colour_slot * 2U)}; int const x{b.position[0]},y{b.position[1]};
+  d.add(command_kind::polygon,{{x,y},{x + extent[0],y},{x + extent[0],y + extent[1]},{x,y + extent[1]}}); return d.result;
+}
+
 std::vector<command> mini_hud(state &e,sine_table const &sines) {
   if(!(e.get<uint8_t>(0x4631b4) & 8)) { return {}; }
   overlay d{e,e.get<uint8_t>(0x46318c)};

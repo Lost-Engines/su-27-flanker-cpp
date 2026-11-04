@@ -21,6 +21,7 @@ public:
   void draw(framebuffer &target) const;
   mission_choice const &selected() const;
   size_t size() const;
+  bool mirrors{false};
 private:
   bitmap_font small;
   bitmap_font large;

@@ -87,6 +87,7 @@ add_library(flanker_core
   src/render/flight_view.cpp src/render/flight_view.h
   src/render/tactical_map.cpp src/render/tactical_map.h
   src/render/cockpit.cpp src/render/cockpit.h
+  src/render/mirrors.cpp src/render/mirrors.h
   src/render/instruments/gauges.cpp src/render/instruments/gauges.h
   src/render/instruments/overlays.cpp src/render/instruments/overlays.h
   src/render/instruments/state.cpp src/render/instruments/state.h
@@ -419,3 +420,7 @@ target_link_libraries(flanker_cockpit_view_check PRIVATE flanker_core)
 add_executable(flanker_tactical_map_check tools/tactical_map_check.cpp)
 configure_first_party(flanker_tactical_map_check)
 target_link_libraries(flanker_tactical_map_check PRIVATE flanker_core)
+
+add_executable(flanker_mirror_check tools/mirror_check.cpp)
+configure_first_party(flanker_mirror_check)
+target_link_libraries(flanker_mirror_check PRIVATE flanker_core)

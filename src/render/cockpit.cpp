@@ -9,7 +9,6 @@
 namespace flanker {
 namespace {
 using namespace instruments;
-constexpr rectangle whole{-32768, -32768, 32767, 32767};
 point2s short_point(point const p) { return {narrow16(p[0]), narrow16(p[1])}; }
 
 indexed_image panel(bytes const &raw, game_data const &data, int32_t brightness, size_t protected_count) {
@@ -31,6 +30,7 @@ cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path 
     original_images.emplace(name, read_file(find_file(directory, name)));
   }
   original_images.emplace("htan.img", data.cockpit_archive.at("htan.img"));
+  for(auto const *name : {"mirror1.bin","mirror2.bin","mirror3.bin"}) { mirrors.emplace_back(data.cockpit_archive.at(name),data.trigonometry); }
   brightness(16384);
   values.blocks.emplace(0x30010000, bytes(32 * 18)); values.blocks.emplace(0x30020000, bytes(40));
   values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
@@ -123,7 +123,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
   }
 }
 
-void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, int const head_x, int const head_y, address_space *mission, world_scene *scene) {
+void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, int const head_x, int const head_y, address_space *mission, world_scene *scene,view_context const &view,vector3s const light) {
   live_scene = scene;
   values.put(0x462b70, tick); values.put(0x481de1, p.speed); values.put(0x481ddd, p.heading);
   values.put(0x481f02, p.bank); values.put(0x481f06, p.pitch); values.put(0x481f0a, p.altitude_above_ground);
@@ -177,6 +177,22 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     commands(target, list, {origin[0] + position[0], origin[1] + position[1]});
   }};
   auto const calibrated{[&](point position, rectangle clip, dial_definition definition) { widget(dial(definition, values, data.trigonometry), position, clip); }};
+  commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
+  values.put<int16_t>(0x47e2a2,origin[0]); values.put<int16_t>(0x47e2a4,origin[1]);
+  commands(target,mini_hud(values,data.trigonometry),{0,0});
+  widget(view_direction(values),{575,68},{-18,-6,18,6});
+  if(values.get<uint8_t>(0x4645d0) & 2) {
+    scenery.clouds.create(p.cloud_type,p.cloud_base,p.weather_seed);
+    scenery.parameters[0] = values.get<int16_t>(0x462c88);
+    model_transform aircraft; aircraft.basis = p.basis; aircraft.position = p.position;
+    for(auto const &mirror : mirrors) {
+      if(!mirror.visible(target,origin)) { continue; }
+      auto reflected{view}; auto const camera{mirror.camera(aircraft,reflected,light)};
+      framebuffer source{mirror.stride,mirror.height}; source.origin = {narrow16(mirror.width / 2),narrow16(mirror.height / 2)}; source.clear(8);
+      scenery.draw(reflected,camera,source,true,{},{},scene,mirror.show_aircraft ? 0 : 0x481d50); mirror.blit(target,source,origin);
+    }
+  }
+  if(!(values.get<uint8_t>(0x4631b4) & 7)) {
   constexpr rectangle round{-33, -33, 33, 33};
   calibrated({165, 427}, round, {{{0, 0}, 33, 5, 2, 0}, 0x481e3f, 0x463140, 14});
   calibrated({71, 427}, round, {{{0, 0}, 33, 17, 2, 0}, 0x481e3b, 0x463058, 10});
@@ -198,21 +214,15 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   widget(turn_slip(values, data.trigonometry), {349, 418}, {-24, -17, 24, 17});
   std::array<std::array<uint32_t, 3>, 8> const lamps{{{0x481d38, 0x7fff, 0x462e00}, {0x481c52, 0x7ff, 0x462f38}, {0x481c50, 0x7ff, 0x462fa8}, {0x481d10, 15, 0x462dc0}, {0x481d10, 3, 0x462de8}, {0x481cc8, 0xffff, 0x462e98}, {0x463820, 15, 0x463018}, {0x463820, 1, 0x463040}}};
   for(auto const &lamp : lamps) { commands(target, indicators(lamp[0], static_cast<uint16_t>(lamp[1]), lamp[2], values), origin); }
-  auto const text{[&](point position, std::string value) {
-    command c; c.kind = command_kind::text; c.clip = whole; c.font = 1; c.colour = values.get<uint8_t>(0x462db0); c.text = std::move(value); c.points = {position}; commands(target, {&c, 1}, origin);
-  }};
-  int const mach{p.mach * 100 >> 12}; text({151, 434}, std::format("{}.{:02}", mach / 100, mach % 100));
-  text({508, 516}, std::format("{:3}", std::min(999, p.fuel >> 11)));
-  for(auto const &bar : std::array<std::array<int, 5>, 2>{{{518, 613, -82, 0, 5800}, {525, 597, -66, 5000, 4600}}}) {
-    int const amount{divide(bar[2] * std::clamp((p.fuel >> 10) - bar[3], 0, bar[4]), bar[4])};
-    if(amount < 0) {
-      command c; c.kind = command_kind::polygon; c.clip = whole; c.colour = values.get<uint8_t>(0x462db8); c.points = {{bar[0], bar[1]}, {bar[0] + 2, bar[1]}, {bar[0] + 2, bar[1] + amount + 1}, {bar[0], bar[1] + amount + 1}}; commands(target, {&c, 1}, origin);
-    }
+  for(auto const &field : std::array<text_definition,3>{{{{151,434},0x41bd50,3},{{557,497},0x41bcf0,2},{{508,516},0x41be90,5}}}) {
+    commands(target,text_field(values,field).first,origin);
   }
+  for(auto const &definition : std::array<bar_definition,3>{{
+    {{518,613},{2,0},0x463c80,-82,0,5800,2,10,4},
+    {{525,597},{2,0},0x463c80,-66,5000,4600,2,10,4},
+    {{-1,535},{7,35},0x463824,35,0,546,0,0,4}}}) { commands(target,bar(values,definition),origin); }
   commands(target, hdd(data.cockpit_archive.at("tv.dat"), values, data.trigonometry, atans, 1), {547 + origin[0], 403 + origin[1]});
-  commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
-  values.put<int16_t>(0x47e2a2,origin[0]); values.put<int16_t>(0x47e2a4,origin[1]);
-  commands(target,mini_hud(values,data.trigonometry),{0,0});
+  }
   commands(target,helmet_cue(values),origin);
   if(mission) {
     // Preserve feedback from native instrument routines without overwriting actor

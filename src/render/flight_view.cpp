@@ -231,7 +231,7 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
   }
   auto const camera{camera_transform(view, position, basis, lighting.direction)};
   target.clear(8); world.draw(view,camera,target,true,actors,{},mission ? &scene : nullptr,camera_mode == flight_camera::cockpit ? subject_address : 0);
-  if(camera_mode == flight_camera::cockpit && !unobstructed) { cockpit.draw(target,p,tick,head_x,head_y,mission ? &mission->presentation_state() : nullptr,mission ? &scene : nullptr); }
+  if(camera_mode == flight_camera::cockpit && !unobstructed) { cockpit.draw(target,p,tick,head_x,head_y,mission ? &mission->presentation_state() : nullptr,mission ? &scene : nullptr,view,lighting.direction); }
   effects.frame(lighting, camera_mode == flight_camera::cockpit ? (p.g_load ? p.g_load : 1) : 2, world.glare, update_light, [&](game_palette const &palette) { colours = display_palette(palette); }, [] {});
 }
 

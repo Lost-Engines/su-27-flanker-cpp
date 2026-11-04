@@ -34,6 +34,8 @@ Left/Right changes category; Page Up/Down scrolls long briefings.
 `--mission FILE` launches directly. The display uses nearest-neighbour integer
 scaling and square pixels.
 `--scale N` chooses the window scale; `--no-sound` disables audio output.
+Press M in mission selection to enable the rear-view mirrors, or launch with
+`--mirrors`.
 
 ## Flight controls
 

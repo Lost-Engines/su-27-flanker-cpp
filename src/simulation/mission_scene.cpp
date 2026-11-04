@@ -2,6 +2,14 @@
 
 namespace flanker::simulation {
 
+std::optional<vector3i> mission_runtime::tower_position(vector3i const &position) {
+  auto const actor{state->ground_target(position,208000,32,0)};
+  if(!actor) { return {}; }
+  auto &e{state->e}; auto eye{e.vector<int32_t>(actor + 0x25)};
+  eye[1] = narrow32(int64_t{eye[1]} + e.get<int16_t>(0x47e9ac + (e.get<uint32_t>(actor + 0x7f) & 511) * 18) * 32);
+  return eye;
+}
+
 world_scene mission_runtime::scene() {
   auto &e{state->e}; world_scene result; result.detail_level = static_cast<uint8_t>(e.get<uint32_t>(0x4659c8) & 3);
   result.compose = [this](uint32_t a, model_transform &transform, std::vector<int16_t> &parameters) {

@@ -1,5 +1,6 @@
 #include "simulation/detail/mission_runtime_state.h"
 #include "render/detail/tactical_map.h"
+#include "render/detail/special_views.h"
 
 namespace flanker::simulation {
 
@@ -30,11 +31,12 @@ void mission_runtime::implementation::connect_input() {
   keys.calibrate = [this] { record(runtime_event::kind::settings,{1}); };
   keys.switch_camera = [this] {
     auto const camera{e.get<uint32_t>(0x46596c)}, old{e.get<uint32_t>(0x465970)};
+    flanker::detail::leave_special_view(e,old); flanker::detail::enter_special_view(e,camera);
     if(old == 0x51ae94 && camera != old) { head.select(1); }
     if(camera == 0x51ae94) { head.select(0); }
     e.put<uint32_t>(0x465970,camera); record(runtime_event::kind::camera_input,{0,narrow32(camera),0,e.get(0x462da0)});
   };
-  keys.next_camera = [this](uint32_t camera) { record(runtime_event::kind::camera_input,{1,narrow32(camera),0,e.get(0x462da0)}); };
+  keys.next_camera = [this](uint32_t camera) { flanker::detail::repeat_special_view(e,camera); record(runtime_event::kind::camera_input,{1,narrow32(camera),0,e.get(0x462da0)}); };
   keys.camera_key = [this](uint32_t camera,uint8_t code) {
     if(camera == 0x51ae94) { head.select(code); }
     else if(camera == 0x484e20) { flanker::detail::tactical_map_state{e}.key(code); }

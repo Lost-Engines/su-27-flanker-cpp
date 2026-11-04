@@ -16,6 +16,7 @@ endfunction()
 
 add_library(flanker_core
   src/audio/mixer.cpp src/audio/mixer.h
+  src/simulation/mission_preparation.cpp
   src/simulation/mission_runtime.cpp src/simulation/mission_runtime.h
   src/simulation/detail/mission_save.cpp src/simulation/detail/mission_save.h
   src/simulation/detail/mission_tasks.cpp src/simulation/detail/mission_tasks.h
@@ -90,6 +91,8 @@ add_library(flanker_core
   src/simulation/mission_input.cpp
   src/render/actors.cpp src/render/actors.h
   src/render/flight_view.cpp src/render/flight_view.h
+  src/render/mission_clock.cpp
+  src/render/detail/special_views.cpp
   src/render/tactical_map.cpp src/render/tactical_map.h
   src/render/cockpit.cpp src/render/cockpit.h
   src/render/mirrors.cpp src/render/mirrors.h
@@ -477,3 +480,23 @@ configure_first_party(flanker_recovery_flight_check)
 add_executable(flanker_recovery_check tools/recovery_check.cpp)
 configure_first_party(flanker_recovery_check)
 target_link_libraries(flanker_recovery_check PRIVATE flanker_core)
+
+add_executable(flanker_mission_initialise_trace tools/mission_initialise_trace.cpp)
+configure_first_party(flanker_mission_initialise_trace)
+target_link_libraries(flanker_mission_initialise_trace PRIVATE flanker_core)
+
+add_executable(flanker_mission_preparation_check tools/mission_preparation_check.cpp)
+configure_first_party(flanker_mission_preparation_check)
+target_link_libraries(flanker_mission_preparation_check PRIVATE flanker_core)
+
+add_executable(flanker_special_view_check tools/special_view_check.cpp)
+configure_first_party(flanker_special_view_check)
+target_link_libraries(flanker_special_view_check PRIVATE flanker_core)
+
+add_executable(flanker_mission_clock_check tools/mission_clock_check.cpp)
+configure_first_party(flanker_mission_clock_check)
+target_link_libraries(flanker_mission_clock_check PRIVATE flanker_core)
+
+add_executable(flanker_view_flow_check tools/view_flow_check.cpp)
+configure_first_party(flanker_view_flow_check)
+target_link_libraries(flanker_view_flow_check PRIVATE flanker_core)

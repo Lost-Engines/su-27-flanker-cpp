@@ -80,6 +80,9 @@ mission decode_mission(std::span<uint8_t const> const data) {
       case 12: file.require(size == 13, "scenery target length"); break;
       case 21: file.require(size == 20, "saved blast record length"); break;
       case 22: file.require(size == 20, "saved crater record length"); break;
+      case 30:
+        file.require(size == 11, "player callsign record length");
+        file.require(std::ranges::find(result.records.back().payload,uint8_t{0}) != result.records.back().payload.end(), "unterminated player callsign"); break;
       default: break;
       }
       record.take(size);

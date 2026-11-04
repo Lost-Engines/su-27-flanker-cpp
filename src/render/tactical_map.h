@@ -1,5 +1,6 @@
 #pragma once
 #include "render/world.h"
+#include "render/mission_clock.h"
 #include "math/attitude.h"
 #include "resources/font.h"
 #include "simulation/mission_runtime.h"
@@ -14,7 +15,7 @@ private:
   game_data const &data;
   world_renderer terrain;
   framebuffer background;
-  indexed_image clock_face;
+  mission_clock clock;
   bitmap_font font;
   angle_table atans;
   bool cached{false};

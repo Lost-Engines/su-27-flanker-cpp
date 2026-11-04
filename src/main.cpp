@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <memory>
@@ -134,10 +135,20 @@ int main(int const argc, char const *const *const argv) {
         break;
       }
     }
+    // The native live loader takes its seed from GetTickCount. Keep the core
+    // deterministic for tools, while fresh interactive launches vary the mission.
+    auto const launch_mission{[&](bool playback) {
+      auto result{mission};
+      if(!playback) {
+        auto const seed{static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count())};
+        for(size_t j{0}; j < 4; ++j) { result.header[6+j] = static_cast<uint8_t>(seed >> (j * 8)); }
+      }
+      return result;
+    }};
     std::unique_ptr<flanker::simulation::mission_runtime> runtime;
     std::unique_ptr<flanker::flight_view> flight;
     if(flight_mode) {
-      runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission,replay,static_cast<uint8_t>(settings.detail));
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(replay),replay,static_cast<uint8_t>(settings.detail));
       flight = std::make_unique<flanker::flight_view>(data, directory);
       runtime->presentation_state().put<uint8_t>(0x4645d0,mirrors ? 3 : 0);
     }
@@ -152,7 +163,7 @@ int main(int const argc, char const *const *const argv) {
     auto const launch{[&](bool replaying) {
       audio.reset(); flight.reset(); runtime.reset(); browsing = false;
       data.select_terrain(directory,replaying && mission.format == "FM10");
-      runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission,replaying,static_cast<uint8_t>(settings.detail));
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(replaying),replaying,static_cast<uint8_t>(settings.detail));
       runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
       flight = std::make_unique<flanker::flight_view>(data,directory); flight_notice.clear(); start_audio();
     }};
@@ -235,8 +246,15 @@ int main(int const argc, char const *const *const argv) {
           if(display.focus_lost) { runtime->release_keys(); }
           if(runtime->world().get(0x47bac0) == 7) { exit_menu = true; runtime->release_keys(); accumulated = 0; }
           if(!exit_menu && runtime->speed()) {
-            accumulated += elapsed * runtime->speed();
-            while(accumulated >= 1.0 / 128) { runtime->step(); accumulated -= 1.0 / 128; }
+            if(runtime->fast_forward()) {
+              // The native launch/map clock runs as fast as simulation permits.
+              // Yield to input and drawing regularly without skipping physics.
+              auto const until{glfwGetTime() + 0.012}; accumulated = 0;
+              do { runtime->step(); } while(runtime->fast_forward() && !runtime->replay_finished() && glfwGetTime() < until);
+            } else {
+              accumulated += elapsed * runtime->speed();
+              while(accumulated >= 1.0 / 128) { runtime->step(); accumulated -= 1.0 / 128; }
+            }
           } else { accumulated = 0; }
         }
         auto const events{runtime->take_events()};

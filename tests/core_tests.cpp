@@ -207,6 +207,12 @@ void mission_tests() {
   }
   data.push_back(13); data.push_back(0);
   check(flanker::decode_mission(data).recording == flanker::bytes({13, 0}), "recording retained separately");
+  auto named{mission}; named.records.push_back({30,flanker::bytes(11,'A')});
+  rejects([&] { flanker::decode_mission(flanker::encode_mission(named)); }, "unterminated callsign");
+  named.records.back().payload.back() = 0;
+  check(flanker::decode_mission(flanker::encode_mission(named)).records.back().payload == named.records.back().payload,"bounded callsign retained");
+  named.records.back().payload.pop_back();
+  rejects([&] { flanker::decode_mission(flanker::encode_mission(named)); }, "truncated callsign");
 }
 
 } // namespace

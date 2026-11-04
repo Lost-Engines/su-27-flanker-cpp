@@ -25,10 +25,14 @@ void mission_runtime::implementation::connect() {
   spawner.allocate_actor = [this](size_t n) { return allocate_actor(n); };
   ejection.allocate_actor = spawner.allocate_actor;
   scenery.allocate_actor = spawner.allocate_actor;
-  player.release_engine_trail = [this](uint32_t p) { if(p) { e.reference(p + 0xb7,0); } };
+  player.release_engine_trail = [this](uint32_t p) {
+    // Engine smoke can detach at high speed and expire before engine burnout.
+    // The original leaves its unowned pointer in 0x4623e0/4 until burnout.
+    if(p && e.blocks.contains(p)) { e.reference(p + 0xb7,0); }
+  };
   spawner.runway = [this](auto &p,auto &heading,int32_t n,auto &spacing) { return launch_runway(e,airports,data.trigonometry,p,heading,n,spacing); };
   spawner.player = [this](auto const &p,int16_t h,uint32_t d,uint32_t desc,uint32_t route,int16_t w,uint32_t leader) { player.initialise(p,h,d,desc,route,w,leader); };
-  spawner.player_view = [this] { e.reference(0x51ae7c,player_address); e.reference(0x51afdc,player_address); };
+  spawner.player_view = [this] { e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.reference(0x51ae7c,player_address); e.reference(0x51afdc,player_address); };
   spawner.player_sound = [this] { record(runtime_event::kind::sound_start,{}); };
   spawner.player_wingman = [this](int32_t n) { player.radio_member(n); };
   spawner.random = [this](int16_t bound) { return narrow16(random(static_cast<uint16_t>(bound))); };

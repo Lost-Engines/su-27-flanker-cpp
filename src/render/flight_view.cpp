@@ -7,7 +7,7 @@
 
 namespace flanker {
 
-flight_view::flight_view(game_data const &data, std::filesystem::path const &directory) : data{data}, world{data}, map{data}, animation{data}, cameras{data}, cockpit{data, directory}, time_of_day{data}, colours{data.palette} {
+flight_view::flight_view(game_data const &data, std::filesystem::path const &directory) : data{data}, world{data}, map{data}, clock{data}, animation{data}, cameras{data}, cockpit{data, directory}, time_of_day{data}, colours{data.palette} {
   world.sun_enabled = true;
   auto &c{cameras};
   c.blocks.emplace(0x462000, data.image.read(0x462000, 0x4000));
@@ -90,6 +90,7 @@ void flight_view::event(simulation::runtime_event const &event) {
   case 0x484e08: select(flight_camera::stores_chase); break;
   case 0x484da8: select(flight_camera::ships); break;
   case 0x484e20: select(flight_camera::tactical_map); break;
+  case 0x4cfe60: select(flight_camera::launch_clock); break;
   default: break;
   }
 }
@@ -121,7 +122,7 @@ void flight_view::camera_world(simulation::detail::world_state const &e) {
     else { it = c.blocks.erase(it); }
   }
   for(auto it{e.blocks.lower_bound(0x20000000)}; it != e.blocks.end() && it->first < 0x2fe00000; ++it) { c.blocks.insert_or_assign(it->first,it->second); }
-  c.copy_from(e,subject_address,0x340); c.copy_from(e,0x47e9a8,0x2400); c.copy_from(e,0x482450,4);
+  c.copy_from(e,subject_address,0x340); c.copy_from(e,0x47e9a8,0x2400); c.copy_from(e,0x482450,4); c.copy_from(e,0x4cfe4b,19);
   c.actor_class = [&c](uint32_t a) { return flanker::actor_class(c,a); };
   c.lookup = [&e](int16_t id) { return id ? e.find(id) : e.get<uint32_t>(0x51ae7c); };
   auto const followed{e.get<uint32_t>(0x51ae7c)};
@@ -167,18 +168,10 @@ void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, i
 
 void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission) {
   if(camera_mode == flight_camera::tactical_map) { map.draw(target,mission); colours = detail::map_palette(data); light_initialised = false; return; }
-  if(!mission.player_present()) {
-    // Delayed player launches have no camera subject yet. Keep the simulation
-    // running and use the original clock digits until the scheduled spawn.
-    target.clear(0); colours = data.palette;
-    bitmap_font const font{data.cockpit_archive.at("font8x8.fnt")};
-    font.draw(target,240,188,"WAITING FOR TAKE-OFF",15); font.draw(target,281,220,"DAY",15);
-    uint32_t const time{static_cast<uint32_t>(mission.telemetry().mission_time)};
-    for(auto const &digit : cameras.launch_clock(time)) {
-      auto const pointer{data.image.read(0x468ff0 + static_cast<uint32_t>(digit[0]) * 4,4)};
-      target.bitmap(data.image.read(binary_view{pointer}.read<uint32_t>(0),1024),{narrow16(digit[1] - target.origin[0]),narrow16(digit[2] - target.origin[1])},15);
-    }
-    font.draw(target,304,248,":",15); font.draw(target,334,248,":",15); light_initialised = false; return;
+  if(camera_mode == flight_camera::launch_clock || !mission.player_present()) {
+    target.clear(0); colours = detail::map_palette(data);
+    clock.draw(target,static_cast<uint32_t>(mission.telemetry().mission_time),true);
+    light_initialised = false; return;
   }
   if(camera_mode == flight_camera::cockpit) {
     mission.prepare_cockpit(); head_x = mission.world().get<int16_t>(0x4631a0); head_y = mission.world().get<int16_t>(0x4631a4);
@@ -187,6 +180,7 @@ void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission
 }
 
 void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::mission_runtime *mission) {
+  cameras.tower_position = mission ? std::function<std::optional<vector3i>(vector3i const &)>{[mission](vector3i const &p) { return mission->tower_position(p); }} : nullptr;
   update_camera(p,tick,sub_tick,mission ? &mission->world() : nullptr);
   auto scene{mission ? mission->scene() : world_scene{}};
   auto const update_light{[&] {

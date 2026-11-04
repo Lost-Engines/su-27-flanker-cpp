@@ -66,6 +66,7 @@ struct mission_runtime::implementation {
   static constexpr uint32_t player_address{detail::player_aircraft::address};
 
   void initialise();
+  void populate();
   void connect();
   void connect_combat();
   void connect_input();

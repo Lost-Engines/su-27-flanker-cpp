@@ -9,7 +9,7 @@
 
 namespace flanker {
 
-enum class flight_camera { cockpit, outside, tower, chase, ground, stores, stores_chase, ships, tactical_map };
+enum class flight_camera { cockpit, outside, tower, chase, ground, stores, stores_chase, ships, tactical_map, launch_clock };
 
 class flight_view {
 public:
@@ -25,9 +25,11 @@ public:
   void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick = 0);
   void draw(framebuffer &target, simulation::mission_runtime &mission);
 private:
+  friend struct flight_view_probe;
   game_data const &data;
   world_renderer world;
   tactical_map_renderer map;
+  mission_clock clock;
   model_animation animation;
   detail::camera_state cameras;
   flight_camera camera_mode{flight_camera::cockpit};

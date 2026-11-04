@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <functional>
 #include "io/address_space.h"
 #include "resources/game_data.h"
@@ -11,6 +12,7 @@ public:
   game_data const &data;
   std::function<uint32_t(uint32_t)> actor_class = [](uint32_t) { return 0; };
   std::function<uint32_t(int16_t)> lookup = [](int16_t) { return 0; };
+  std::function<std::optional<vector3i>(vector3i const &)> tower_position;
   std::function<uint32_t(vector3i const &, int32_t, uint16_t)> nearby = [](vector3i const &, int32_t, uint16_t) { return 0; };
   std::function<void()> draw_world = [] {};
 

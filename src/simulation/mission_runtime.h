@@ -31,11 +31,13 @@ public:
   void joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile);
   void prepare_cockpit();
   int speed() const;
+  bool fast_forward() const;
   void pause();
   void resume();
   void command(uint16_t actions, uint16_t navigation = 0);
   flight::player_telemetry telemetry() const;
   world_scene scene();
+  std::optional<vector3i> tower_position(vector3i const &position);
   int32_t ticks() const; // Elapsed ticks; telemetry().mission_time is the absolute mission clock.
   uint8_t substep() const;
   bool player_present() const;

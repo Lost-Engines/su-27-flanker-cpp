@@ -251,8 +251,12 @@ void camera_state::tower_key(uint32_t const c, int const key) {
 }
 
 void camera_state::tower_location(uint32_t const c) {
-  auto const p{u(0x51ae7c)}, q{nearby(position(p + 0x25), 208000, 32)}; vector3i pos;
-  if(q) { pos = position(q + 0x25); pos[1] = narrow32(int64_t{pos[1]} + h(0x47e9ac + (u(q + 0x7f) & 511) * 18) * 32); }
+  auto const p{u(0x51ae7c)}; vector3i pos; std::optional<vector3i> tower;
+  if(tower_position) { tower = tower_position(position(p + 0x25)); }
+  else if(auto const q = nearby(position(p + 0x25),208000,32)) {
+    tower = position(q + 0x25); (*tower)[1] = narrow32(int64_t{(*tower)[1]} + h(0x47e9ac + (u(q + 0x7f) & 511) * 18) * 32);
+  }
+  if(tower) { pos = *tower; }
   else {
     pos = position(p + 0x25); auto const forward{vector(p + 0x13)}, up{vector(p + 0x19)};
     for(size_t i{0}; i < 3; ++i) { pos[i] = narrow32(int64_t{pos[i]} + forward[i] - (up[i] >> 5)); } pos[1] = std::max(64, pos[1]);

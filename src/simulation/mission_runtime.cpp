@@ -1,8 +1,8 @@
 #include "mission_runtime.h"
+#include "simulation/mission_preparation.h"
 #include "render/detail/tactical_map.h"
 #include <algorithm>
 #include "simulation/detail/mission_runtime_state.h"
-#include "flight/atmosphere.h"
 #include "flight/detail/approach.h"
 #include "simulation/detail/temporary_state.h"
 #include "simulation/detail/mission_rules.h"
@@ -11,7 +11,7 @@ namespace flanker::simulation {
 using namespace detail;
 
 mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay,uint8_t const detail)
-  : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
+  : data{data}, scenario{replay ? scenario : prepare_live_mission(scenario,data.trigonometry)}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, history{e,scenery,data.trigonometry}, collision{e,terrain}, tasks{e}, special_tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
     ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e}, head{e,data.trigonometry} {
@@ -59,14 +59,6 @@ void mission_runtime::implementation::register_side(uint8_t const side) {
 }
 
 void mission_runtime::implementation::initialise() {
-  flight_log.header = scenario.header; flight_log.title = scenario.title;
-  for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
-  uint32_t version{0x35314d46};
-  if(playback) {
-    version = 0; for(size_t j{0}; j < 4; ++j) { version |= uint32_t{static_cast<uint8_t>(scenario.format.at(j))} << (8 * j); }
-  }
-  e.put<uint32_t>(0x4643f8,version); initialise_mission_rules(e); start_tick = e.get<uint32_t>(0x462b70);
-  if(playback) { e.put<uint16_t>(0x464404,e.get<uint16_t>(0x464404) | 1); }
   e.put(0x4645e0,1); e.put(0x4659c8,ground_detail); e.put(0x482860,0);
   e.put(0x462b7c,0); e.put(0x462bac,5); e.put<uint16_t>(0x462ba8,1); // Original timer startup, 0x416c30.
   e.put<uint32_t>(0x465de4,e.allocate(12)); guard = e.allocate(4);
@@ -78,24 +70,46 @@ void mission_runtime::implementation::initialise() {
     for(uint32_t j{0}; j < 3; ++j) { e.put<int16_t>(std::array<uint32_t,3>{0x480330,0x4808e0,0x480608}[j] + model * 2U,m.extents[j]); }
   }
   construct_aircraft(e,player_address,0x4663e0); e.put<uint32_t>(player_address,0x45e0e8);
-  flight::weather_words weather{};
-  for(size_t i{0}; i < weather.size(); ++i) { weather[i] = e.get<int16_t>(0x465770 + static_cast<uint32_t>(i) * 2); }
-  for(auto const &r : scenario.records) {
-    if(r.kind == 10) {
-      std::ranges::copy(r.payload,e.mutable_bytes(0x4657a8,52).begin()); e.put<uint8_t>(0x464440,1);
-      binary_view raw{r.payload}; for(size_t j{0}; j < weather.size(); ++j) { weather[j] = raw.read<int16_t>(j * 2); }
-      weather = flight::derive_weather(weather,data.trigonometry);
-      for(uint32_t j{40}; j < 52; ++j) { e.put<uint8_t>(0x465770 + j,raw.read<uint8_t>(j)); }
-    }
+}
+
+void mission_runtime::implementation::populate() {
+  flight_log.header = scenario.header; flight_log.title = scenario.title;
+  for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
+  uint32_t version{0x35314d46};
+  if(playback) {
+    version = 0; for(size_t j{0}; j < 4; ++j) { version |= uint32_t{static_cast<uint8_t>(scenario.format.at(j))} << (8 * j); }
   }
-  for(uint32_t j{0}; j < weather.size(); ++j) { e.put<int16_t>(0x465770 + j * 2,weather[j]); }
+  e.put<uint32_t>(0x4643f8,version); initialise_mission_rules(e); start_tick = e.get<uint32_t>(0x462b70);
+  if(playback) { e.put<uint16_t>(0x464404,e.get<uint16_t>(0x464404) | 1); }
+  // 0x42ac20 dispatches records in file order. Aircraft can launch immediately,
+  // so moving ground units or weather ahead of them changes the initial world.
+  size_t flight_index{0};
   for(auto const &r : scenario.records) {
-    if(r.kind == 2) { surface(r.payload); }
+    if(r.kind == 1) {
+      if(flight_index < scenario.aircraft.size()) { spawner.prepare(e.allocate(26),scenario.aircraft[flight_index++]); }
+    } else if(r.kind == 2) { surface(r.payload); }
     else if(r.kind == 21 || r.kind == 22) { history.load(r); }
     else if(r.kind == 8) { special_tasks.load_failure(e.allocate(18),r.payload); }
     else if(r.kind == 12) { special_tasks.load_target(e.allocate(25),r.payload); }
+    else if(r.kind == 30) {
+      auto const end{std::ranges::find(r.payload,uint8_t{0})};
+      if(r.payload.size() != 11 || end == r.payload.end()) { throw format_error{"invalid mission player callsign"}; }
+      // 0x42b69b replaces the optional actor label, including an empty callsign.
+      auto const size{static_cast<size_t>(end - r.payload.begin()) + 1};
+      e.blocks.erase(e.get<uint32_t>(player_address + 0x17d)); auto const label{e.allocate(size)};
+      std::copy_n(r.payload.begin(),size,e.mutable_bytes(label,size).begin()); e.put<uint32_t>(player_address + 0x17d,label);
+    }
+    else if(r.kind == 10) {
+      if(r.payload.size() != 52) { throw format_error{"invalid mission weather record"}; }
+      // The editor has already derived the atmosphere words. The flight loader
+      // copies them verbatim, including authored values in older missions.
+      std::ranges::copy(r.payload,e.mutable_bytes(0x465770,52).begin());
+      std::ranges::copy(r.payload,e.mutable_bytes(0x4657a8,52).begin()); e.put<uint8_t>(0x464440,1);
+      if(e.get<int16_t>(0x4657a0) == 1) { e.put(0x465798,std::clamp(e.get(0x465798),64000,128000)); }
+    }
   }
-  for(auto const &flight : scenario.aircraft) { spawner.prepare(e.allocate(26),flight); }
+  // Programmatically authored flights may have no original record slots yet.
+  while(flight_index < scenario.aircraft.size()) { spawner.prepare(e.allocate(26),scenario.aircraft[flight_index++]); }
   e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.put<uint32_t>(0x465970,0x51ae94);
   e.put<int16_t>(0x48149e,176); e.put<uint8_t>(0x4659b0,1); head.select(0);
   flanker::detail::tactical_map_state{e}.reset();
@@ -154,10 +168,11 @@ void mission_runtime::implementation::step() {
   if(e.get<uint32_t>(0x4643f8) > 0x32314d46) {
     auto cursor{e.get<uint32_t>(0x482450)}; while(auto const a = e.next_actor(cursor,0x4000)) { move_actor(a); }
   }
+  if(e.get<uint32_t>(0x46596c) != e.get<uint32_t>(0x465970)) { keys.switch_camera(); }
   fine = static_cast<uint8_t>((fine + 1) & 7);
 }
 
-mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay,uint8_t const detail) : state{std::make_unique<implementation>(data,scenario,input,replay,detail)} {}
+mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay,uint8_t const detail) : state{std::make_unique<implementation>(data,scenario,input,replay,detail)} { state->populate(); }
 mission_runtime::~mission_runtime() = default;
 debrief_log const &mission_runtime::debrief() const { return state->flight_log; }
 bool mission_runtime::replaying() const { return state->playback.has_value(); }
@@ -211,6 +226,7 @@ void mission_runtime::joystick(std::optional<flight::joystick_sample> sample,fli
   }
   state->stick = std::move(sample); state->stick_profile = profile;
 }
+bool mission_runtime::fast_forward() const { return state->e.get<uint8_t>(0x462ba0) != 0; }
 int mission_runtime::speed() const { return state->e.get<uint16_t>(0x462ba8); }
 void mission_runtime::pause() { state->keys.event(0x1f); }
 void mission_runtime::resume() { state->e.put<int16_t>(0x462ba8,1); state->e.put(0x47bac0,0); }

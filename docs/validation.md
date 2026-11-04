@@ -1394,3 +1394,36 @@ active palette pointers and default-level words. The C++ lookup preserves those
 known bytes in a bounded 32-byte window, including authored extended families.
 Release and ASan/UBSan pass. MCL1 SHA-256:
 `e17e57115c24b7d4deebfc6d77ea6ffb8b54032ccc9c49b670f192a9a0aa0d4c`.
+
+
+## Whole-flight audio delivery
+
+The host audio callback and `flanker_mission_trace --audio` now share the same
+mission-event delivery, 4,096-byte block buffering and mixer inputs. MRT4 traces
+retain ordered sound requests, emitted PCM, queue contents, loop cursors, mutable
+engine samples and flags. Original-data traces remain local.
+
+Three continuous cases match original simulation and sound code for **17,109
+ticks**, **103 sound requests**, **2,880 mix blocks** and **11,789,169 PCM bytes**:
+
+| Mission | Ticks | PCM bytes | Requests |
+| --- | ---: | ---: | ---: |
+| S_LEAD_5, unattended combat | 1,600 | 1,102,500 | 1 |
+| T_S300, complete antiradar recording | 9,833 | 6,775,551 | 24 |
+| TIMED1, complete runway recording | 5,676 | 3,911,118 | 78 |
+
+The recordings exercise 612 and 251 distinct engine-setting pairs, overlapping
+warning states, weapon release, countermeasures, impacts and the player-loss
+sound stop. All samples, state and selected simulation globals/heap blocks match.
+The antiradar recording completes 24 queued voices; the runway recording completes
+30 before the player-loss stop. Release and ASan/UBSan produce identical complete
+recording traces; the combat trace also passes sanitizers and native comparison.
+
+The native harness executes original queue, engine and mixer routines using
+sound events from original simulation. Allocation, resource handles and device
+buffer availability are supplied. Its device consumes 11,025 samples per second
+at sixteen simulation ticks per second. This establishes equality for that
+specified schedule; it does not measure WinMM latency or host scheduling.
+Initial mission state uses the separately verified loader. Original cockpit
+head-selector callbacks are included when recorded camera switches change look
+angles; camera allocation and drawing remain outside this sound comparison.

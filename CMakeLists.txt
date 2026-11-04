@@ -22,6 +22,7 @@ add_library(flanker_core
   src/editor/mission_rules.cpp src/editor/mission_rules.h
   src/editor/defaults.cpp src/editor/defaults.h
   src/audio/mixer.cpp src/audio/mixer.h
+  src/audio/mission_audio.cpp src/audio/mission_audio.h
   src/simulation/mission_preparation.cpp
   src/simulation/mission_runtime.cpp src/simulation/mission_runtime.h
   src/simulation/detail/mission_save.cpp src/simulation/detail/mission_save.h

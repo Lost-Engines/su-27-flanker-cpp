@@ -7,6 +7,7 @@
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/collision_schedule.h"
 #include "simulation/detail/damage.h"
+#include "simulation/detail/scenery_history.h"
 #include "simulation/detail/destruction.h"
 #include "simulation/detail/ejection.h"
 #include "simulation/detail/mission_spawn.h"
@@ -29,6 +30,7 @@ struct mission_runtime::implementation {
   flight::terrain_queries terrain;
   flight::airports airports;
   detail::scenery_store scenery;
+  detail::scenery_history history;
   detail::collision_schedule collision;
   detail::task_queue tasks;
   detail::player_aircraft player;

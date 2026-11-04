@@ -25,8 +25,8 @@ void mission_runtime::implementation::connect_combat() {
   damage.record_area = [this](auto const &p,int16_t power,int16_t radius,int16_t kind,uint16_t source) { record(runtime_event::kind::blast,{p[0],p[1],p[2],power,radius,kind,source}); };
   explosions.effect = [this](auto const &v) { make_effect(v); }; explosions.random = surface_sensors.random; explosions.sound = sensors.sound;
   explosions.crater = [this](int16_t model,auto const &p,int16_t h) { scenery.crater(model,p,h); };
-  explosions.record_crater = [this](int16_t model,auto const &p,int16_t h,int32_t tick) { record(runtime_event::kind::crater,{model,p[0],p[1],p[2],h,tick}); };
-  explosions.record_blast = [this](auto const &p,int16_t power,int16_t radius,int32_t tick) { record(runtime_event::kind::blast,{p[0],p[1],p[2],power,radius,tick}); };
+  explosions.record_crater = [this](int16_t model,auto const &p,int16_t h,int32_t tick) { history.crater(model,p,h,tick); record(runtime_event::kind::crater,{model,p[0],p[1],p[2],h,tick}); };
+  explosions.record_blast = [this](auto const &p,int16_t power,int16_t radius,int32_t tick) { history.blast(p,power,radius,tick); record(runtime_event::kind::blast,{p[0],p[1],p[2],power,radius,tick}); };
   explosions.direct_damage = [this](uint32_t a,int16_t power,int16_t source) { damage.direct(a,power,static_cast<uint16_t>(source)); };
   explosions.area_damage = [this](auto const &p,int16_t power,int16_t radius,int16_t kind,int16_t source) { damage.area(p,power,radius,kind,static_cast<uint16_t>(source)); };
   destruction.persist = [this](auto const &descriptor) {

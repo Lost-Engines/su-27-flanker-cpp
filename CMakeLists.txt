@@ -45,6 +45,7 @@ add_library(flanker_core
   src/simulation/detail/ballistic_actor.cpp src/simulation/detail/ballistic_actor.h
   src/simulation/detail/bomb.cpp src/simulation/detail/bomb.h
   src/simulation/detail/scenery.cpp src/simulation/detail/scenery.h
+  src/simulation/detail/scenery_history.cpp src/simulation/detail/scenery_history.h
   src/simulation/detail/ground_collision.cpp src/simulation/detail/object_contact.cpp src/simulation/detail/collision_schedule.cpp src/simulation/detail/ground_collision.h
   src/simulation/sensor_math.cpp src/simulation/sensor_math.h
   src/simulation/detail/formation.cpp src/simulation/detail/formation.h
@@ -445,3 +446,7 @@ target_link_libraries(flanker_replay_check PRIVATE flanker_core)
 add_executable(flanker_joystick_check tools/joystick_check.cpp)
 configure_first_party(flanker_joystick_check)
 target_link_libraries(flanker_joystick_check PRIVATE flanker_core)
+
+add_executable(flanker_scenery_history_check tools/scenery_history_check.cpp)
+configure_first_party(flanker_scenery_history_check)
+target_link_libraries(flanker_scenery_history_check PRIVATE flanker_core)

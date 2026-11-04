@@ -6,7 +6,7 @@ namespace {
 uint64_t fingerprint(flanker::simulation::mission_runtime const &run) {
   auto const &e{run.world()}; uint64_t value{14695981039346656037ULL};
   auto const add{[&](std::span<uint8_t const> b) { for(auto v : b) { value = (value ^ v) * 1099511628211ULL; } }};
-  for(auto const &[p,n] : std::array<std::array<uint32_t,2>,7>{{{0x462b70,4},{0x463818,0x508},{0x4645dc,36},{0x4654e8,2},{0x465768,4},{0x481b58,0x58c},{0x482450,0x408}}}) {
+  for(auto const &[p,n] : std::array<std::array<uint32_t,2>,8>{{{0x462b70,4},{0x463818,0x508},{0x4645dc,36},{0x4654e8,2},{0x465760,12},{0x464450,4},{0x481b58,0x58c},{0x482450,0x408}}}) {
     auto bytes{e.read_bytes(p,n)};
     // Native replay bypasses trim accumulation (0x438475) and stores only final
     // control axes. Its trim-neutral lamp can differ from the live flight.

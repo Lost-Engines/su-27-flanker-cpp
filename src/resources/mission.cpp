@@ -78,8 +78,8 @@ mission decode_mission(std::span<uint8_t const> const data) {
       case 8: file.require(size == 10, "map reference length"); break;
       case 10: file.require(size == 52, "weather length"); break;
       case 12: file.require(size == 13, "point length"); break;
-      case 21: file.require(size == 20, "navigation record length"); break;
-      case 22: file.require(size == 20, "scenery record length"); break;
+      case 21: file.require(size == 20, "saved blast record length"); break;
+      case 22: file.require(size == 20, "saved crater record length"); break;
       default: break;
       }
       record.take(size);

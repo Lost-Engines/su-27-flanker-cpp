@@ -11,7 +11,7 @@ using namespace detail;
 
 mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay,uint8_t const detail)
   : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
-    scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
+    scenery{e,data,terrain}, history{e,scenery,data.trigonometry}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
     ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e}, head{e,data.trigonometry} {
   ground_detail = detail & 3;
@@ -89,7 +89,10 @@ void mission_runtime::implementation::initialise() {
     }
   }
   for(uint32_t j{0}; j < weather.size(); ++j) { e.put<int16_t>(0x465770 + j * 2,weather[j]); }
-  for(auto const &r : scenario.records) { if(r.kind == 2) { surface(r.payload); } }
+  for(auto const &r : scenario.records) {
+    if(r.kind == 2) { surface(r.payload); }
+    else if(r.kind == 21 || r.kind == 22) { history.load(r); }
+  }
   for(auto const &flight : scenario.aircraft) { spawner.prepare(e.allocate(26),flight); }
   e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.put<uint32_t>(0x465970,0x51ae94);
   e.put<int16_t>(0x48149e,176); e.put<uint8_t>(0x4659b0,1); head.select(0);
@@ -102,7 +105,7 @@ void mission_runtime::implementation::initialise() {
 void mission_runtime::implementation::surface(std::span<uint8_t const> descriptor) {
   if(descriptor.size() != 21) { throw format_error{"invalid mission surface record"}; }
   std::array<uint8_t,21> adjusted; std::ranges::copy(descriptor,adjusted.begin()); binary_view const raw{adjusted};
-  if(raw.read<uint16_t>(0) & 128) { throw format_error{"persisted destroyed surface loading is not yet connected"}; }
+  if(raw.read<uint16_t>(0) & 128) { history.restore_surface(adjusted); return; }
   if(adjusted[3] == 255) {
     auto const a{allocate_actor(191)}; scenery.construct(a,raw.read<uint16_t>(19),adjusted); place_surface(e,a,adjusted,data.trigonometry); e.register_actor(a); return;
   }

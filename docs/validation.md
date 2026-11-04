@@ -1088,3 +1088,20 @@ on Apply; ground detail takes effect on the next flight and filters both mutable
 scenery and drawing. The null sound backend verifies saved mute/effects/all
 settings survive player startup and Ctrl+S cycling. Playback does not overwrite
 saved host preferences or recalibrate hardware from recorded keys.
+
+
+## Saved scenery history
+
+Saved blast/crater records and destroyed surface restoration match 7,000 original
+operations: 1,000 reads/writes of each history format, 4,000 saved blast
+applications and 1,000 destroyed-object restores. These pass Release and
+ASan/UBSan. File streams and cell retrieval are supplied; the original constructors,
+placement and blast calculation execute. The last cell update is observed at its
+interface in the destroyed-object cases.
+
+The mission runtime now records this history during combat and accepts it on
+load. The native blast loader's differing radius units for cell bounds and object
+tests are retained. `flanker_scenery_history_check INSTALL FIXTURE` reads local
+HST1 captures, SHA256
+`f5f99117ff4b43a7b1a7d76a3ae560c81ba643a5dd79fc76c8ac9d4116141d8a`.
+These component checks do not establish complete saved-mission export.

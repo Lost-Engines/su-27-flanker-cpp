@@ -28,7 +28,7 @@ int main(int argc,char **argv) {
       allocations.clear();
       for(int j{0}; j < 8; ++j) { run.step(); } run.take_events();
       std::map<uint32_t,flanker::bytes> selected;
-      for(auto const &[p,n] : std::array<std::array<uint32_t,2>,8>{{{0x462a30,24},{0x462b70,4},{0x463818,0x508},{0x4645dc,36},{0x4654e8,2},{0x465768,4},{0x481b58,0x58c},{0x482450,0x408}}}) {
+      for(auto const &[p,n] : std::array<std::array<uint32_t,2>,9>{{{0x462a30,24},{0x462b70,4},{0x463818,0x508},{0x4645dc,36},{0x4654e8,2},{0x465760,12},{0x464450,4},{0x481b58,0x58c},{0x482450,0x408}}}) {
         flanker::bytes b(n); for(uint32_t j{0}; j < n; ++j) { b[j] = e.get<uint8_t>(p + j); } selected.emplace(p,std::move(b));
       }
       for(auto const &[p,b] : e.blocks) { if(p >= 0x20000000) { selected.emplace(p,b); } }

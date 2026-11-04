@@ -955,3 +955,12 @@ offset on the embedded clock bitmap. A live mission map frame passes sanitizers;
 full map framebuffer equality, object-label text and the native accelerated map
 clock have not yet been compared. Terrain rendering has its own original-code
 comparisons.
+
+## Desktop mission selection
+
+The portable browser reads all 52 missions from the selected 1.5 installation,
+including original title, full briefing and header classification. A virtual X11
+display check selects a training mission, enters flight, returns to the browser
+and exits normally. This replaces the Windows editor's mission-opening step; it
+does not yet provide the editor's mission-authoring controls. The same desktop
+check also exercises F10, map zoom and mouse selection.

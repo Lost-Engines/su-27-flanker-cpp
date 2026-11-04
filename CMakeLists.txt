@@ -244,6 +244,7 @@ add_executable(flanker
   src/platform/audio_output.cpp src/platform/audio_output.h
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
+  src/platform/mission_menu.cpp src/platform/mission_menu.h
   src/platform/window.cpp src/platform/window.h
 )
 configure_first_party(flanker)

@@ -28,8 +28,11 @@ also be supplied directly:
 ./build/flanker --data-dir /path/to/flanker --mission T_FREEF.MIS
 ```
 
-The default mission is free flight. `--mission FILE` selects another installed
-mission. The display uses nearest-neighbour integer scaling and square pixels.
+The mission browser shows the installed missions, their classifications and
+briefings. Use the arrows or mouse to select one, then Enter or Fly to begin.
+Left/Right changes category; Page Up/Down scrolls long briefings.
+`--mission FILE` launches directly. The display uses nearest-neighbour integer
+scaling and square pixels.
 `--scale N` chooses the window scale; `--no-sound` disables audio output.
 
 ## Flight controls
@@ -74,7 +77,8 @@ In the cockpit, multiply looks toward an aircraft, runway or ground aim point;
 divide releases tracking. The helmet sight follows the selected head direction.
 Views remain available while paused. Escape
 opens temporary mission controls while the player is active; Ctrl+Q also works
-after ejection or loss of the aircraft.
+after ejection or loss of the aircraft. From that menu, M returns to mission
+selection, R restarts and Enter resumes.
 
 ## Resource inspectors
 

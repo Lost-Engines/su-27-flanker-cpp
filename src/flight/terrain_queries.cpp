@@ -83,6 +83,27 @@ int32_t terrain_queries::height_bound(vector3i const &position, bool const indiv
   return std::clamp(int{coarse->second.height_bounds.at(index)}, 0, 2000) * 32;
 }
 
+int32_t terrain_queries::maximum_along_segment(vector3i const &start, vector3i const &end) const {
+  std::array<int32_t, 2> const a{start[2], start[0]}, b{end[2], end[0]};
+  std::array<int32_t, 2> tile{(a[0] >> 17) & 65535, (a[1] >> 17) & 65535}, last{(b[0] >> 17) & 65535, (b[1] >> 17) & 65535};
+  std::array<int32_t, 2> const direction{b[0] < a[0] ? -1 : 1, b[1] < a[1] ? -1 : 1};
+  auto boundary{cell_origin(tile[0], tile[1], 4)}; std::array<int32_t, 2> delta;
+  for(size_t i{0}; i < 2; ++i) { boundary[i] = narrow32(int64_t{boundary[i]} + direction[i] * 65536); delta[i] = narrow32(int64_t{b[i]} - a[i]); }
+  int32_t highest{0};
+  for(size_t step{0}; step < 131072; ++step) {
+    auto const coarse{tiles.find(cell_filename(tile[0], tile[1], 0))};
+    if(coarse != tiles.end() && !coarse->second.height_bounds.empty()) {
+      size_t const index{static_cast<size_t>(17 + ((tile[1] & 15) << 4) + (tile[0] & 15))}; highest = std::max(highest, int32_t{coarse->second.height_bounds.at(index)});
+    }
+    if(tile == last) { return highest * 32; }
+    std::array<int16_t, 2> fractions;
+    for(size_t i{0}; i < 2; ++i) { fractions[i] = tile[i] == last[i] ? 32767 : narrow16(divide(int64_t{narrow32(int64_t{boundary[i]} - a[i])} * 16384, delta[i])); }
+    size_t const axis{fractions[0] < fractions[1] ? 0U : 1U}; tile[axis] = (tile[axis] + direction[axis]) & 65535;
+    boundary[axis] = narrow32(int64_t{boundary[axis]} + direction[axis] * 131072);
+  }
+  throw format_error{"terrain maximum crosses the complete coordinate range"};
+}
+
 int32_t terrain_queries::height(vector3i const &position) const {
   int32_t const east{position[2] >> 17}, north{position[0] >> 17};
   auto const coarse{tiles.find(cell_filename(east, north, 0))};

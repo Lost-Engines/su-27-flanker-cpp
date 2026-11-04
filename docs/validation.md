@@ -321,3 +321,33 @@ steering requests and return values. `flanker_ai_navigation_check INSTALLATION
 FIXTURES` reads AIN1 fixtures. Both suites pass address and undefined-behaviour
 sanitizers. Mission placement, outer AI updates, airport procedures and combat
 still need to be connected; these results cover the named routines.
+
+
+## AI preparation, terrain avoidance and airport procedures
+
+The AI speed, endurance, skill and atmosphere preparation matches 5,000
+constructed original-code cases and all 1,296 preparation snapshots captured
+from AIR6 and GENERAL3 in the running original game. Complete actor/global bytes
+and endurance/waypoint callback events are compared. Terrain maximum traversal
+and climb lookahead match another 8,000 cases across both MAP and MAP0.
+`flanker_ai_update_check INSTALLATION FIXTURES` reads AIP1 and ATT1 fixtures.
+
+Runway reservation, approach alignment, takeoff and landing match 7,800 native
+cases, covering 77 combinations of phases and transitions. These include runway
+occupancy, go-arounds and brake-parachute requests. Terrain and reservation
+queries execute their real implementations; group events, waypoint re-entry and
+effect spawning are compared at their interfaces. `flanker_ai_airport_check`
+reads AIA1 fixtures. Player and AI share the approach-geometry routine; all 5,500
+player navigation comparisons still pass after extracting it.
+
+Formation roots, tails, followers, depth, leaving and splitting match 6,000
+original-backed cases. Another 6,000 cover linked takeoff handovers, release
+orders, the special manoeuvre and sending an order to an eligible wingman.
+Actor records, reference counts, ordered events and return values are compared.
+The original tests supply actor ID lookup; C++ seeds its tested registry for
+that boundary. `flanker_formation_check` reads FCH1 fixtures. Close formation
+steering and combat behaviour remain separate work.
+
+These preparation, terrain, airport and formation suites also pass address and
+undefined-behaviour sanitizers. They establish the component behaviour; complete
+mission population and continuous C++ AI flight still need integration checks.

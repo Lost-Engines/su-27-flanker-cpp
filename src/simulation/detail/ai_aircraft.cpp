@@ -1,6 +1,7 @@
 #include "ai_aircraft.h"
 #include <algorithm>
 #include <cstdlib>
+#include "simulation/detail/formation.h"
 
 namespace flanker::simulation::detail {
 namespace {
@@ -168,6 +169,27 @@ int32_t ai_aircraft::follow_route(vector3i const &waypoint, int32_t const comman
     else if(command == 12) { put(0x216, get<uint32_t>(0x216) & ~256U); put<uint8_t>(0x184, get<uint8_t>(0x184) & ~3U); }
   }
   return result;
+}
+
+int32_t ai_aircraft::special_manoeuvre() {
+  int32_t const phase{get(0x1d8)}; int16_t const rate{get<int16_t>(0x1cc)};
+  if(phase == 1) {
+    if(get<int16_t>(0x15) > 15395) { put<int16_t>(0x13, get<int16_t>(0x13) + rate); put<int16_t>(0x17, get<int16_t>(0x17) + rate); }
+    else { put(0x1d8, phase + 1); }
+  } else if(phase == 2) { put<int16_t>(0x15, get<int16_t>(0x15) + (rate * -16383 >> 14)); if(get<int16_t>(0x15) <= -12551) { put(0x1d8, phase + 1); } }
+  auto const basis{e.basis(a + 0x13)}; basis3i fine; for(size_t i{0}; i < 3; ++i) { for(size_t j{0}; j < 3; ++j) { fine[i][j] = basis[i][j] * 8; } }
+  e.set_basis(a + 0x4f, fine); correct_basis(); return 0;
+}
+
+int32_t ai_aircraft::release_formation(vector3i const &waypoint, int32_t const command) {
+  if(get(0x1e4) == 1) { if(follow_route(waypoint, command) == -1) { put(0x1e4, 2); } return 0; }
+  if(get(0x1e4) != 2) { return 0; }
+  put(0x21e, int64_t{get(0x21e)} - 1); if(get(0x21e) > 0) { return 0; }
+  int16_t const index{get<int16_t>(0xff)};
+  if(index >= get<int16_t>(0x101) - 1 || e.get<int16_t>(get<uint32_t>(0x103) + static_cast<uint32_t>(index) * 18 + 32) == 10) { return -1; }
+  auto const flags{get<uint16_t>(0x17b)};
+  if((flags & 1) && !(flags & 2) && !get<uint32_t>(0x171) && request_follower(e, a, 16, 0)) { put(0x21e, 128); return 0; }
+  put<uint32_t>(0x216, get<uint32_t>(0x216) & ~64U); return -1;
 }
 
 } // namespace flanker::simulation::detail

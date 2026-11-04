@@ -3,6 +3,7 @@
 #include <bit>
 #include <cstdlib>
 #include <limits>
+#include "flight/detail/approach.h"
 
 namespace flanker::flight::detail {
 namespace {
@@ -170,19 +171,7 @@ void landing(state_record c, environment &e) {
 
 } // anonymous namespace
 
-uint32_t build_approach(environment &e, uint32_t airport) {
-  uint32_t const p{airport + 10}; auto const centre{vector<int32_t>(e, p)}; int32_t const heading{e.get<int16_t>(airport + 0x1e)}, length{e.get(p + 0xc)};
-  int32_t const s{sine(heading, e.motion.sine)}, cosine{sine(heading + 4096, e.motion.sine)};
-  e.put<int16_t>(0x51afec, s); e.put<int16_t>(0x51aff0, cosine); e.put<uint32_t>(airport + 0x22, airport);
-  for(auto const &[offset, distance] : std::array<std::pair<uint32_t, int32_t>, 4>{{{0x56, length}, {0x2c, length - 9600}, {0x1c, 640000}, {0x3e, -length - 64000}}}) {
-    set_vector<int32_t>(e, p + offset, {narrow32(int64_t{centre[0]} - (int64_t{distance} * cosine >> 14)), centre[1], narrow32(int64_t{centre[2]} - (int64_t{distance} * s >> 14))});
-  }
-  set_vector(e, p + 0x38, normalise14({narrow16(-cosine), 857, narrow16(-s)}).first);
-  e.put(p + 0x4a, 1600); e.put(p + 0x4e, 960000); e.put(p + 0x28, 8000000);
-  e.put<int16_t>(p + 0x52, 0x3dd1); e.put<int16_t>(p + 0x54, 136);
-  set_vector<int16_t>(e, p + 0x62, {narrow16(cosine), 0, narrow16(s)}); set_vector<int16_t>(e, p + 0x68, {narrow16(-s), 0, narrow16(cosine)});
-  return p;
-}
+uint32_t build_approach(environment &e, uint32_t airport) { return prepare_approach(e, airport, e.motion.sine); }
 
 void initialise_navigation(state_record c, environment &e) {
   c.put<uint8_t>(0xc, 1); c.put<uint8_t>(0x4b, 0);

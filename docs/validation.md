@@ -647,3 +647,30 @@ Both suites pass address and undefined-behaviour sanitizers. Local fixtures:
 
 - `flanker_damage_check`: DMG1, SHA256 `da771066b37bc4d5fcc138cdb2ae2ab33f736d9eab7965399f629cc10a8910d6`.
 - `flanker_explosion_check`: EXP1, SHA256 `46e935d9c0443aecbd5480c6e0385200a70d4d09261410db36edb92c3e9b54bf`.
+
+
+## Effect actors, smoke trails and timed destruction
+
+Shape-effect construction, updates and model parameters match **12,500** original
+operations. Coverage includes directed, moving and stationary effects, gravity
+and drag accumulators, ground contact, ageing and the signature changes at
+ages 80 and 96. Random draws are supplied and their order compared.
+
+Smoke-trail actors match **124,954** transitions, including 240 continuous
+sequences with 114,954 updates. The C++ actor retains its state between sequence
+ticks. These comparisons cover the circular history buffer, rebasing, offset
+attachment, missile motor transitions, speed-dependent detachment and the
+240-tick lifetime after detachment. Trail drawing has its own earlier frame
+comparisons; these checks exercise the actors that produce those histories.
+
+Aircraft and scenery destruction match another **6,000** phases, including
+registry removal, delayed fire and smoke, debris velocities and persistent
+destroyed-placement records. Effect creation and placement changes are recorded
+interfaces in this suite. The interactive mission runtime remains separate work.
+
+All three suites pass address and undefined-behaviour sanitizers. Local checkers
+take an installation directory and fixture path:
+
+- `flanker_effect_check`: EFX1, SHA256 `c900a2ffdea6bf7723ab66433c5069fec41573fedc1ddbeffdb8c2da9736f103`.
+- `flanker_trail_actor_check`: TRA1, SHA256 `c6be686e9ca4e8c9604c1edb961bbe2e48ebcd6e281cadc6330c5b6edf6e09a2`.
+- `flanker_destruction_check`: DST1, SHA256 `5671e4c0ce24fb45e56612241c573362e5e712d1e6c3fbcada495e86b24974e6`.

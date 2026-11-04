@@ -20,6 +20,8 @@ add_library(flanker_core
   src/simulation/ballistics.cpp src/simulation/ballistics.h
   src/simulation/detail/ai_ground_attack.cpp src/simulation/detail/ai_defence.cpp
   src/simulation/detail/ai_tick.cpp src/simulation/detail/ai_events.cpp src/simulation/detail/mission_spawn.cpp src/simulation/detail/task_queue.cpp src/simulation/detail/player_aircraft.cpp src/simulation/detail/player_systems.cpp src/simulation/detail/player_keys.cpp src/simulation/detail/player_tick.cpp
+  src/simulation/detail/destruction.cpp src/simulation/detail/destruction.h
+  src/simulation/detail/effects.cpp src/simulation/detail/effects.h
   src/simulation/detail/explosions.cpp src/simulation/detail/explosions.h
   src/simulation/detail/damage.cpp src/simulation/detail/damage.h
   src/simulation/detail/missile.cpp src/simulation/detail/missile.h
@@ -292,3 +294,15 @@ target_link_libraries(flanker_damage_check PRIVATE flanker_core)
 add_executable(flanker_explosion_check tools/explosion_check.cpp)
 configure_first_party(flanker_explosion_check)
 target_link_libraries(flanker_explosion_check PRIVATE flanker_core)
+
+add_executable(flanker_effect_check tools/effect_check.cpp)
+configure_first_party(flanker_effect_check)
+target_link_libraries(flanker_effect_check PRIVATE flanker_core)
+
+add_executable(flanker_trail_actor_check tools/trail_actor_check.cpp)
+configure_first_party(flanker_trail_actor_check)
+target_link_libraries(flanker_trail_actor_check PRIVATE flanker_core)
+
+add_executable(flanker_destruction_check tools/destruction_check.cpp)
+configure_first_party(flanker_destruction_check)
+target_link_libraries(flanker_destruction_check PRIVATE flanker_core)

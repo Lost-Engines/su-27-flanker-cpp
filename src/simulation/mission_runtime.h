@@ -27,6 +27,7 @@ public:
   void step(); // One 1/128-second movement step; actors update every eight steps.
   void key(uint32_t scan_code);
   void release_keys();
+  void prepare_cockpit();
   int speed() const;
   void pause();
   void resume();

@@ -67,7 +67,10 @@ subjects; Shift filters the side. Mission permissions can disable external views
 The tactical map and editor views are still being connected.
 
 Keypad 4/6 and 8/2 rotate external views; multiply/divide zoom. Keypad 1–9 moves
-the cockpit view and 5 centres it. Views remain available while paused. Escape
+the cockpit view and 5 centres it. Hold keypad 0 to look down at the panel.
+In the cockpit, multiply looks toward an aircraft, runway or ground aim point;
+divide releases tracking. The helmet sight follows the selected head direction.
+Views remain available while paused. Escape
 opens temporary mission controls while the player is active; Ctrl+Q also works
 after ejection or loss of the aircraft.
 

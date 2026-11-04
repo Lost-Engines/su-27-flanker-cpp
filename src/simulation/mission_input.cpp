@@ -3,6 +3,8 @@
 namespace flanker::simulation {
 
 void mission_runtime::implementation::connect_input() {
+  head.reference = [this](uint32_t slot,uint32_t value) { e.reference(slot,value); };
+  head.nearest_airport = [this](vector3i const &position) { return airports.nearest(position).identifier; };
   keys.system_key = [this](uint32_t code) { player.system_key(code); };
   keys.reload_payload = [this] {
     std::array<std::array<uint16_t,2>,12> pairs;
@@ -25,10 +27,27 @@ void mission_runtime::implementation::connect_input() {
   };
   keys.sound_options = [this] { record(runtime_event::kind::settings,{0}); };
   keys.calibrate = [this] { record(runtime_event::kind::settings,{1}); };
-  keys.switch_camera = [this] { auto const camera{e.get<uint32_t>(0x46596c)}; e.put<uint32_t>(0x465970,camera); record(runtime_event::kind::camera_input,{0,narrow32(camera),0,e.get(0x462da0)}); };
+  keys.switch_camera = [this] {
+    auto const camera{e.get<uint32_t>(0x46596c)}, old{e.get<uint32_t>(0x465970)};
+    if(old == 0x51ae94 && camera != old) { head.select(1); }
+    if(camera == 0x51ae94) { head.select(0); }
+    e.put<uint32_t>(0x465970,camera); record(runtime_event::kind::camera_input,{0,narrow32(camera),0,e.get(0x462da0)});
+  };
   keys.next_camera = [this](uint32_t camera) { record(runtime_event::kind::camera_input,{1,narrow32(camera),0,e.get(0x462da0)}); };
-  keys.camera_key = [this](uint32_t camera,uint8_t code) { record(runtime_event::kind::camera_input,{2,narrow32(camera),code,e.get(0x462da0)}); };
-  keys.lower_view = [this](uint8_t code) { record(runtime_event::kind::camera_input,{3,0,code,e.get(0x462da0)}); };
+  keys.camera_key = [this](uint32_t camera,uint8_t code) {
+    if(camera == 0x51ae94) { head.select(code); }
+    else { record(runtime_event::kind::camera_input,{2,narrow32(camera),code,e.get(0x462da0)}); }
+  };
+  keys.lower_view = [this](uint8_t code) {
+    if(code == 0x52 && e.get<uint8_t>(0x4659b0) && e.get<uint32_t>(0x465978) == 0x51ae94) {
+      e.put<uint8_t>(0x4659b0,0); e.put<int16_t>(0x4659b4,e.get<int16_t>(0x4631a0)); e.put<int16_t>(0x4659b8,e.get<int16_t>(0x4631a4)); e.put<uint8_t>(0x4659bc,e.get<uint8_t>(0x4631b4));
+      e.put<uint32_t>(0x4659ac,e.get<uint32_t>(0x46596c)); e.put<uint32_t>(0x46596c,0x51ae94); keys.switch_camera(); head.select(0x52);
+    } else if(code == 0xd2 && !e.get<uint8_t>(0x4659b0)) {
+      e.put<uint8_t>(0x4659b0,1); e.put<uint32_t>(0x46596c,e.get<uint32_t>(0x4659ac));
+      if(e.get<uint32_t>(0x46596c) == 0x51ae94) { e.put<int16_t>(0x4631a0,e.get<int16_t>(0x4659b4)); e.put<int16_t>(0x4631a4,e.get<int16_t>(0x4659b8)); e.put<uint8_t>(0x4631b4,e.get<uint8_t>(0x4659bc)); }
+      keys.switch_camera(); keys.camera_key(e.get<uint32_t>(0x465970),0);
+    }
+  };
 }
 
 void mission_runtime::implementation::read_input() {

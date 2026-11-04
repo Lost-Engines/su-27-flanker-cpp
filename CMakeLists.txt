@@ -76,6 +76,7 @@ add_library(flanker_core
   src/math/attitude.cpp src/math/attitude.h
   src/math/fixed.cpp src/math/fixed.h
   src/render/detail/cameras.cpp src/render/detail/cameras.h
+  src/render/detail/cockpit_views.cpp src/render/detail/cockpit_views.h
   src/render/animation.cpp src/render/animation.h
   src/render/actor_animation.cpp src/render/actor_animation.h
   src/render/scene.h
@@ -85,6 +86,7 @@ add_library(flanker_core
   src/render/flight_view.cpp src/render/flight_view.h
   src/render/cockpit.cpp src/render/cockpit.h
   src/render/instruments/gauges.cpp src/render/instruments/gauges.h
+  src/render/instruments/overlays.cpp src/render/instruments/overlays.h
   src/render/instruments/state.cpp src/render/instruments/state.h
   src/render/instruments/hdd.cpp src/render/instruments/hdd.h
   src/render/instruments/hud.cpp src/render/instruments/hud.h
@@ -406,3 +408,7 @@ target_link_libraries(flanker_audio_check PRIVATE flanker_core)
 add_executable(flanker_audio_device_check tools/audio_device_check.cpp src/platform/audio_output.cpp)
 configure_first_party(flanker_audio_device_check)
 target_link_libraries(flanker_audio_device_check PRIVATE flanker_core flanker_audio_device)
+
+add_executable(flanker_cockpit_view_check tools/cockpit_view_check.cpp)
+configure_first_party(flanker_cockpit_view_check)
+target_link_libraries(flanker_cockpit_view_check PRIVATE flanker_core)

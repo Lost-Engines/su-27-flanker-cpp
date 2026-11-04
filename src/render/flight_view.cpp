@@ -172,6 +172,9 @@ void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission
     }
     font.draw(target,304,248,":",15); font.draw(target,334,248,":",15); light_initialised = false; return;
   }
+  if(camera_mode == flight_camera::cockpit) {
+    mission.prepare_cockpit(); head_x = mission.world().get<int16_t>(0x4631a0); head_y = mission.world().get<int16_t>(0x4631a4);
+  }
   draw_scene(target,mission.telemetry(),mission.ticks(),mission.substep(),&mission);
 }
 
@@ -187,13 +190,17 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
   basis3s basis{p.basis[2], {}, p.basis[0]};
   for(size_t i{0}; i < 3; ++i) { basis[1][i] = narrow16(-p.basis[1][i]); }
   vector3i position{p.position}; auto const eye{data.image.read(0x4638b0, 6)};
-  for(size_t k{0}; k < 3; ++k) {
+  bool const unobstructed{mission && (mission->world().get<uint16_t>(0x463820) & 32768)};
+  for(size_t k{0}; !unobstructed && k < 3; ++k) {
     int64_t sum{0};
     for(size_t j{0}; j < 3; ++j) { sum += p.basis[j][k] * binary_view{eye}.read<int16_t>(j * 2); }
     position[k] = narrow32(int64_t{position[k]} + narrow16(narrow32(sum) >> 14));
   }
-  rotate(basis, 1, divide(head_x * 5461, 1280), data.trigonometry);
-  rotate(basis, 0, divide((head_y - 64) * 3727, 780), data.trigonometry);
+  rotate(basis, 1, mission ? mission->world().get<int16_t>(0x4631a8) : divide(head_x * 5461, 1280), data.trigonometry);
+  rotate(basis, 0, mission ? mission->world().get<int16_t>(0x4631ac) : divide((head_y - 64) * 3727, 780), data.trigonometry);
+  if(mission && camera_mode == flight_camera::cockpit) {
+    mission->presentation_state().set_basis(0x51af71,basis); mission->presentation_state().set_vector(0x51af83,position);
+  }
   view_context view; view.flags = static_cast<uint16_t>(0x3200 | lighting.view_flags); view.ambient = lighting.ambient; view.diffuse = lighting.diffuse;
   std::vector<actor_view> actors;
   if(camera_mode != flight_camera::cockpit) {
@@ -216,7 +223,7 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
   }
   auto const camera{camera_transform(view, position, basis, lighting.direction)};
   target.clear(8); world.draw(view,camera,target,true,actors,{},mission ? &scene : nullptr,camera_mode == flight_camera::cockpit ? subject_address : 0);
-  if(camera_mode == flight_camera::cockpit) { cockpit.draw(target,p,tick,head_x,head_y,mission ? &mission->presentation_state() : nullptr,mission ? &scene : nullptr); }
+  if(camera_mode == flight_camera::cockpit && !unobstructed) { cockpit.draw(target,p,tick,head_x,head_y,mission ? &mission->presentation_state() : nullptr,mission ? &scene : nullptr); }
   effects.frame(lighting, camera_mode == flight_camera::cockpit ? (p.g_load ? p.g_load : 1) : 2, world.glare, update_light, [&](game_palette const &palette) { colours = display_palette(palette); }, [] {});
 }
 

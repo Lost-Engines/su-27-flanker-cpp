@@ -12,7 +12,7 @@ mission_runtime::implementation::implementation(game_data const &data, mission c
   : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
-    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e} {
+    ejection{e,data.trigonometry,angles}, spawner{e,data,weapons}, appearance{data,e}, keys{e}, head{e,data.trigonometry} {
   auto const raw{data.image.read(0x462658, angles.size() * 2)};
   for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   // Load original constants and zero-initialised globals as data, never machine code.
@@ -80,6 +80,7 @@ void mission_runtime::implementation::initialise() {
   for(auto const &r : scenario.records) { if(r.kind == 2) { surface(r.payload); } }
   for(auto const &flight : scenario.aircraft) { spawner.prepare(e.allocate(26),flight); }
   e.put<uint32_t>(0x465978,0x51ae94); e.put<uint32_t>(0x46596c,0x51ae94); e.put<uint32_t>(0x465970,0x51ae94);
+  e.put<int16_t>(0x48149e,176); e.put<uint8_t>(0x4659b0,1); head.select(0);
   tasks.advance(); input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
 }
 
@@ -118,6 +119,9 @@ mission_runtime::mission_runtime(game_data const &data, mission const &scenario)
 mission_runtime::~mission_runtime() = default;
 void mission_runtime::step() { state->step(); }
 void mission_runtime::key(uint32_t const key) { state->keys.event(key); state->read_input(); }
+void mission_runtime::prepare_cockpit() {
+  if(state->e.get<uint8_t>(0x4631b4) & 7 || state->e.get<uint32_t>(0x481420)) { state->head.follow(); }
+}
 void mission_runtime::release_keys() { state->keys.release_all(); state->read_input(); }
 int mission_runtime::speed() const { return state->e.get<uint16_t>(0x462ba8); }
 void mission_runtime::pause() { state->keys.event(0x1f); }

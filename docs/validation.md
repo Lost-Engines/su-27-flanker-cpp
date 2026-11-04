@@ -923,3 +923,17 @@ request samples, and the player state supplies RPM and warning flags. The null
 playback backend allows callback integration checks without opening a physical
 sound device. Whole-flight audio equivalence, device latency and the complete
 editor sound/preferences workflow are not established by the mixer fixtures.
+
+### Cockpit head tracking and overlays
+
+The original keypad selector and automatic head tracker now operate on live
+mission state. All 8,000 captured native transitions match, including target
+cycling, airport/ground look points, field-of-view limits, legacy timeouts and
+reference counts. Another 3,771 cases match 11,340 mini-HUD and helmet-cue drawing
+commands. Both suites and a live helmet-sight mission render pass ASan/UBSan.
+
+Keypad 0 temporarily looks down while held and restores the preceding view on
+release. Multiply selects an aircraft, landing runway or ground aim point;
+divide releases tracking. The held-key shell is integrated with the native
+dispatcher; its full window/message loop is not part of the isolated comparison.
+Mirrors and the complete original widget visibility/cache setup remain open.

@@ -2,6 +2,7 @@
 #include "simulation/mission_runtime.h"
 #include "flight/keyboard.h"
 #include "render/actor_animation.h"
+#include "render/detail/cockpit_views.h"
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/collision_schedule.h"
 #include "simulation/detail/damage.h"
@@ -41,6 +42,7 @@ struct mission_runtime::implementation {
   detail::mission_spawner spawner;
   actor_animation appearance;
   flight::keyboard keys;
+  flanker::detail::cockpit_views head;
   std::vector<runtime_event> events;
   std::vector<waypoint> display_route;
   uint32_t guard{0};

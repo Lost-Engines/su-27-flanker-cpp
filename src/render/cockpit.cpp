@@ -4,6 +4,7 @@
 #include <format>
 #include "render/instruments/gauges.h"
 #include "render/instruments/hdd.h"
+#include "render/instruments/overlays.h"
 
 namespace flanker {
 namespace {
@@ -210,6 +211,9 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   }
   commands(target, hdd(data.cockpit_archive.at("tv.dat"), values, data.trigonometry, atans, 1), {547 + origin[0], 403 + origin[1]});
   commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
+  values.put<int16_t>(0x47e2a2,origin[0]); values.put<int16_t>(0x47e2a4,origin[1]);
+  commands(target,mini_hud(values,data.trigonometry),{0,0});
+  commands(target,helmet_cue(values),origin);
   if(mission) {
     // Preserve feedback from native instrument routines without overwriting actor
     // changes made while the TV view was rendered.

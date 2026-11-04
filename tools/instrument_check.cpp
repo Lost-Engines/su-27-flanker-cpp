@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <iostream>
 #include "render/instruments/gauges.h"
+#include "render/instruments/overlays.h"
 #include "resources/game_data.h"
 
 namespace {
@@ -37,6 +38,8 @@ int main(int const argc, char const *const *const argv) {
       else if(kind == 3) { commands = instruments::attitude(e, data.trigonometry, args.read<uint8_t>(0), args.read<uint8_t>(1)); }
       else if(kind == 4) { commands = instruments::indicators(args.read<uint32_t>(4), args.read<uint16_t>(8), args.read<uint32_t>(14), e); }
       else if(kind == 5) { commands = instruments::turn_slip(e, data.trigonometry); }
+      else if(kind == 6) { commands = instruments::mini_hud(e,data.trigonometry); }
+      else if(kind == 7) { commands = instruments::helmet_cue(e); }
       else { throw format_error{"unknown instrument operation"}; }
       writer w; w.put<uint32_t>(static_cast<uint32_t>(commands.size()));
       for(auto const &c : commands) {

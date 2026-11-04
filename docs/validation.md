@@ -710,3 +710,32 @@ Both suites pass address and undefined-behaviour sanitizers. Local captures:
 
 - `flanker_player_sensor_check`: PSC1, SHA256 `495ce41938deaff98447809d70055c0201455e59ef0314a498c19f818f6901bd`.
 - `flanker_weapon_deployment_check`: WDP1, SHA256 `c29a312fedd532756553664b8f5651bad0f88e9ffdc551ab1a7e9d4f353ed31c`.
+
+## Ground sights and the complete player sensor update
+
+Ground-sight initialisation, slew, point tracking and object acquisition match
+**12,000** native calls. The original sight projects onto the horizontal ground
+plane; terrain visibility is checked separately. The comparison retains that
+behaviour, including the boundary angles and held-point transitions.
+
+Weapon-specific aiming matches **39,000** calls across thirteen routines:
+boresight acquisition, object launch cues, ground missile and emitter targeting,
+gun lead, impact-point bombing, release-point guidance and cluster-weapon
+footprints. The actual bomb prediction and gun-lead calculations execute in
+these captures. Terrain visibility and ground-object selection are supplied
+interfaces, with their arguments and call order compared.
+
+A further **8,000** cases exercise initialisation, cue clearing and the complete
+sensor/firing coordinator. Its scanner and weapon routines execute together,
+as do payload removal and aircraft mass/drag changes. The cases request 465
+ballistic projectiles, 19 bombs and 10 missiles. Projectile constructors, final
+registration, sound and camera commands are observed interfaces. This covers
+firing cadence, paired releases, the salvo switch and reselection after stores
+are exhausted; moving targets and subsequent projectile flight are tested
+separately from these update passes.
+
+All three suites pass address and undefined-behaviour sanitizers. Local fixtures:
+
+- `flanker_ground_sensor_check`: GSC1, SHA256 `ce5474d5ade90dc750f303fd2a4bc433c57703c1b45eee9763ea6b4d65a33fcb`.
+- `flanker_weapon_aim_check`: WAM1, SHA256 `aa90d170becb42b9b760270726691b832d683452b33a1cb4bac3034923e4601e`.
+- `flanker_sensor_tick_check`: STK1, SHA256 `486646f0fe95dbd50946d5964ec6092576ec16aa67efbd86f3dae0df4fa4ad7f`.

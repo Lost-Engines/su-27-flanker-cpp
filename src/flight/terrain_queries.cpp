@@ -201,6 +201,8 @@ std::optional<vector3i> terrain_queries::trace_meshes(vector3i const &start, vec
   throw format_error{"terrain segment crosses the complete coordinate range"};
 }
 
+bool terrain_queries::visible(vector3i const &start, vector3i const &end) const { return !trace_meshes(start,end); }
+
 terrain_contact terrain_queries::segment(vector3i const &start, vector3i const &end) const {
   if(start[1] < 1) { return {0, vector3i{start[0], 0, start[2]}}; }
   auto point{trace_meshes(start, end)}; int16_t fraction;

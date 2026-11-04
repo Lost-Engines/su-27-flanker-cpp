@@ -12,9 +12,12 @@ void block(std::ostream &out,uint32_t p,std::span<uint8_t const> data) { word(ou
 }
 int main(int argc,char **argv) {
   try {
-    if(argc != 5) { std::cerr << "Usage: flanker_mission_trace INSTALL MISSION TICKS OUTPUT\n"; return 2; }
-    flanker::game_data data{argv[1]}; flanker::simulation::mission_runtime run{data,flanker::decode_mission(flanker::read_file(argv[2]))};
-    int const ticks{std::stoi(argv[3])}; std::ofstream out{argv[4],std::ios::binary}; out.write("MRT2",4);
+    if(argc < 5 || argc > 6) { std::cerr << "Usage: flanker_mission_trace INSTALL MISSION TICKS OUTPUT [--replay]\n"; return 2; }
+    bool const replay{argc == 6 && std::string{argv[5]} == "--replay"};
+    auto const scenario{flanker::decode_mission(flanker::read_file(argv[2]))};
+    flanker::game_data data{argv[1],replay && scenario.format == "FM10"}; flanker::simulation::mission_runtime run{data,scenario,replay};
+    int const ticks{std::stoi(argv[3])}; std::ofstream out{argv[4],std::ios::binary}; out.write(replay ? "MRT3" : "MRT2",4);
+    if(replay) { word(out,static_cast<uint32_t>(scenario.recording.size())); out.write(reinterpret_cast<char const *>(scenario.recording.data()),static_cast<std::streamsize>(scenario.recording.size())); }
     auto const &e{run.world()}; word(out,static_cast<uint32_t>(e.blocks.size())); for(auto const &[p,b] : e.blocks) { block(out,p,b); }
     auto &s{flanker::simulation::mission_probe::state(run)};
     word(out,s.guard); word(out,static_cast<uint32_t>(s.scenery.cells.size()));

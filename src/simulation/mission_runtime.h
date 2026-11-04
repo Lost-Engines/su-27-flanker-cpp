@@ -20,7 +20,7 @@ struct runtime_event {
 /// Offline mission simulation. Presentation consumes events without advancing time.
 class mission_runtime {
 public:
-  mission_runtime(game_data const &data, mission const &scenario);
+  mission_runtime(game_data const &data, mission const &scenario,bool replay = false);
   ~mission_runtime();
   mission_runtime(mission_runtime const &) = delete;
   mission_runtime &operator=(mission_runtime const &) = delete;
@@ -42,6 +42,9 @@ public:
   detail::world_state &presentation_state(); // Original instrument drawing also updates targeting state.
   std::vector<runtime_event> take_events();
   debrief_log const &debrief() const;
+  mission recorded_mission() const;
+  bool replaying() const;
+  bool replay_finished() const;
 private:
   friend struct mission_probe;
   struct implementation;

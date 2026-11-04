@@ -1,4 +1,6 @@
 #include "mission_menu.h"
+#include "platform/user_files.h"
+#include "resources/recording.h"
 #include <algorithm>
 #include <cctype>
 #include <format>
@@ -6,7 +8,7 @@
 
 namespace flanker {
 namespace {
-constexpr std::array<std::string_view,6> categories{"All","Training","Pilot","Squadron leader","General","Unclassified"};
+constexpr std::array<std::string_view,7> categories{"All","Training","Pilot","Squadron leader","General","Unclassified","Recordings"};
 constexpr size_t visible_rows{22}, text_rows{35};
 std::vector<std::string> wrap(std::string_view const source,size_t const width) {
   std::vector<std::string> lines; std::string line,word;
@@ -28,20 +30,30 @@ std::vector<std::string> wrap(std::string_view const source,size_t const width) 
 void fill(framebuffer &frame,int left,int top,int right,int bottom,uint8_t colour) {
   for(int y{top}; y <= bottom; ++y) { std::fill(frame.pixels.begin() + y * frame.width + left,frame.pixels.begin() + y * frame.width + right + 1,colour); }
 }
-int classification(mission const &m) { return m.header[11] >= 1 && m.header[11] <= 4 ? m.header[11] : 5; }
+int classification(mission const &m) { if(!m.recording.empty()) { return 6; } return m.header[11] >= 1 && m.header[11] <= 4 ? m.header[11] : 5; }
 }
 
 mission_menu::mission_menu(game_data const &data,std::filesystem::path const &directory)
-  : small{data.cockpit_archive.at("font8x8.fnt")}, large{data.cockpit_archive.at("font8x16.fnt")} {
-  std::filesystem::path missions;
+  : directory{directory}, small{data.cockpit_archive.at("font8x8.fnt")}, large{data.cockpit_archive.at("font8x16.fnt")} { reload(); }
+
+void mission_menu::reload() {
+  choices.clear();
+  std::filesystem::path missions; std::vector<std::filesystem::path> extras;
   for(auto const &entry : std::filesystem::directory_iterator{directory}) {
-    if(entry.is_directory() && lower_ascii(entry.path().filename().string()) == "mission") { missions = entry.path(); break; }
+    if(!entry.is_directory()) { continue; }
+    auto const name{lower_ascii(entry.path().filename().string())};
+    if(name == "mission") { missions = entry.path(); }
+    else if(name == "new missions") { extras.push_back(entry.path()); }
   }
   if(missions.empty()) { throw format_error{"missing MISSION directory"}; }
-  for(auto const &entry : std::filesystem::recursive_directory_iterator{missions}) {
+  std::vector<std::filesystem::path> locations{missions}; locations.insert(locations.end(),extras.begin(),extras.end());
+  auto const recordings{user_data_directory() / "recordings"};
+  if(std::filesystem::is_directory(recordings)) { locations.push_back(recordings); }
+  for(auto const &location : locations) { for(auto const &entry : std::filesystem::recursive_directory_iterator{location}) {
     if(!entry.is_regular_file() || lower_ascii(entry.path().extension().string()) != ".mis") { continue; }
     try { choices.push_back({entry.path(),decode_mission(read_file(entry.path()))}); }
     catch(format_error const &error) { std::cerr << entry.path().filename().string() << ": " << error.what() << '\n'; }
+  }
   }
   std::ranges::sort(choices,[](mission_choice const &a,mission_choice const &b) {
     int const ca{classification(a.scenario)},cb{classification(b.scenario)};
@@ -52,9 +64,15 @@ mission_menu::mission_menu(game_data const &data,std::filesystem::path const &di
 }
 
 void mission_menu::prepare() {
-  text_scroll = 0; briefing.clear();
+  text_scroll = 0; briefing.clear(); recording_note.clear(); replay_available = false;
   if(filtered.empty()) { return; }
   auto const &entry{selected()};
+  if(!entry.scenario.recording.empty()) {
+    try {
+      input_playback playback{decode_recording(entry.scenario.recording)}; replay_available = true;
+      recording_note = std::format("P: WATCH RECORDING ({:02}:{:02})",playback.end_tick() / 960,playback.end_tick() / 16 % 60);
+    } catch(format_error const &) { recording_note = "RECORDING DAMAGED OR UNSUPPORTED"; }
+  }
   briefing = wrap(entry.scenario.briefing,45);
   if(briefing.empty()) { briefing.emplace_back("No briefing was supplied for this mission."); }
 }
@@ -77,7 +95,7 @@ mission_menu::action mission_menu::update(window const &input) {
   if(input.pressed(GLFW_KEY_M)) { mirrors = !mirrors; }
   if(input.pressed(GLFW_KEY_ESCAPE)) { return action::quit; }
   if(input.pressed(GLFW_KEY_LEFT) || input.pressed(GLFW_KEY_RIGHT)) {
-    category = (category + (input.pressed(GLFW_KEY_RIGHT) ? 1 : 5)) % 6; filter();
+    category = (category + (input.pressed(GLFW_KEY_RIGHT) ? 1 : 6)) % 7; filter();
   }
   if(input.pressed(GLFW_KEY_DOWN)) { move(1); } if(input.pressed(GLFW_KEY_UP)) { move(-1); }
   if(input.pressed(GLFW_KEY_HOME)) { move(-static_cast<int>(choices.size())); }
@@ -90,13 +108,15 @@ mission_menu::action mission_menu::update(window const &input) {
     if(input.wheel_delta != 0) { if(x < 252) { move(input.wheel_delta > 0 ? -3 : 3); } else { page(input.wheel_delta > 0 ? -3 : 3); } }
     if(input.clicked) {
       if(x >= 360 && y < 30) { mirrors = !mirrors; }
-      else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 5 : 1)) % 6; filter(); }
+      else if(x < 472 && y >= 460 && replay_available) { return action::replay; }
+      else if(y >= 32 && y < 55) { category = (category + (x < 320 ? 6 : 1)) % 7; filter(); }
       else if(x < 248 && y >= 64 && y < 64 + static_cast<int>(visible_rows) * 16) {
         size_t const row{scroll + static_cast<size_t>((y - 64) / 16)};
         if(row < filtered.size()) { selection = row; prepare(); }
       } else if(x >= 472 && y >= 440 && !filtered.empty()) { return action::fly; }
     }
   }
+  if(input.pressed(GLFW_KEY_P) && replay_available) { return action::replay; }
   if(input.pressed(GLFW_KEY_ENTER) && !filtered.empty()) { return action::fly; }
   return action::none;
 }
@@ -125,7 +145,7 @@ void mission_menu::draw(framebuffer &target) const {
   }
   fill(target,0,440,639,479,24); fill(target,472,440,639,479,33);
   small.draw(target,12,448,"ARROWS: SELECT   LEFT/RIGHT: CATEGORY",7);
-  small.draw(target,12,464,"ESC: QUIT   WHEEL: SCROLL",7);
+  small.draw(target,12,464,recording_note.empty() ? "ESC: QUIT   WHEEL: SCROLL" : recording_note,7);
   large.draw(target,488,450,"ENTER: FLY",15);
 }
 } // namespace flanker

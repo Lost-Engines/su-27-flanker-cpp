@@ -46,5 +46,6 @@ struct mission {
 };
 
 mission decode_mission(std::span<uint8_t const> data);
+bytes encode_mission(mission const &value);
 
 } // namespace flanker

@@ -3,7 +3,7 @@
 A C++26 reconstruction of Su-27 Flanker, based on Squadron Commander's Edition
 1.5. Missions now run with aircraft, ground units, weapons, sensors, damage,
 live cockpit instruments and sound. This is still a work in progress: the
-mission editor, replay and save/load workflow are not yet connected.
+mission editor and complete world-state save/load are not yet connected.
 
 The program reads an existing installation. Original game assets, executables,
 disc images and extracted resources are not included in this repository.
@@ -29,7 +29,8 @@ also be supplied directly:
 ```
 
 The mission browser shows the installed missions, their classifications and
-briefings. Use the arrows or mouse to select one, then Enter or Fly to begin.
+briefings, including the bonus missions when installed. Use the arrows or mouse
+to select one, then Enter or Fly to begin.
 Left/Right changes category; Page Up/Down scrolls long briefings.
 `--mission FILE` launches directly. The display uses nearest-neighbour integer
 scaling and square pixels.
@@ -82,6 +83,14 @@ opens temporary mission controls while the player is active; Ctrl+Q also works
 after ejection or loss of the aircraft. From that menu, M returns to mission
 selection, R restarts and Enter resumes. D opens the mission debrief: Tab switches
 between unit statistics and weapon events, with side, initiator and result filters.
+
+F saves a flight recording from the pause menu. Find it under Recordings in the
+mission browser and press P (or click Watch Recording) to watch it. You can change
+views during playback. `--replay FILE` opens a recording directly. Recordings are
+saved under `~/.local/share/flanker-cpp/recordings` on Linux, or beneath
+`XDG_DATA_HOME` when set. On Windows they use `%APPDATA%/Lost Engines/flanker-cpp`.
+They replay the flight from its starting mission; they are not resumable saves.
+Network recordings are not yet supported.
 
 ## Resource inspectors
 

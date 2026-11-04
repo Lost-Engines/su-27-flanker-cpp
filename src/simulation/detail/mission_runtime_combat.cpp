@@ -29,6 +29,11 @@ void mission_runtime::implementation::connect_combat() {
   explosions.record_blast = [this](auto const &p,int16_t power,int16_t radius,int32_t tick) { record(runtime_event::kind::blast,{p[0],p[1],p[2],power,radius,tick}); };
   explosions.direct_damage = [this](uint32_t a,int16_t power,int16_t source) { damage.direct(a,power,static_cast<uint16_t>(source)); };
   explosions.area_damage = [this](auto const &p,int16_t power,int16_t radius,int16_t kind,int16_t source) { damage.area(p,power,radius,kind,static_cast<uint16_t>(source)); };
+  destruction.persist = [this](auto const &descriptor) {
+    auto const p{e.allocate(25)};
+    for(uint32_t j{0}; j < descriptor.size(); ++j) { e.put<uint8_t>(p + j,descriptor[j]); }
+    e.put<uint32_t>(p + 21,e.get<uint32_t>(0x464450)); e.put<uint32_t>(0x464450,p);
+  };
   destruction.effect = deployment.effect; destruction.random = surface_sensors.random; destruction.trail = deployment.trail;
   destruction.offset_trail = [this](uint32_t a,auto const &offset,uint8_t c,uint8_t w,int32_t length,uint8_t flags) { make_trail(a,c,w,length,flags,true,offset); };
   destruction.blast = [this](auto const &p,int16_t radius,int32_t age) { auto const a{allocate_actor(172)}; blast_actor{e,a}.initialise(p,radius,age); e.register_actor(a); };
@@ -103,12 +108,12 @@ int32_t mission_runtime::implementation::tick_actor(uint32_t const a) {
   default: throw format_error{"unknown actor main tick"};
   }
 }
-void mission_runtime::implementation::move_actor(uint32_t const a) {
+void mission_runtime::implementation::move_actor(uint32_t const a,bool const fine) {
   switch(e.get<uint32_t>(a)) {
-  case 0x45e0e8: player.movement_step(); break;
-  case 0x45e710: detail::move_aircraft(e,a); break;
-  case 0x45e4b0: case 0x45e1e8: case 0x45ebb0: move_projectile(e,a); break;
-  case 0x45e6c0: case 0x45e670: case 0x45e808: detail::move_actor(e,a); break;
+  case 0x45e0e8: player.movement_step(fine); break;
+  case 0x45e710: detail::move_aircraft(e,a,fine); break;
+  case 0x45e4b0: case 0x45e1e8: case 0x45ebb0: move_projectile(e,a,fine); break;
+  case 0x45e6c0: case 0x45e670: case 0x45e808: detail::move_actor(e,a,fine); break;
   default: throw format_error{"unknown actor movement"};
   }
 }

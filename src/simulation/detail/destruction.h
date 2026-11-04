@@ -7,6 +7,7 @@ class destruction_system {
 public:
   explicit destruction_system(world_state &world) : e{world} {}
   std::vector<std::array<uint8_t, 21>> persisted;
+  std::function<void(std::array<uint8_t,21> const &)> persist = [](auto const &) {};
   std::function<uint32_t(effect_request const &)> effect = [](auto const &) -> uint32_t { throw format_error{"destruction effects are not connected"}; };
   std::function<void(vector3i const &, int16_t, int32_t)> blast = [](auto const &, int16_t, int32_t) { throw format_error{"destruction blast is not connected"}; };
   std::function<void(uint32_t, int16_t)> attached_blast = [](uint32_t, int16_t) { throw format_error{"attached blast is not connected"}; };

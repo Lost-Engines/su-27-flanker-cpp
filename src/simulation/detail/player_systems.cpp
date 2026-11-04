@@ -122,7 +122,7 @@ int32_t player_aircraft::systems_tick() {
   if((e.get<uint8_t>(address + 0x107) & 1) && e.get(0x48205c) > 1800) { warning(2, 16); e.put(0x481d10, e.get(0x481d10) | 8); }
   auto const commands{e.get<uint16_t>(0x462a32)}; e.put<uint16_t>(0x462a32, commands & ~64U);
   if(commands & 64) {
-    e.put<uint8_t>(0x4820a5, 0); e.put<uint8_t>(0x4820af, 0); e.put(0x47babc, 0);
+    e.put<uint16_t>(0x4820a5, 0); e.put<uint32_t>(0x4820af, 0); e.put(0x47babc, 0);
     if(!e.get(0x481d2c)) { e.put(0x481d28, 3); call(operation::nav_next); call(operation::sensor_reset); }
     else if(!(e.get<uint8_t>(address + 0x107) & 1)) {
       e.put<uint16_t>(0x481b5a, (e.get<uint16_t>(0x481b5a) & 32) ? 32 : 2); e.put<uint16_t>(0x481b58, 35); e.put<uint32_t>(0x481d34, e.get<uint32_t>(0x481d34) & ~128U); call(operation::sensor_mode);

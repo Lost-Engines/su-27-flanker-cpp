@@ -9,7 +9,7 @@
 namespace flanker::simulation {
 using namespace detail;
 
-mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input)
+mission_runtime::implementation::implementation(game_data const &data, mission const &scenario, flight::controls &input,bool const replay)
   : data{data}, scenario{scenario}, input{input}, e{data.image}, weapons{data.image}, terrain{data.terrain}, airports{data.image},
     scenery{e,data,terrain}, collision{e,terrain}, tasks{e}, player{e,data,weapons}, sensors{e}, deployment{e},
     surface_sensors{e,angles}, surface_weapons{e}, damage{e,scenery,airports}, explosions{e}, destruction{e},
@@ -28,6 +28,10 @@ mission_runtime::implementation::implementation(game_data const &data, mission c
     if(p + size > 0x30000000) { throw format_error{"temporary mission arena exhausted"}; }
     e.blocks.emplace(p,bytes(size)); return p;
   };
+  if(replay) {
+    if(data.uses_legacy_terrain() != (scenario.format == "FM10")) { throw format_error{"recording requires its original terrain variant"}; }
+    playback.emplace(decode_recording(scenario.recording));
+  }
   connect(); connect_combat(); connect_input(); initialise();
 }
 
@@ -55,11 +59,16 @@ void mission_runtime::implementation::register_side(uint8_t const side) {
 void mission_runtime::implementation::initialise() {
   flight_log.header = scenario.header; flight_log.title = scenario.title;
   for(uint32_t i{0}; i < scenario.header.size(); ++i) { e.put<uint8_t>(0x482360 + i,scenario.header[i]); }
-  e.put<uint32_t>(0x4643f8,0x35314d46); e.put(0x464400,scenario.header[14] & 1);
+  uint32_t version{0x35314d46};
+  if(playback) {
+    version = 0; for(size_t j{0}; j < 4; ++j) { version |= uint32_t{static_cast<uint8_t>(scenario.format.at(j))} << (8 * j); }
+  }
+  e.put<uint32_t>(0x4643f8,version); e.put(0x464400,scenario.header[14] & 1);
   e.put(0x464404,(scenario.header[14] & 2) ? 0 : 0x1001); e.put(0x464408,(scenario.header[14] & 4) != 0);
   e.put(0x4643fc,scenario.header[10]); e.put(0x464414,scenario.header[11] == 1);
   e.put<uint32_t>(0x465768,binary_view{scenario.header}.read<uint32_t>(6));
   e.put(0x4645e0,1); e.put(0x4659c8,3); e.put(0x462b70,0); e.put(0x482860,0);
+  e.put(0x462b7c,0); e.put(0x462bac,5); e.put<uint16_t>(0x462ba8,1); // Original timer startup, 0x416c30.
   e.put<uint32_t>(0x465de4,e.allocate(12)); guard = e.allocate(4);
   for(auto const &[model,name] : data.registry) {
     auto const &m{data.metadata.at(model)}; auto const p{0x47e9a8 + model * 18U};
@@ -110,25 +119,77 @@ void mission_runtime::implementation::surface(std::span<uint8_t const> descripto
 }
 
 void mission_runtime::implementation::step() {
+  if(playback_complete) { return; }
   if(!fine) {
-    keys.latch(); input.update();
-    e.put<int16_t>(0x462a34,input.pitch); e.put<int16_t>(0x462a36,input.roll); e.put<int16_t>(0x462a38,input.rudder); e.put<int16_t>(0x462a3a,input.throttle);
-    e.put<int16_t>(0x462a3c,input.trim_roll); e.put<int16_t>(0x462a3e,input.trim_pitch); e.put<int16_t>(0x462a40,input.trim_rudder);
+    if(playback) {
+      bool const more{playback->apply(e.get<uint32_t>(0x462b70),[&](uint8_t code) { keys.event(code); })};
+      for(uint32_t j{0}; j < 6; ++j) { e.put<int16_t>(0x462a30 + j * 2,playback->controls[j]); }
+      e.put<int16_t>(0x481c04,playback->controls[6]); e.put<int16_t>(0x481c06,playback->controls[7]);
+      input.pitch = playback->controls[2]; input.roll = playback->controls[3]; input.rudder = playback->controls[4]; read_input();
+      if(!more) { playback_complete = true; e.put<uint16_t>(0x462ba8,0); e.put(0x47bac0,7); return; }
+    } else {
+      // 0x438451 gates device polling and trim accumulation after pilot loss.
+      if(e.get(0x481dd3) > 0 && !(e.get<uint8_t>(0x463821) & 128)) {
+        input.update(); keys.latch();
+        e.put<int16_t>(0x462a34,input.pitch); e.put<int16_t>(0x462a36,input.roll); e.put<int16_t>(0x462a38,input.rudder); e.put<int16_t>(0x462a3a,input.throttle);
+        e.put<int16_t>(0x462a3c,input.trim_roll); e.put<int16_t>(0x462a3e,input.trim_pitch); e.put<int16_t>(0x462a40,input.trim_rudder);
+      }
+      recorded_controls values; for(uint32_t j{0}; j < 6; ++j) { values[j] = e.get<int16_t>(0x462a30 + j * 2); }
+      values[6] = e.get<int16_t>(0x481c04); values[7] = e.get<int16_t>(0x481c06); recorder.controls(values);
+    }
     tasks.advance(); e.main_tick(guard); input.pitch = e.get<int16_t>(0x462a34);
+    if(!playback) { recorder.tick(); }
   }
-  auto cursor{e.get<uint32_t>(0x482450)}; while(auto const a = e.next_actor(cursor,0x4000)) { move_actor(a); }
+  if(e.get<uint32_t>(0x4643f8) > 0x32314d46) {
+    auto cursor{e.get<uint32_t>(0x482450)}; while(auto const a = e.next_actor(cursor,0x4000)) { move_actor(a); }
+  }
   fine = static_cast<uint8_t>((fine + 1) & 7);
 }
 
-mission_runtime::mission_runtime(game_data const &data, mission const &scenario) : state{std::make_unique<implementation>(data,scenario,input)} {}
+mission_runtime::mission_runtime(game_data const &data, mission const &scenario,bool const replay) : state{std::make_unique<implementation>(data,scenario,input,replay)} {}
 mission_runtime::~mission_runtime() = default;
 debrief_log const &mission_runtime::debrief() const { return state->flight_log; }
+bool mission_runtime::replaying() const { return state->playback.has_value(); }
+bool mission_runtime::replay_finished() const { return state->playback_complete; }
+mission mission_runtime::recorded_mission() const {
+  auto result{state->scenario};
+  if(!state->playback) { result.format = "FM15"; result.recording_source.clear(); result.recording = state->recorder.finish(); }
+  return result;
+}
 void mission_runtime::step() { state->step(); }
-void mission_runtime::key(uint32_t const key) { state->keys.event(key); state->read_input(); }
+void mission_runtime::key(uint32_t const raw) {
+  auto const code{static_cast<uint8_t>(raw)}; auto &s{*state};
+  if(s.playback) {
+    auto const modifier{[&](uint8_t down,uint8_t up,uint32_t bit) {
+      if(code == down) { s.host_modifiers |= bit; return true; }
+      if(code == up) { s.host_modifiers &= ~bit; return true; } return false;
+    }};
+    if(modifier(0x1d,0x9d,16) || modifier(0x38,0xb8,16) || modifier(0x6a,0xea,32) || modifier(0x75,0xf5,32) || modifier(0x2a,0xaa,1) || modifier(0x36,0xb6,2)) { return; }
+    bool const view{recorded_view_key(code) || code == 0x57};
+    if(!view && code != 1 && code != 0x1f && !((s.host_modifiers & 48) && (code == 0x10 || code == 0x1e))) { return; }
+    if(view) { s.playback->manual_camera = true; }
+    auto const saved{s.e.get<uint32_t>(0x462da0)}; s.e.put<uint32_t>(0x462da0,s.host_modifiers); s.keys.event(code); s.e.put<uint32_t>(0x462da0,saved);
+  } else {
+    s.held_keys[code & 127] = !(code & 128);
+    auto const modifiers{s.e.get<uint32_t>(0x462da0)};
+    // The portable pause menu may resume this flight. Its exit commands must
+    // not terminate a later replay of the continuing flight.
+    if(code != 1 && !(code == 0x10 && (modifiers & 48))) { s.recorder.key(code,modifiers); }
+    s.keys.event(code); s.read_input();
+  }
+}
 void mission_runtime::prepare_cockpit() {
   if(state->e.get<uint8_t>(0x4631b4) & 7 || state->e.get<uint32_t>(0x481420)) { state->head.follow(); }
 }
-void mission_runtime::release_keys() { state->keys.release_all(); state->read_input(); }
+void mission_runtime::release_keys() {
+  if(state->playback) { state->host_modifiers = 0; return; }
+  // Record synthetic releases when focus or the menu takes keyboard input.
+  // Clear modifiers first, so ordinary flight-key releases are not read as trim.
+  for(uint32_t code : {0x1dU,0x38U,0x6aU,0x75U,0x2aU,0x36U}) { if(state->held_keys[code]) { key(code | 128U); } }
+  if(state->e.get<uint32_t>(0x462da0) & 0x1000) { key(0x80); }
+  for(uint32_t code{1}; code < 128; ++code) { if(state->held_keys[code]) { key(code | 128U); } }
+  state->keys.release_all(); state->read_input();
+}
 int mission_runtime::speed() const { return state->e.get<uint16_t>(0x462ba8); }
 void mission_runtime::pause() { state->keys.event(0x1f); }
 void mission_runtime::resume() { state->e.put<int16_t>(0x462ba8,1); state->e.put(0x47bac0,0); }

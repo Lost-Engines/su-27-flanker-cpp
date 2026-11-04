@@ -503,7 +503,7 @@ single-player flight preview while mission integration continues.
 Local fixture checksums:
 
 - `player-start.pst` (`PST1`): `b193d55656309932a140b7fc56c69f9651e11423ffce96aee5e665f8e5cdff34`.
-- `player-systems.psy` (`PSY1`): `c75553e251b357309362fb0df69f3a801f7a37a1214814d79c607bc707b177cf`.
+- `player-systems.psy` (`PSY1`): `a1f37232373421b7e6096d225f1f4227e9c440bdf3845bf5b6c11a4bfcb324f8`.
 
 The checkers are `flanker_player_start_check` and `flanker_player_systems_check`;
 both accept the original installation directory and a local fixture path.
@@ -1004,3 +1004,60 @@ The original friendly-fire counting quirk is retained: a friendly initiator can
 increase Destroyed even when its victim is friendly. These counters do not alone
 establish mission success. `flanker_run_mission` optionally exports a debrief to
 an explicitly supplied path; the installation is never used for output.
+
+
+## Flight recording and continuous native replay
+
+The recording codec matches 28,000 original writer ticks, 50,129 key requests,
+42 streams, 43,511 playback ticks and all 256 recorded-camera filter inputs.
+`flanker_recording_check FIXTURE` reads the local REC1 fixture, SHA-256
+`82c73d7ddd53ef1fe8687158e38e59fc7c3f3a6438a630378e191ce16cb5b431`.
+The suite also passes ASan/UBSan. Mission encoding preserves the original header,
+briefing, ordered records and recording tail; the retained valid files round-trip.
+
+Two complete supplied flights now match native execution on every simulation
+tick: Antiradar/T_S300 (9,833 ticks) and RUNWAY/TIMED1 (5,676 ticks). The comparison
+executes the original recording decoder, scheduler, actors, terrain queries,
+collision, damage and movement. It checks all retained heap records and selected
+simulation globals, including player/AI state and random-generator state. It
+starts from C++ initialisation and supplies the original file/cache, allocation
+and presentation interfaces. It establishes neither native mission-loader
+identity nor framebuffer/audio equality. FM10 playback selects MAP0.LBB and the
+original 16 Hz movement path; newer flights use 128 Hz movement.
+
+These longer runs exposed integration mistakes missed by the isolated checks:
+terrain visibility used a collision test that also included the sea-level plane;
+mode changes used an incomplete sensor reset; navigation bearing/distance clears
+used byte writes instead of 16/32-bit writes; destroyed scenery lacked its saved
+list nodes; and AI landing selected the nearest airport to the aircraft instead
+of its landing waypoint. Those connections are corrected. The player-system
+fixture now starts navigation values nonzero and catches the incomplete clears.
+
+The original scheduler frees a completed task without calling its virtual
+destructor (`0x4567ed`). Its retained scenery reference therefore remains counted.
+The reconstruction preserves that count, with mission-owned storage released at
+mission teardown. Releasing it early changed subsequent destruction and actor
+lifetimes in the runway recording.
+
+A sweep of the 208 installed mission files completed 201 live-record/replay
+comparisons of 1,600 ticks each, plus both complete original recordings. The
+scripts exercise flight controls, weapons, smoke, trim, menu resume and focus
+loss. Debrief events match as well. Four known newline-damaged bonus files are
+rejected by the strict reader, as is the malformed LST_KILL recording tail; the
+resource inspector's explicit repair path remains separate. The comparison
+excludes one original replay limitation: the trim-neutral lamp. Native playback
+bypasses trim accumulation and stores only the resulting axes, so the lamp can
+show neutral after a flight was trimmed. No other compared simulation bits are
+masked. A trim/focus scenario also passes ASan/UBSan.
+
+A virtual-display test verifies normal-speed startup, saves a flight containing
+nonzero ticks, returns to mission selection, watches that fresh recording to
+completion and checks that Enter cannot resume it past the end. The timer is
+initialised as at `0x416c30`; leaving its compiled zero value had started new
+flights paused. Files go only to the user's recordings
+directory, with exclusive creation to prevent overwriting an existing file.
+The original look-angle change-mask error is preserved by the default writer:
+a second-angle-only change is written as bit 6. A corrected codec option exists
+for experiments, but reading existing recordings always follows their bytes.
+Network packet framing is decoded; playback rejects network recordings until
+network simulation is available. A recording is not a suspended world-state save.

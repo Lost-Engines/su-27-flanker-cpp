@@ -15,14 +15,18 @@ struct mission_choice {
 // Windows editor supplied this shell; simulation permissions stay in the data.
 class mission_menu {
 public:
-  enum class action { none, fly, quit };
+  enum class action { none, fly, replay, quit };
   mission_menu(game_data const &data,std::filesystem::path const &directory);
   action update(window const &input);
+  void reload();
   void draw(framebuffer &target) const;
   mission_choice const &selected() const;
   size_t size() const;
   bool mirrors{false};
 private:
+  std::filesystem::path directory;
+  std::string recording_note;
+  bool replay_available{false};
   bitmap_font small;
   bitmap_font large;
   std::vector<mission_choice> choices;

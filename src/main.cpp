@@ -9,6 +9,7 @@
 #include <vector>
 #include "platform/data_directory.h"
 #include "platform/mission_menu.h"
+#include "platform/user_files.h"
 #include "platform/debrief_menu.h"
 #include "platform/window.h"
 #include "platform/audio_output.h"
@@ -25,7 +26,7 @@ int main(int const argc, char const *const *const argv) {
     std::filesystem::path capture;
     std::string selected{"su27"};
     int scale{0}, frame_limit{0};
-    bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false};
+    bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false}, replay{false};
     std::string mission_name{"t_freef.mis"};
     for(int i{1}; i < argc; ++i) {
       std::string const option{argv[i]};
@@ -43,6 +44,8 @@ int main(int const argc, char const *const *const argv) {
         flight_mode = false;
       } else if(option == "--model") {
         selected = flanker::lower_ascii(value()); model_view = true; flight_mode = false;
+      } else if(option == "--replay") {
+        mission_name = value(); direct_mission = flight_mode = replay = true;
       } else if(option == "--mission") {
         mission_name = value(); direct_mission = true;
       } else if(option == "--scale") {
@@ -68,6 +71,7 @@ int main(int const argc, char const *const *const argv) {
           << "Choose an installed mission and read its briefing before flight.\n"
           << "--data-dir PATH  Squadron Commander's Edition 1.5 installation\n"
           << "--mission FILE   Launch a mission directly (skips the briefing browser)\n"
+          << "--replay FILE    Watch a saved recording\n"
           << "--flight         Fly the selected mission with live cockpit instruments\n"
           << "--inspect        Browse the scenery without simulation\n"
           << "--model NAME     Open the model inspector instead\n"
@@ -84,7 +88,7 @@ int main(int const argc, char const *const *const argv) {
       }
     }
     auto const directory{flanker::select_data_directory(supplied)};
-    flanker::game_data const data{directory};
+    flanker::game_data data{directory};
     if(remember) {
       flanker::remember_data_directory(directory);
     }
@@ -113,10 +117,12 @@ int main(int const argc, char const *const *const argv) {
       mission_path = flanker::find_file(mission_directory, mission_name);
     }
     auto mission{flanker::decode_mission(flanker::read_file(mission_path))};
+    if(replay) { data.select_terrain(directory,mission.format == "FM10"); }
     std::unique_ptr<flanker::mission_menu> missions;
     std::unique_ptr<flanker::debrief_menu> debrief;
     if(flight_mode) { missions = std::make_unique<flanker::mission_menu>(data,directory); missions->mirrors = mirrors; }
     bool browsing{flight_mode && !direct_mission};
+    std::string flight_notice;
     flanker::vector3i camera_position{-1380720, 16000, -1310720};
     for(auto const &aircraft : mission.aircraft) {
       if(std::ranges::find(aircraft.skills, uint8_t{4}) != aircraft.skills.end() && !aircraft.route.empty()) {
@@ -128,7 +134,7 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::simulation::mission_runtime> runtime;
     std::unique_ptr<flanker::flight_view> flight;
     if(flight_mode) {
-      runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission);
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data, mission,replay);
       flight = std::make_unique<flanker::flight_view>(data, directory);
       runtime->presentation_state().put<uint8_t>(0x4645d0,mirrors ? 3 : 0);
     }
@@ -139,6 +145,13 @@ int main(int const argc, char const *const *const argv) {
         try { audio = std::make_unique<flanker::audio_output>(data); }
         catch(std::exception const &error) { std::cerr << "Sound unavailable: " << error.what() << '\n'; }
       }
+    }};
+    auto const launch{[&](bool replaying) {
+      audio.reset(); flight.reset(); runtime.reset(); browsing = false;
+      data.select_terrain(directory,replaying && mission.format == "FM10");
+      runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission,replaying);
+      runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
+      flight = std::make_unique<flanker::flight_view>(data,directory); flight_notice.clear(); start_audio();
     }};
     start_audio();
     bool exit_menu{false};
@@ -160,12 +173,9 @@ int main(int const argc, char const *const *const argv) {
       if(browsing) {
         auto const action{missions->update(display)};
         if(action == flanker::mission_menu::action::quit) { break; }
-        if(action == flanker::mission_menu::action::fly) {
-          mission = missions->selected().scenario;
-          runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission);
-          runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
-          flight = std::make_unique<flanker::flight_view>(data,directory);
-          browsing = exit_menu = false; accumulated = 0; previous = glfwGetTime(); start_audio(); continue;
+        if(action == flanker::mission_menu::action::fly || action == flanker::mission_menu::action::replay) {
+          mission = missions->selected().scenario; launch(action == flanker::mission_menu::action::replay);
+          exit_menu = false; accumulated = 0; previous = glfwGetTime(); continue;
         }
         missions->draw(frame); display.title("Su-27 Flanker C++ — Choose a mission");
       } else if(debrief) {
@@ -178,13 +188,17 @@ int main(int const argc, char const *const *const argv) {
             debrief = std::make_unique<flanker::debrief_menu>(data,directory,runtime->debrief()); continue;
           }
           if(display.pressed(GLFW_KEY_M)) {
-            browsing = true; audio.reset(); display.capture(false); continue;
+            browsing = true; audio.reset(); missions->reload(); display.capture(false); continue;
+          }
+          if(display.pressed(GLFW_KEY_F)) {
+            try {
+              auto const path{flanker::save_user_file("recordings","flight",".mis",flanker::encode_mission(runtime->recorded_mission()))};
+              flight_notice = "SAVED: " + path.filename().string();
+            } catch(std::exception const &error) { flight_notice = "Could not save recording"; std::cerr << error.what() << '\n'; }
           }
           if(display.pressed(GLFW_KEY_R)) {
-            runtime = std::make_unique<flanker::simulation::mission_runtime>(data,mission);
-            runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
-            flight = std::make_unique<flanker::flight_view>(data,directory); start_audio(); exit_menu = false;
-          } else if(display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE)) {
+            launch(runtime->replaying()); exit_menu = false;
+          } else if(!runtime->replay_finished() && (display.pressed(GLFW_KEY_ENTER) || display.pressed(GLFW_KEY_ESCAPE))) {
             runtime->resume(); exit_menu = false;
           }
           accumulated = 0;
@@ -212,14 +226,16 @@ int main(int const argc, char const *const *const argv) {
         flight->draw(frame,*runtime);
         if(exit_menu) {
           // Temporary mission controls until the original editor shell is connected.
-          font.draw(frame,160,184,"MISSION PAUSED",15);
-          font.draw(frame,160,208,"ENTER: RESUME",15);
+          font.draw(frame,160,184,runtime->replay_finished() ? "RECORDING FINISHED" : "MISSION PAUSED",15);
+          if(!runtime->replay_finished()) { font.draw(frame,160,208,"ENTER: RESUME",15); }
           font.draw(frame,160,224,"R: RESTART MISSION",15);
           font.draw(frame,160,240,"M: CHOOSE ANOTHER MISSION",15);
           font.draw(frame,160,256,"D: MISSION DEBRIEF",15);
-          font.draw(frame,160,272,"Q: QUIT",15);
+          font.draw(frame,160,272,"F: SAVE FLIGHT RECORDING",15);
+          font.draw(frame,160,288,"Q: QUIT",15);
+          if(!flight_notice.empty()) { font.draw(frame,16,448,flight_notice,15); }
         }
-        display.title("Su-27 Flanker C++ — " + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));
+        display.title(std::string{"Su-27 Flanker C++ — "} + (runtime->replaying() ? "Recording: " : "") + mission.title + (exit_menu || !runtime->speed() ? " [paused]" : ""));
       } else {
         if(display.pressed(GLFW_KEY_PAGE_DOWN)) {
           index = (index + 1) % names.size();

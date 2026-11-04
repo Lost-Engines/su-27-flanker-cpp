@@ -8,7 +8,7 @@ using namespace detail;
 
 void mission_runtime::implementation::connect() {
   e.actor_tick = [this](uint32_t a) { return tick_actor(a); };
-  e.actor_move = [this](uint32_t a) { move_actor(a); };
+  e.actor_move = [this](uint32_t a) { move_actor(a,false); };
   e.dispatch_event = [this](uint32_t a, actor_event const &v) { event(a,v); };
   e.destroy_actor = [this](uint32_t a) { destroy_actor(a); };
   e.update_placement = [this](uint32_t a) { scenery.update(a); };
@@ -31,14 +31,14 @@ void mission_runtime::implementation::connect() {
   spawner.register_side = [this](uint8_t side) { register_side(side); };
   spawner.schedule = [this](uint32_t task,uint32_t delay) { tasks.schedule(task,delay); };
   player.reset_input = [this] { input = {}; };
-  player.reset_sensors = [this] { this->sensors.reset_track(); };
+  player.reset_sensors = [this] { this->sensors.initialise(); };
   player.random = spawner.random;
   player.request = [this](player_request kind,std::span<int32_t const> args) { return player_call(kind,args); };
   player.environment.terrain_bound = [this](auto const &p) { return terrain.height_bound(p.template vector<int32_t>(0x25)); };
   player.environment.ground_invalid = [this](auto const &p) { auto const *airport{airports.find(p.template get<uint32_t>(0x1e8))}; return !airport || airport->outside(p.template vector<int32_t>(0x25)); };
   player.environment.landing_surface = [this](auto const &p) { auto const *airport{airports.landing_surface(p.template vector<int32_t>(0x25))}; return airport ? narrow32(airport->identifier) : 0; };
   this->sensors.visible = [this](uint32_t target) { return visible(player_address,target); };
-  this->sensors.ground_visible = [this](auto const &p,auto const &q) { return terrain.segment(p,q).fraction < 0; };
+  this->sensors.ground_visible = [this](auto const &p,auto const &q) { return terrain.visible(p,q); };
   this->sensors.find_ground_target = [this](auto const &p,int32_t radius,uint16_t include,uint16_t exclude) { return ground_target(p,radius,include,exclude); };
   this->sensors.notify = [this](auto const &v) { e.enqueue(v); };
   this->sensors.scan_complete = [this] { record(runtime_event::kind::contact,{}); };
@@ -52,7 +52,7 @@ void mission_runtime::implementation::connect() {
 }
 
 bool mission_runtime::implementation::visible(uint32_t const a,uint32_t const b) const {
-  return terrain.segment(e.vector<int32_t>(a + 0x25),e.vector<int32_t>(b + 0x25)).fraction < 0;
+  return terrain.visible(e.vector<int32_t>(a + 0x25),e.vector<int32_t>(b + 0x25));
 }
 actor_reference mission_runtime::implementation::ground_target(vector3i const &position,int32_t const radius,uint16_t const include,uint16_t const exclude) {
   auto const output{e.allocate_temporary(4)}; actor_reference held{e,output};
@@ -76,7 +76,13 @@ ai_aircraft mission_runtime::implementation::ai(uint32_t const a) {
   result.message = [this,a](int32_t id) { if(formation_root(e,a) == player_address) { player.radio_message(e.get<uint8_t>(a + 0xea) + 1,static_cast<uint8_t>(id)); } };
   result.enter_waypoint = [this,a](int32_t command) { enter_aircraft_waypoint(e,a,command,weapons); };
   result.enter_other_waypoint = [this](uint32_t other,int32_t command) { enter_aircraft_waypoint(e,other,command,weapons); };
-  result.approach_for = [this,a] { return flight::detail::prepare_approach(e,airports.nearest(e.vector<int32_t>(a + 0x25)).identifier,data.trigonometry); };
+  result.approach_for = [this,a] {
+    auto const index{e.get<int16_t>(a + 0xff)};
+    if(index < 0 || index >= e.get<int16_t>(a + 0x101)) { throw format_error{"landing waypoint outside aircraft route"}; }
+    auto const waypoint{e.get<uint32_t>(a + 0x103) + static_cast<uint32_t>(index) * 18};
+    // 0x4437bc chooses the airfield at the landing waypoint, not at the aircraft.
+    return flight::detail::prepare_approach(e,airports.nearest(e.vector<int32_t>(waypoint)).identifier,data.trigonometry);
+  };
   result.group_event = [this,a](int32_t code,int32_t value) { group_event(a,code,value); };
   result.group_complete = [this,a] { group_complete(a); };
   result.drop_brake_parachute = [this,a] { ejection.detach_brake_chute(a); };
@@ -121,7 +127,7 @@ int32_t mission_runtime::implementation::player_call(player_request const kind,s
   case group_departure: group_event(player_address,argument(0),argument(1)); break;
   case reassign: ai(player_address).reassign_wingman(narrow16(argument(0))); break;
   case nav_next: player.next_navigation(); break;
-  case sensor_reset: this->sensors.reset_track(); break;
+  case sensor_reset: this->sensors.initialise(); break;
   case sensor_mode: this->sensors.mode_changed(); break;
   case sensor_next: this->sensors.cycle_weapon(); break;
   case detach_chute: ejection.detach_brake_chute(player_address); break;
@@ -181,7 +187,8 @@ uint32_t mission_runtime::implementation::run_task(uint32_t const task) {
   }
 }
 void mission_runtime::implementation::release_task(uint32_t const task) {
-  if(e.get<uint32_t>(task) == 0x45e610) { e.reference(task + 12,0); }
+  // The original scheduler frees completed tasks without a virtual destructor.
+  // Keep its retained scenery reference count; mission storage owns the bytes.
   e.blocks.erase(task);
 }
 

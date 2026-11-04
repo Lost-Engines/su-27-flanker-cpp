@@ -6,7 +6,7 @@ int32_t destruction_system::scenery_step(uint32_t const task) {
   auto const actor{e.get<uint32_t>(task + 12)}; if(!actor) { return 0; } auto const model{e.get<uint32_t>(actor + 0x7f)}; auto const replacement{e.get<uint16_t>(0x47e9b8 + (model & 511) * 18)};
   if(e.get<uint16_t>(actor + 0x10)) {
     e.put<uint32_t>(actor + 0x87, e.get<uint32_t>(actor + 0x87) & ~0x8000U); e.deactivate(actor); e.put<uint8_t>(actor + 0xaa, e.get<uint8_t>(actor + 0xaa) | 128); e.put<uint16_t>(actor + 0xbd, replacement); detach(actor);
-    std::array<uint8_t, 21> descriptor; for(uint32_t i{0}; i < descriptor.size(); ++i) { descriptor[i] = e.get<uint8_t>(actor + 0xaa + i); } persisted.insert(persisted.begin(), descriptor);
+    std::array<uint8_t, 21> descriptor; for(uint32_t i{0}; i < descriptor.size(); ++i) { descriptor[i] = e.get<uint8_t>(actor + 0xaa + i); } persisted.insert(persisted.begin(), descriptor); persist(descriptor);
   }
   auto const radius{e.get<int16_t>(0x47e9ac + (e.get<uint32_t>(actor + 0x7f) & 511) * 18)}; auto const scale{radius < 61 ? radius * 256 : 0}; auto const phase{e.get<uint8_t>(task + 16)}; e.put<uint8_t>(task + 16, phase + 1); auto const position{e.vector<int32_t>(actor + 0x25)};
   if(phase == 0) { return 24; }

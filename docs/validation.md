@@ -1427,3 +1427,33 @@ specified schedule; it does not measure WinMM latency or host scheduling.
 Initial mission state uses the separately verified loader. Original cockpit
 head-selector callbacks are included when recorded camera switches change look
 angles; camera allocation and drawing remain outside this sound comparison.
+
+
+## Network datagrams and reliability
+
+`flanker_datagram_check FIXTURE` matches **5,000 encodings and 8,000 receive
+decisions** from the original UDP/IPX transport. Header fields, the 512-byte
+limit, payload CRC, corrupt input, truncation and the original header-only CRC
+exception are covered. DGT1 SHA-256:
+`7575beb5305a88e21a5fb977915b9ed779cb1c2dc371b77c82aebc235dd5678d`.
+
+`flanker_reliability_check FIXTURE` matches **10,000** original decisions and
+complete resulting states: 4,000 duplicate-window receives, 3,000 acknowledgements
+and 3,000 retry traversals. These include 4,319 retransmissions and 2,159 retry
+exhaustions, clock wraparound, exact timeout boundaries and queue ordering.
+NRL1 SHA-256:
+`9a62fa21784236b61eb73d93b13f03ae829c0f6cf4f7f51b64075c7da4262b68`.
+Both suites pass Release and ASan/UBSan.
+
+Two original faults were reproduced separately. At `0x4482d3`, acknowledgement
+processing compares older entries with zero rather than their stored sequence.
+Only an acknowledgement matching the head removes the intended packet; a zero
+acknowledgement removes the second node. This behaviour is retained. The original
+constructor clears only half the duplicate bitmap; the reconstruction clears all
+128 bytes and rejects out-of-range sequence indices. Native comparisons supply
+the complete bitmap explicitly.
+
+The original send/receive code executes with allocation, clock, socket and
+peer-removal interfaces supplied. No network traffic occurs in these checks.
+Session discovery, peer management, actor serialisation and gameplay transport
+are not yet connected; these results do not establish working multiplayer.

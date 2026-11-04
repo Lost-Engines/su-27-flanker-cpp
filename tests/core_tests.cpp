@@ -7,6 +7,8 @@
 #include "io/binary.h"
 #include "math/attitude.h"
 #include "math/fixed.h"
+#include "network/datagram.h"
+#include "network/reliability.h"
 #include "render/clip.h"
 #include "render/raster.h"
 #include "resources/archive.h"
@@ -55,6 +57,33 @@ flanker::bytes make_archive(bool const encrypted = true) {
   result.insert(result.end(), encoded_directory.begin(), encoded_directory.end());
   result.insert(result.end(), encoded_payload.begin(), encoded_payload.end());
   return result;
+}
+
+void network_tests() {
+  using namespace flanker;
+  network::datagram message{1,network::packet_kind::data,1023,0,bytes(500,42)};
+  auto encoded{network::encode_datagram(message)};
+  check(encoded.size() == 512 && network::decode_datagram(encoded).has_value(),"maximum network payload");
+  for(size_t size{0}; size < encoded.size(); ++size) { check(!network::decode_datagram(std::span{encoded}.first(size)),"truncated datagram"); }
+  for(size_t i{12}; i < encoded.size(); ++i) {
+    encoded[i] ^= 1; check(!network::decode_datagram(encoded),"corrupt datagram payload"); encoded[i] ^= 1;
+  }
+  encoded.push_back(0); check(!network::decode_datagram(encoded),"oversized datagram");
+  message.payload.push_back(0); rejects([&] { network::encode_datagram(message); },"oversized outgoing datagram");
+  network::duplicate_window window;
+  check(window.observe(1) && !window.observe(1),"network duplicate suppression");
+  check(window.observe(513) && window.observe(1),"native opposite-half duplicate expiry");
+  auto const before{window.words}; check(!window.observe(65535) && window.words == before,"bounded duplicate window");
+  network::pending_packets pending; pending.add(1,0); pending.add(2,0); pending.add(3,0);
+  check(!pending.acknowledge(2) && pending.acknowledge(3) && pending.acknowledge(2),"native non-head acknowledgement quirk");
+  check(pending.retry(1000).sequences.empty() && pending.retry(1001).sequences.size() == 1,"native retry boundary");
+  pending.packets.front() = {1,0xfffffff0U,50};
+  auto retry{pending.retry(985)}; check(retry.sequences.size() == 1 && !retry.failed_sequence,"retry clock wrap");
+  retry = pending.retry(1986); check(retry.sequences.empty() && retry.failed_sequence == 1,"retry exhaustion");
+  auto acknowledgement{network::encode_datagram({0,network::packet_kind::acknowledgement,1023,0,{}})};
+  acknowledgement[6] = 19; acknowledgement[7] = 37;
+  auto const decoded{network::decode_datagram(acknowledgement)};
+  check(decoded && decoded->kind == network::packet_kind::acknowledgement && decoded->sequence == 1023 && decoded->payload.empty(),"original header-only checksum bypass");
 }
 
 void rendering_tests() {
@@ -219,6 +248,7 @@ void mission_tests() {
 
 int main() {
   try {
+    network_tests();
     rendering_tests();
     flight_tests();
     terrain_font_tests();

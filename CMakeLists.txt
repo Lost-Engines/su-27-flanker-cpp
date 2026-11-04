@@ -15,6 +15,8 @@ function(configure_first_party target)
 endfunction()
 
 add_library(flanker_core
+  src/network/datagram.cpp src/network/datagram.h
+  src/network/reliability.cpp src/network/reliability.h
   src/simulation/detail/presentation.cpp src/simulation/detail/presentation.h
   src/resources/detail/terrain_partition.cpp src/resources/detail/terrain_partition.h
   src/resources/editor_catalog.cpp src/resources/editor_catalog.h
@@ -536,3 +538,11 @@ target_link_libraries(flanker_presentation_check PRIVATE flanker_core)
 add_executable(flanker_material_check tools/material_check.cpp)
 configure_first_party(flanker_material_check)
 target_link_libraries(flanker_material_check PRIVATE flanker_core)
+
+add_executable(flanker_datagram_check tools/datagram_check.cpp)
+configure_first_party(flanker_datagram_check)
+target_link_libraries(flanker_datagram_check PRIVATE flanker_core)
+
+add_executable(flanker_reliability_check tools/reliability_check.cpp)
+configure_first_party(flanker_reliability_check)
+target_link_libraries(flanker_reliability_check PRIVATE flanker_core)

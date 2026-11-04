@@ -12,6 +12,11 @@ weapon_catalogue::weapon_catalogue(executable const &image) {
   }
 }
 
+uint16_t weapon_catalogue::identifier(uint32_t const address) const {
+  for(uint16_t i{0}; i < definitions.size(); ++i) { if(definitions[i].address == address) { return i; } }
+  throw format_error{"unknown weapon definition address"};
+}
+
 weapon_definition const &weapon_catalogue::at(uint16_t const id) const {
   if(id >= definitions.size()) { throw format_error{"unrecognised weapon ID"}; }
   return definitions[id];

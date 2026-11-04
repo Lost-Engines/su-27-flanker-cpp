@@ -302,3 +302,22 @@ A startup sweep reaches the first player tick in all 46 installed missions that
 contain a player slot. The remaining six missions have no player slot. This
 checks loading and player setup, rather than mission completion. AI-specific
 construction and mission population still need to connect the shared routines.
+
+
+## AI construction and route steering
+
+Complete base-actor, moving-actor and aircraft constructors match 500 native
+cases each. The full AI constructor and standalone waypoint entry each match
+1,200 more cases, for 3,900 comparisons of every supplied record byte. These
+include dirty storage, the original reference-count sentinel, all aircraft
+families, linked leaders, payload choices, ground starts and route commands.
+The original constructor chain and waypoint functions execute without hooks.
+`flanker_aircraft_check` also accepts the local ACC1 fixtures.
+
+AI bank control, levelling, altitude changes, turns, waypoint passage and route
+following match 9,600 original cases. The comparisons cover complete actor
+records, including both precision levels of the orientation basis, phase changes,
+steering requests and return values. `flanker_ai_navigation_check INSTALLATION
+FIXTURES` reads AIN1 fixtures. Both suites pass address and undefined-behaviour
+sanitizers. Mission placement, outer AI updates, airport procedures and combat
+still need to be connected; these results cover the named routines.

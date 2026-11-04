@@ -20,6 +20,7 @@ class weapon_catalogue {
 public:
   explicit weapon_catalogue(executable const &image);
   weapon_definition const &at(uint16_t id) const;
+  uint16_t identifier(uint32_t address) const;
 private:
   std::array<weapon_definition, 69> definitions{};
 };

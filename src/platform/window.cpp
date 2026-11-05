@@ -146,6 +146,10 @@ void window::present(std::span<uint32_t const> const pixels) {
   glTexCoord2f(1, 0); glVertex2f(1, 1);
   glTexCoord2f(1, 1); glVertex2f(1, -1);
   glEnd();
+  // Submit the frame before EGL hands its buffer to the Wayland compositor.
+  // NVIDIA can otherwise present black despite a correct framebuffer. A flush
+  // is sufficient; waiting for GPU completion here would stall every frame.
+  glFlush();
   glfwSwapBuffers(handle.get());
 }
 

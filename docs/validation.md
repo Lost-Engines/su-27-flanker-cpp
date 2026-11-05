@@ -35,6 +35,32 @@ included in the eight palette-bearing image checks.
 
 This validates resource decoding, not a complete flight session.
 
+## Actual window presentation
+
+The original launch tests exercised X11 with software OpenGL and checked internal
+images. They missed a black-window failure on NVIDIA Wayland: even an OpenGL
+framebuffer readback was correct while the compositor received black. Submitting
+commands with `glFlush` before swapping fixes this; `glFinish` is unnecessary.
+
+`scripts/check_wayland_display.py` starts a private headless Sway compositor and
+uses Grim to capture the displayed mission browser. It compares all 307,200
+pixels with the application’s source image after closing the window. It does
+not read back OpenGL pixels during presentation, which could hide this failure.
+The pre-fix binary failed on all pixels; the corrected binary matched exactly on
+NVIDIA (550.163.01) and Mesa software rendering. Flat and smooth flight windows
+were also captured and visually checked on the NVIDIA path.
+
+With `sway` and `grim` installed, run:
+
+```sh
+python3 scripts/check_wayland_display.py build/flanker
+python3 scripts/check_wayland_display.py build/flanker --software
+```
+
+This check uses temporary display sockets and preferences; it does not connect
+to the running desktop. It supplements the six CTest checks and runs separately
+because a hardware-driver regression needs a machine with the affected driver.
+
 ## Software model renderer
 
 All 364 SCE models were rendered at one fixed orientation and animated state,

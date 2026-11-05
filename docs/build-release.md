@@ -3,7 +3,10 @@
 The GitHub workflow builds Debug and Release configurations for Linux x86-64,
 Windows x86-64 and macOS Apple Silicon. All use C++26. Linux uses GCC 14; Windows
 uses MSYS2 UCRT64; macOS uses Homebrew GCC for C++ and Apple Clang for C and
-Objective-C. GLFW and miniaudio are pinned by commit and archive hash.
+Objective-C. All game C++ remains on GCC with C++26 enabled. Apple Clang is
+confined to the platform dependencies that include Apple's SDK headers; there
+is no Apple-Clang C++ fallback or reduced language mode. GLFW and miniaudio are
+pinned by commit and archive hash.
 
 Every build runs the resource-independent format, arithmetic and network tests.
 Linux also runs the OpenGL compositing test on a temporary virtual display.

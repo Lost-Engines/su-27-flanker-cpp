@@ -1856,3 +1856,16 @@ manifest. Packaging rejects unexpected files, including hidden entries, and
 linked staging roots. Only the application, README, validation/build notes and
 licences are installed. CI repeats the resource-independent tests on Linux,
 Windows and macOS; original game data remains outside CI and the packages.
+
+The first [complete hosted build](https://github.com/Lost-Engines/su-27-flanker-cpp/actions/runs/41937111248)
+passed all six GCC configurations on 5 November 2026: Debug and Release on Linux
+x86-64, Windows x86-64 and macOS ARM64. Linux includes the offscreen OpenGL test.
+The published Linux executable also opens the local SCE 1.5 flight and mirrors
+in both rendering modes. macOS imports only system frameworks/libraries; Windows
+imports only system DLLs.
+
+All three published archives match both the release checksum file and GitHub's
+asset digests. Each contains the eight intended runtime/documentation/licence
+files. The release is based on `40a5f69`; subsequent documentation updates do not
+change the tested executable. Physical joystick and original-peer interoperability
+remain separate empirical checks.

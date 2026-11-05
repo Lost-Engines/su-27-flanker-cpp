@@ -1869,3 +1869,44 @@ asset digests. Each contains the eight intended runtime/documentation/licence
 files. The release is based on `40a5f69`; subsequent documentation updates do not
 change the tested executable. Physical joystick and original-peer interoperability
 remain separate empirical checks.
+
+## Prepared landing flights and ECM audit
+
+The final SCE 1.5 pass compares six complete prepared approaches: light, medium
+and heavy fuel loads, a 5 m/s crosswind profile with an initial lateral offset,
+an east–west runway, and a wheels-up failure control. The original navigation,
+attitude controller, flight dynamics, terrain contact and airport eligibility
+run together. **11,134 actor ticks and 89,072 movement substeps match**, including
+all captured actor/heap blocks and selected simulation globals at every tick.
+
+Four flights land on a recognised runway and brake to a stop. The heavy case
+reaches contact at −5 m/s against its strict −4 m/s limit; both engines reject
+it. Both also reject the wheels-up case. The original approach autopilot has no
+autothrottle: the harness supplies a simple recorded pilot speed-control policy,
+gear/flaps, wheel brakes and drag chute. It does not change the game controller.
+Startup is independently compared; these flight checks begin from the same
+captured initial world. They do not prove every possible approach will succeed.
+
+Build the local capture tool with
+`cmake --build build --target flanker_landing_trace`. For example, from this
+repository:
+
+```sh
+./build/flanker_landing_trace /path/to/SCE-1.5 4 4700 0 0 3600 /tmp/landing.mrt 1
+```
+
+Arguments after the installation are airport index, fuel kilograms, wind in
+half-metres/second, initial lateral offset in metres, maximum ticks, output path
+and whether to lower the gear. The output and its CSV contain original state;
+keep them outside Git. The analysis workspace's `verify_landing_flights.py`
+creates all six cases and runs the original x86 comparisons.
+
+The separate ECM/event audit maps both local jammer contributions and the upper
+replication markers. It checks all 256 byte values and compares **768 encoded or
+received C++ actor messages and their final states** with the original. It also
+follows surface-channel clearing into the missile handler for all 33 definitions
+at ages 0, 31 and 32, and checks the distinct AI radar lock-loss notification.
+The analysis report records 4,257 checks with no mismatches. Original unit
+teardown and dead-radar battery iteration are included; AI line of sight remains
+a supplied input in those focused cases. No simulation correction was required
+by either pass. Large native traces remain local and are excluded from CI.

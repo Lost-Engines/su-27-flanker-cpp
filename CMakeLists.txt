@@ -176,6 +176,9 @@ target_link_libraries(flanker_network_socket_mission_check PRIVATE flanker_netwo
 add_executable(flanker_mission_trace tools/mission_trace.cpp)
 configure_first_party(flanker_mission_trace)
 target_link_libraries(flanker_mission_trace PRIVATE flanker_core)
+add_executable(flanker_landing_trace tools/landing_trace.cpp)
+configure_first_party(flanker_landing_trace)
+target_link_libraries(flanker_landing_trace PRIVATE flanker_core)
 
 add_executable(flanker_run_mission tools/run_mission.cpp)
 configure_first_party(flanker_run_mission)

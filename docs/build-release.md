@@ -29,6 +29,10 @@ SHA-256 checksums, under a commit-specific release tag. Debug packages and test
 reports are retained as short-lived workflow artifacts. A slower older build
 cannot replace a newer release. Pull requests only build and test. A manual run
 can publish the selected master commit after the same checks pass.
+Once all three packages and their checksums are published, older published
+releases and their downloads are retired. The newest release, drafts and Git
+tags are retained, matching Darker C++ and TFX C++. A failed build or upload
+leaves the previous release available.
 
 To reproduce a portable Linux package locally:
 

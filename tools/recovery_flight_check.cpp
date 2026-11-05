@@ -4,7 +4,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_recovery_flight_check INSTALL MISSION"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_recovery_flight_check ASSETS MISSION"}; }
     game_data data{argv[1]}; auto scenario{decode_mission(read_file(argv[2]))}; scenario.header[14] |= 4;
     simulation::mission_runtime live{data,scenario};
     auto const advance{[&](int ticks) { for(int i{0}; i < ticks * 8; ++i) { live.step(); } live.take_events(); }};

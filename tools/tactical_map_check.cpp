@@ -5,7 +5,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_tactical_map_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_tactical_map_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; auto const file{read_file(argv[2],1024U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(),magic.end()} != "MAP1") { throw format_error{"not a MAP1 fixture"}; } std::array<size_t,3> cases{};
     while(r.remaining()) {

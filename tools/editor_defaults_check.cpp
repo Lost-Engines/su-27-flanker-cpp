@@ -4,7 +4,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_editor_defaults_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_editor_defaults_check ASSETS FIXTURE"}; }
     game_data const data{argv[1]}; auto const raw{read_file(argv[2])}; binary_reader reader{binary_view{raw}};
     auto const magic{reader.take(4)}; if(std::string{magic.begin(),magic.end()} != "EDF1") { throw format_error{"invalid fixture"}; }
     if(!std::ranges::equal(editor::default_header(),reader.take(39))) { throw format_error{"header defaults differ"}; }

@@ -6,7 +6,7 @@ int main(int argc,char **argv) {
   using namespace flanker;
   size_t count{0};
   try {
-    if(argc != 4) { throw std::invalid_argument{"usage: flanker_network_actor_check INSTALL FIXTURE ALLOCATION_BASE"}; }
+    if(argc != 4) { throw std::invalid_argument{"usage: flanker_network_actor_check ASSETS FIXTURE ALLOCATION_BASE"}; }
     game_data const data{argv[1]}; auto const raw{read_file(argv[2],256U*1024U*1024U)}; binary_reader in{binary_view{raw}};
     if(in.read<uint32_t>() != 0x3343414e) { throw format_error{"not an NAC3 fixture"}; }
     auto const blob{[&]() { auto const n{in.read<uint32_t>()}; auto const b{in.take(n)}; return bytes(b.begin(),b.end()); }};

@@ -102,7 +102,7 @@ std::optional<flight::joystick_sample> sample_joystick(game_settings const &s) {
   for(int j{0}; buttons && j < std::min(count,4); ++j) { if(buttons[j] == GLFW_PRESS) { result.buttons |= s.buttons[static_cast<size_t>(j)]; } }
   return result;
 }
-settings_menu::settings_menu(game_data const &data,game_settings const &current) : value{current},small{data.cockpit_archive.at("font8x8.fnt")},large{data.cockpit_archive.at("font8x16.fnt")} {}
+settings_menu::settings_menu(game_data const &data,game_settings const &current) : value{current},small{data.cockpit_resources.at("font8x8.fnt")},large{data.cockpit_resources.at("font8x16.fnt")} {}
 bool calibrate_joystick(game_settings &settings) {
   auto copy{settings}; copy.joystick = true; auto const sample{sample_joystick(copy)};
   if(!sample) { return false; }

@@ -10,7 +10,7 @@ namespace flanker {
 class mission_editor {
 public:
   enum class action { none, back, fly };
-  mission_editor(game_data const &data,std::filesystem::path const &directory,mission source,bool fresh = false);
+  mission_editor(game_data const &data,mission source,bool fresh = false);
   action update(window const &input);
   void draw(framebuffer &target);
   mission const &value() const { return scenario; }

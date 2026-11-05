@@ -12,8 +12,8 @@ bytes read(std::ifstream &stream, size_t n) {
 }
 int main(int argc, char const *const *argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_explosion_check INSTALLATION FIXTURES"}; }
-    executable const image{find_file(argv[1], "fsim.lbb")}; std::ifstream stream{argv[2], std::ios::binary};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_explosion_check ASSETS FIXTURES"}; }
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"}; std::ifstream stream{argv[2], std::ios::binary};
     auto const magic{read(stream,4)}; bool const online{magic==bytes{'E','X','P','2'}};
     if(!online && magic!=bytes{'E','X','P','1'}) { throw format_error{"not an EXP1/EXP2 fixture"}; } size_t count{0};
     while(stream.peek() != std::char_traits<char>::eof()) {

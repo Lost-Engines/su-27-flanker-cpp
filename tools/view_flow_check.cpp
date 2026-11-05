@@ -8,14 +8,14 @@ struct flight_view_probe { static auto const &state(flight_view const &view) { r
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_view_flow_check INSTALL MISSION"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_view_flow_check ASSETS MISSION"}; }
     game_data data{argv[1]}; auto source{decode_mission(read_file(argv[2]))}; source.header[14] &= ~2U;
     bool found{false};
     for(auto &a : source.aircraft) { if(a.skills[0] == 4) { a.flags &= ~64U; a.start_tick = 64; found = true; } }
     if(!found) { throw format_error{"test mission needs a player flight"}; }
     auto other{source.aircraft.front()}; other.start_tick = 0; other.skills = {1,1,1,1}; other.wing_size_index = 0; other.flags &= ~64U;
     for(auto &w : other.route) { w.position[0] += 20000; } source.aircraft.push_back(other);
-    simulation::mission_runtime run{data,source}; flight_view view{data,argv[1]}; framebuffer frame;
+    simulation::mission_runtime run{data,source}; flight_view view{data}; framebuffer frame;
     auto const check{[](bool value,char const *message) { if(!value) { throw format_error{message}; } }};
     auto const events{[&] { for(auto const &event : run.take_events()) { view.event(event); } }};
     auto const key{[&](uint32_t code) { run.key(code); run.key(code | 128U); events(); }};

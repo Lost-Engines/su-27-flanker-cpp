@@ -1,7 +1,10 @@
 # Validation
 
-Tests use synthetic malformed files and an optional external installation. No
-original game assets are test fixtures in this repository.
+Tests use synthetic malformed files and the bundled SCE 1.5 resources. CTest
+checks all models, both terrain libraries, cockpit images/fonts, sounds, editor
+labels and 208 missions, plus resource discovery and a short simulation run.
+Original executable captures used for the historical comparisons remain local
+to the analysis project. Comparison tools take the bundled `assets` directory.
 
 The complete application now connects flight and combat, mission selection and
 authoring, live cockpit instruments, flat and smooth rendering, sound, saved
@@ -79,7 +82,7 @@ The fixtures combine recorded flight states with boundary and constructed cases.
 AddressSanitizer and UndefinedBehaviorSanitizer also pass the complete suite.
 These comparisons do not yet validate a complete interactive flight session.
 
-`flanker_flight_check INSTALLATION FIXTURES` reads a local FFC1 conformance file.
+`flanker_flight_check ASSETS FIXTURES` reads a local FFC1 conformance file.
 Each record contains a 32-bit operation, input length, output length, input bytes
 and expected output bytes, all little endian. Test material is generated in the
 analysis workspace and is not shipped. It retains no executable code and never
@@ -104,10 +107,10 @@ All 18,342 match the independently x86-verified reference. The full flight and
 geography fixture suites, a 100-second takeoff sequence and repository checks
 also pass AddressSanitizer and UndefinedBehaviorSanitizer.
 
-`flanker_simulate INSTALLATION MISSION TICKS [neutral|takeoff|turn] [STATE_FILE]`
+`flanker_simulate ASSETS MISSION TICKS [neutral|takeoff|turn] [STATE_FILE]`
 runs these flight stages without a window and prints CSV telemetry. Its optional
 FPT1 trace records the player state, mapped globals and events once per main tick.
-`flanker_geography_check INSTALLATION` accepts line-based height, segment and
+`flanker_geography_check ASSETS` accepts line-based height, segment and
 airport queries for the local comparison harness.
 
 This runner is a flight integration tool. Formation startup, runway reservations,
@@ -147,7 +150,7 @@ that the original always smooths it.
 `--flight` connects keyboard input, 16 Hz main updates, 128 Hz movement, the world
 renderer and live cockpit instruments. An isolated software-OpenGL X11 test
 checks opening the flight window, controls, pause, keypad look, capture and exit.
-`flanker_render_flight INSTALLATION MISSION TICKS OUTPUT.ppm [X_STEPS Y_STEPS]`
+`flanker_render_flight ASSETS MISSION TICKS OUTPUT.ppm [X_STEPS Y_STEPS]`
 provides a deterministic local capture path. `flanker_hud_check`,
 `flanker_instrument_check`, `flanker_hdd_check` and `flanker_instrument_pixels`
 read local HDC1, GDC1, HDD1 and IPX2 fixture files respectively; none of those fixtures are distributed.
@@ -182,7 +185,7 @@ now seed those neighbouring bytes as well as checking continuous flights.
 
 The original waypoint-skip loop can run forever if a route contains only takeoff
 and landing points. This reconstruction reports that invalid route instead.
-`flanker_navigation_check INSTALLATION FIXTURES` reads the local NAV1 fixtures.
+`flanker_navigation_check ASSETS FIXTURES` reads the local NAV1 fixtures.
 The simulation tool also accepts `route`, `return` and `modes` profiles;
 `flanker_render_flight` accepts a final navigation mode after its two look offsets.
 
@@ -194,7 +197,7 @@ composition match 12,000 original-code cases. These compare all supplied globals
 colour records, callback decisions and uploaded palette bytes, including boundary
 times around midnight, dawn and dusk. Both the complete fixture suite and the
 325 cockpit pixel frames pass AddressSanitizer and UndefinedBehaviorSanitizer.
-`flanker_lighting_check INSTALLATION FIXTURES` reads the local LIT1 fixtures.
+`flanker_lighting_check ASSETS FIXTURES` reads the local LIT1 fixtures.
 
 The flight preview now uses the mission clock for sky and terrain colours,
 sun direction, building lights and cockpit brightness. Positive and negative G
@@ -211,7 +214,7 @@ sun visibility and glare (4,000), cloud creation (1,846) and cloud repetition
 retained final poses. This suite, all 21 scene frames and the 325 cockpit frames
 also pass AddressSanitizer and UndefinedBehaviorSanitizer. These cases use native-verified fixtures; the C++ comparison
 covers the rendering fields rather than the original allocator's bookkeeping.
-`flanker_environment_check INSTALLATION FIXTURES` reads the local ENV1 file.
+`flanker_environment_check ASSETS FIXTURES` reads the local ENV1 file.
 
 The flight renderer reads cloud type, altitude and random seed from the mission.
 As in the original, only light-cloud weather creates this seven-model layer;
@@ -230,7 +233,7 @@ surfaces, exhaust and the player pose cache. Another 2,500 cases check effect ag
 and scaling, and 4,000 check surface-mount slew and muzzle-flash consumption. The
 comparison retains every supplied record byte, including fields left untouched.
 Aircraft turret aiming and complete surface weapon-mount integration are separate.
-`flanker_animation_check INSTALLATION FIXTURES` reads the local APM1 fixtures.
+`flanker_animation_check ASSETS FIXTURES` reads the local APM1 fixtures.
 
 The smoke renderer matches 4,000 native cases and 7,928 queued polygons: strip
 vertices, clipping, material colours, depth, fade patterns and draw-time shortening
@@ -253,7 +256,7 @@ subject filtering, reference ownership, weapon handoff, destroyed-subject delays
 orbit and zoom limits, chase damping, tower search and fallback flyby placement.
 The original x86 entry points are `0x426f60`, `0x427010`, `0x40b840`, `0x40b4d0`,
 `0x42d690`, `0x42d150`, `0x42ce90`, `0x42cd00` and `0x4459b3`.
-`flanker_camera_check INSTALLATION FIXTURES` reads the local CAM1 fixture.
+`flanker_camera_check ASSETS FIXTURES` reads the local CAM1 fixture.
 
 The interactive flight preview now connects F1/F2/F3/F6 and the external-view
 keypad controls. Player geometry uses the verified appearance writer with live
@@ -280,7 +283,7 @@ and 2,100 definition selections. They cover all 68 weapon definitions, empty
 launchers, signed quantities, selection priority and the different failure rules
 of the two selectors. Aircraft rendering now respects the pylon layout's slot
 count. Numbered Su-27 liveries use the base Su-27 definition and their own models.
-`flanker_payload_check INSTALLATION FIXTURES` reads PYL1 fixtures.
+`flanker_payload_check ASSETS FIXTURES` reads PYL1 fixtures.
 
 The actor registry and offline main-tick coordinator match 12,144 native-backed
 cases. These include 64 registration/removal sequences with every intermediate
@@ -289,7 +292,7 @@ All supplied actor, global, task and list-node bytes are compared, together with
 allocation counts, returned actor IDs and ordered callbacks. Spawn during a tick,
 retirement, mission-status changes, broadcast and recursively queued events are
 covered. Both suites also pass address and undefined-behaviour sanitizers.
-`flanker_world_state_check INSTALLATION FIXTURES` reads WST1 fixtures.
+`flanker_world_state_check ASSETS FIXTURES` reads WST1 fixtures.
 
 Actor-specific tick, movement, placement, logging and event handlers are supplied
 at the test boundary. The coordinator is ready for those implementations; this
@@ -308,7 +311,7 @@ nonzero data so that untouched fields are tested too.
 AI movement matches another 4,800 original cases: 1,600 each for legacy Q14
 movement, fine Q17 movement and display interpolation. These retain the original
 angular damping, integer wrapping and basis correction. Both fixture suites pass
-address and undefined-behaviour sanitizers. `flanker_aircraft_check INSTALLATION
+address and undefined-behaviour sanitizers. `flanker_aircraft_check ASSETS
 FIXTURES` reads the local ASU1 and AIM1 files. All 16,000 camera cases also pass
 after extending the shared state reader to support Q17 bases.
 
@@ -330,7 +333,7 @@ The original constructor chain and waypoint functions execute without hooks.
 AI bank control, levelling, altitude changes, turns, waypoint passage and route
 following match 9,600 original cases. The comparisons cover complete actor
 records, including both precision levels of the orientation basis, phase changes,
-steering requests and return values. `flanker_ai_navigation_check INSTALLATION
+steering requests and return values. `flanker_ai_navigation_check ASSETS
 FIXTURES` reads AIN1 fixtures. Both suites pass address and undefined-behaviour
 sanitizers. Mission placement still needs integration; these results cover the named routines.
 
@@ -342,7 +345,7 @@ constructed original-code cases and all 1,296 preparation snapshots captured
 from AIR6 and GENERAL3 in the running original game. Complete actor/global bytes
 and endurance/waypoint callback events are compared. Terrain maximum traversal
 and climb lookahead match another 8,000 cases across both MAP and MAP0.
-`flanker_ai_update_check INSTALLATION FIXTURES` reads AIP1 and ATT1 fixtures.
+`flanker_ai_update_check ASSETS FIXTURES` reads AIP1 and ATT1 fixtures.
 
 Runway reservation, approach alignment, takeoff and landing match 7,800 native
 cases, covering 77 combinations of phases and transitions. These include runway
@@ -391,7 +394,7 @@ Checks cover all supplied actors and tables, reference ownership, weapon slots,
 lock timers and ordered events. Target searches execute real list traversal and
 formation exclusions. Controlled visibility/random inputs and recorded gun,
 missile and projectile-creation interfaces isolate decision behaviour from the
-remaining weapons integration. `flanker_ai_combat_check INSTALLATION FIXTURES`
+remaining weapons integration. `flanker_ai_combat_check ASSETS FIXTURES`
 reads AIC1 fixtures. This suite also passes address and undefined-behaviour
 sanitizers.
 
@@ -520,8 +523,8 @@ Local fixture checksums:
 - `player-systems.psy` (`PSY1`): `a1f37232373421b7e6096d225f1f4227e9c440bdf3845bf5b6c11a4bfcb324f8`.
 
 The checkers are `flanker_player_start_check` and `flanker_player_systems_check`;
-both accept the original installation directory and a local fixture path.
-Original captures and assets are not included in this repository.
+both accept the bundled asset directory and a local fixture path.
+Original captures remain in the separate analysis project; the required game resources are now bundled.
 
 
 ## Complete player updates and object contact
@@ -554,7 +557,7 @@ Local checkers and fixtures:
 - `flanker_object_contact_check`: OBC1, SHA256 `f3f4fc54cc2204498724b675ada5e07b0b28e6bc9d40cfde61ced5d924a1329f`.
 - `flanker_collision_schedule_check`: CQS1, SHA256 `bf1db8ab72183b11162ea596307f6b38dea10c5c74d59e9aa944a8f35a6d8b08`.
 
-Each takes an installation directory and a fixture path. Fixtures remain in the
+Each takes the bundled asset directory and a fixture path. Fixtures remain in the
 local analysis workspace.
 
 
@@ -578,7 +581,7 @@ creating an object's collision basis. Rendering and collision poses are distinct
 in that path. The in-memory cache keeps changed cells for the mission; original
 disk-cache eviction and save-file integration are separate work.
 
-`flanker_scenery_check INSTALLATION FIXTURES` reads local SCY1 captures:
+`flanker_scenery_check ASSETS FIXTURES` reads local SCY1 captures:
 
 - `scenery.scy`: `3c279d243808c4794ea38694a7e7a4b566a15bc5160e0838f0ca2a0fc9e6eecb`.
 - `scenery-resources.scy`: `c6571d160c92899deb53c9bea988c7bac9ea76fcc93a13d18ac26f043da21e01`.
@@ -602,7 +605,7 @@ speed uses integer square root; subsequent updates use the original approximate
 distance. Collision outcomes are supplied and explosion requests recorded.
 
 All these comparisons pass address and undefined-behaviour sanitizers. Local
-checkers take the installation directory and fixture path:
+checkers take the bundled asset directory and fixture path:
 
 - `flanker_bomb_check`: BMB1, SHA256 `a0c5753d0d625f0ae2455efd5f03c6aed48d9faba98820cfb673e2269a3b1590`.
 - `flanker_bomb_sequence_check`: BMS1, SHA256 `065c3833de203b72449374a59d486f846a8a98a3f4762d8479a7f133806adcc6`.
@@ -700,7 +703,7 @@ clipping, distance scaling and the stationary actor's 4,800-tick lifetime.
 Allocation and final drawing are observed boundaries; this suite checks geometry
 and queue records rather than final pixels. Both normal and sanitizer builds pass.
 
-`flanker_plume_check INSTALLATION FIXTURES` reads local PLM1 captures, SHA256
+`flanker_plume_check ASSETS FIXTURES` reads local PLM1 captures, SHA256
 `a160455c946b60577a11fce65300b3aa9954392730fde9d76eea84e25d47541d`.
 
 ## Player sensors and weapon deployment
@@ -841,7 +844,7 @@ The ordinary and sanitizer builds pass the same local EJC1 fixture, SHA-256
 
 ## Joined mission runtime
 
-`flanker_run_mission INSTALL MISSION [TICKS]` runs the complete offline actor
+`flanker_run_mission ASSETS MISSION [TICKS]` runs the complete offline actor
 world without a window. Player flight, timed mission launches, AI, surface
 batteries, weapon deployment, projectile flight, collision, damage, destruction,
 ejection and scenery changes now share one state and one allocation/lifetime
@@ -885,7 +888,7 @@ matches **7,000** native cases, including every supplied state byte after the
 pose writer. This covers player aircraft, turret-capable AI and all 30 surface
 definitions; it does not establish whole-frame equivalence.
 
-`flanker_render_mission INSTALL MISSION TICKS OUTPUT.ppm [CAMERA [HUD_MODE]]`
+`flanker_render_mission ASSETS MISSION TICKS OUTPUT.ppm [CAMERA [HUD_MODE]]`
 advances and renders the joined simulation without a display. All 52 missions
 pass startup captures with four cameras and all six combat/navigation HUD modes
 (**468 cases**). Delayed player launches display a waiting clock until their
@@ -958,13 +961,13 @@ The F10 controller matches 3,000 original key operations, 6,000 symbol/projectio
 picking states and 1,000 complete contact-list traversals. These include player
 radar and EO contacts, RWR, shared side contacts, friendly actors and the mission
 flag that reveals all objects. The original overlapping-symbol selection order
-is retained. `flanker_tactical_map_check INSTALL FIXTURE` reads the local MAP1
+is retained. `flanker_tactical_map_check ASSETS FIXTURE` reads the local MAP1
 fixture (SHA-256 `9c2f3a1c73bc0c23d3159adc455da216b2c7ef0377021b731908d4cc7e60f5c5`).
 All 10,000 cases also pass ASan and UBSan.
 
 Map palette initialiser locations were independently checked against all 708
 colour bytes produced by the original palette routine. The clock face and digit
-sprites are read from the selected installation, including the Windows palette
+sprites are read from the bundled resources, including the Windows palette
 offset on the embedded clock bitmap. A live mission map frame passes sanitizers;
 full map framebuffer equality, object-label text and the native accelerated map
 clock have not yet been compared. Terrain rendering has its own original-code
@@ -972,7 +975,7 @@ comparisons.
 
 ## Desktop mission selection
 
-The portable browser reads all 52 missions from the selected 1.5 installation,
+The portable browser reads the 52 original missions and 156 bonus missions in the bundle,
 including original title, full briefing and header classification. A virtual X11
 display check selects a training mission, enters flight, returns to the browser
 and exits normally. This replaces the Windows editor's mission-opening step; it
@@ -981,7 +984,7 @@ check also exercises F10, map zoom and mouse selection.
 
 ## Rear-view mirrors and remaining cockpit widgets
 
-`flanker_mirror_check INSTALL FIXTURE` matches 1,200 native cases across seven
+`flanker_mirror_check ASSETS FIXTURE` matches 1,200 native cases across seven
 retained mirror resources. The comparison covers projection, reflected camera
 position/basis, inverse transforms, clipped placement and every masked output
 pixel. Its MIR1 fixture has SHA-256
@@ -1004,7 +1007,7 @@ widget cache behaviour are not established by these component comparisons.
 The C++ event constructor and FM10 codec match 5,000 native actor snapshots and
 200 complete files. Another 1,600 native editor sequences match participants,
 weapon ownership, damage and expiry rows, player-flight membership, filters and
-all eight totals. `flanker_debrief_check INSTALL FIXTURE` uses the local DBF1
+all eight totals. `flanker_debrief_check ASSETS FIXTURE` uses the local DBF1
 fixture (SHA-256 `37e4072bb079033afa0384ed79639467bef8f5d35f760a68bf8f4128711fbbce`).
 The full suite and a live S_LEAD_5 flight pass ASan/UBSan. All 52 installed missions
 complete ten simulated minutes with live log capture and file round trips.
@@ -1115,7 +1118,7 @@ interface in the destroyed-object cases.
 
 The mission runtime now records this history during combat and accepts it on
 load. The native blast loader's differing radius units for cell bounds and object
-tests are retained. `flanker_scenery_history_check INSTALL FIXTURE` reads local
+tests are retained. `flanker_scenery_history_check ASSETS FIXTURE` reads local
 HST1 captures, SHA256
 `f5f99117ff4b43a7b1a7d76a3ae560c81ba643a5dd79fc76c8ac9d4116141d8a`.
 These component checks do not establish complete saved-mission export.
@@ -1275,7 +1278,7 @@ use the original noon/Russia header and 20°C, 1013-mb weather defaults. A start
 player flight is a convenience of the portable UI. Existing missions retain
 records that the UI does not edit.
 
-`flanker_editor_route_check INSTALL FIXTURE` matches **8,000** complete native
+`flanker_editor_route_check ASSETS FIXTURE` matches **8,000** complete native
 `SU27.EXE` `0x416fd0` route corrections. Cases cover all 40 aircraft choices,
 0–32 waypoints, invalid selections, action correction, airport snapping,
 cruise defaults, altitude/speed/Mach limits, modified flags and map invalidation
@@ -1292,7 +1295,7 @@ hard landings remain editable; external-view, recovery and map-visibility switch
 are disabled above Training classification (`0x428c5d`). These static handler
 checks do not constitute exhaustive native UI event comparisons.
 
-`flanker_editor_defaults_check INSTALL FIXTURE` compares the complete header and
+`flanker_editor_defaults_check ASSETS FIXTURE` compares the complete header and
 weather from constructors `0x425f60` and `0x411db0`, including derived atmosphere
 words. The unused weather word uses zero-initialised storage. EDF1:
 `7d3c92100b01862260765bb47522a81c8acf8db5e54d733c8dbfe97d578b905f`.
@@ -1335,7 +1338,7 @@ scene rendering remains a separate integration task.
 
 ## Per-frame actor presentation
 
-`flanker_presentation_check INSTALL FIXTURE` compares **1,600** complete original
+`flanker_presentation_check ASSETS FIXTURE` compares **1,600** complete original
 pre-draw passes: the main-list loop at `0x438b2f`, 4,262 virtual calls and the
 animation globals at `0x438b6d`. Player, AI and generic moving objects copy their
 simulation transforms into the separate display transforms. The player's
@@ -1400,7 +1403,7 @@ All 36 captures and final RNG states also match under ASan/UBSan.
 The combat mission reaches 54 changed scenery cells. The repeated 400-tick
 combat frames visibly vary while the simulation is held still.
 
-`flanker_material_check INSTALL FIXTURE` matches **12,000** original flat and
+`flanker_material_check ASSETS FIXTURE` matches **12,000** original flat and
 normal-lit colour results with default, monochrome and TV palettes. Both TV
 material paths apply the intensity table before shade selection. Original
 five-bit family indices can spill beyond the sixteen-byte intensity table into
@@ -1475,7 +1478,7 @@ are not yet connected; these results do not establish working multiplayer.
 
 ## Network actor messages
 
-`flanker_network_actor_check INSTALL FIXTURE ALLOCATION_BASE` matches **10,240**
+`flanker_network_actor_check ASSETS FIXTURE ALLOCATION_BASE` matches **10,240**
 original encoding/decoding calls across base and moving actors, aircraft, remote
 aircraft, surface units, guided missiles, bombs, ballistic shots, shape effects
 and ejecting pilots. Every change-mask byte is exercised twice per layout.
@@ -1500,7 +1503,7 @@ not yet exercise complete network missions.
 
 ## Remote aircraft motion
 
-`flanker_remote_aircraft_check INSTALL FIXTURE` matches **10,000** original
+`flanker_remote_aircraft_check ASSETS FIXTURE` matches **10,000** original
 transitions across construction, tick, coarse movement, fine movement and
 destruction-event handling. Entire supplied actor and global records match,
 including untouched bytes. Cases exercise random valid attitudes, velocity
@@ -1517,7 +1520,7 @@ transitions do not establish complete host/client interoperability.
 
 ## Session messages and clocks
 
-`flanker_session_protocol_check INSTALL FIXTURE` matches **21,000** original
+`flanker_session_protocol_check ASSETS FIXTURE` matches **21,000** original
 operations: 12,000 initialisation/timestamp/clock transitions, 5,000 marker scans
 and 4,000 consecutive mixed-reliability buffer operations. Comparisons include
 all supplied state, byte-exact packets, recipients, delivery mode, flush order,
@@ -1565,7 +1568,7 @@ discovery, IPX packet padding or complete mission synchronisation.
 
 ## Actor replication and creation
 
-`flanker_actor_replication_check INSTALL FIXTURE` matches **8,048** original
+`flanker_actor_replication_check ASSETS FIXTURE` matches **8,048** original
 operations: all 256 factory class bytes repeated eight times, 3,000 explicit-ID
 registrations and 3,000 receive dispatches. Checks compare every supplied and
 live allocated byte, allocation order, input consumption, callback order and
@@ -1590,7 +1593,7 @@ reproduced; weapon definitions contain zero IDs in the file before it runs.
 
 ## Session command dispatch
 
-`flanker_session_commands_check INSTALL FIXTURE` matches **6,400** original
+`flanker_session_commands_check ASSETS FIXTURE` matches **6,400** original
 transitions: 25 command selectors across all 256 combinations of session flags.
 All supplied and live allocated bytes, input consumption, allocation order,
 callback order and full actor-update replies are compared. Native field parsing,
@@ -1616,7 +1619,7 @@ Session command parsing alone does not establish host/client interoperability.
 
 ## Host synchronisation and world updates
 
-`flanker_session_flow_check INSTALL FIXTURE` matches **4,000** native transitions:
+`flanker_session_flow_check ASSETS FIXTURE` matches **4,000** native transitions:
 1,000 each for host join stages, main world updates, contact broadcasts and
 received packet dispatch. Every supplied state byte, sent packet, pending buffer,
 peer query, timer request and clock adjustment is compared. Native actor encoders
@@ -1643,7 +1646,7 @@ NSF1 SHA-256:
 
 ## Network actor lifecycle, contacts and recordings
 
-`flanker_world_network_check INSTALL FIXTURE` matches **9,000** original
+`flanker_world_network_check ASSETS FIXTURE` matches **9,000** original
 transitions: actor creation/removal, ownership-event forwarding, shared-contact
 insertion/update, local/remote expiry and the host blast list. All supplied and allocated bytes,
 logs, outgoing packets and pending buffers match. The native registry, encoders,
@@ -1727,7 +1730,7 @@ client loader reads aircraft locally and receives the rest of the world from
 its host. A separate complete host-loader example also matches, including
 reserved multiplayer slots and the startup task ordering.
 
-`flanker_network_mission_check INSTALL MISSION [TICKS]` joins two runtimes,
+`flanker_network_mission_check ASSETS MISSION [TICKS]` joins two runtimes,
 advances them, constructs scenes, records both participants and checks playback.
 All **201 non-recorded missions** pass **512 ticks per peer**: **205,824 peer
 ticks**. Comparison covers player flight/controls/progress/health/RNG and every
@@ -1752,7 +1755,7 @@ these 21 cases are not claimed as lossless original-format round trips.
 
 `flanker_network_socket_check` binds three peers only to 127.0.0.1 and checks
 64 reliable exchanges, broadcasts and departures. Release and ASan/UBSan pass.
-`flanker_network_socket_mission_check INSTALL MISSION` joins complete missions
+`flanker_network_socket_mission_check ASSETS MISSION` joins complete missions
 over loopback UDP, then checks 32 seconds of synchronised flight, reliable
 snapshot progression, bounded clock catch-up and host departure. Free flight,
 air-to-air and close-air-support missions pass the Release check; close air support

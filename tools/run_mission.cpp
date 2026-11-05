@@ -5,7 +5,7 @@
 
 int main(int argc,char **argv) {
   try {
-    if(argc < 3 || argc > 5) { std::cerr << "Usage: flanker_run_mission INSTALL MISSION [TICKS [DEBRIEF]]\n"; return 2; }
+    if(argc < 3 || argc > 5) { std::cerr << "Usage: flanker_run_mission ASSETS MISSION [TICKS [DEBRIEF]]\n"; return 2; }
     flanker::game_data data{argv[1]}; auto const mission{flanker::decode_mission(flanker::read_file(argv[2]))};
     flanker::simulation::mission_runtime runtime{data,mission}; int const ticks{argc > 3 ? std::stoi(argv[3]) : 960};
     size_t events{runtime.take_events().size()}, maximum{0};

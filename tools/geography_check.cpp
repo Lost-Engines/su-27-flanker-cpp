@@ -5,7 +5,7 @@
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 2) { throw std::invalid_argument{"usage: flanker_geography_check INSTALLATION"}; }
+    if(argc != 2) { throw std::invalid_argument{"usage: flanker_geography_check ASSETS"}; }
     flanker::game_data const data{argv[1]};
     flanker::flight::terrain_queries const terrain{data.terrain};
     flanker::flight::airports const airports{data.image};

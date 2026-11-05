@@ -7,7 +7,7 @@
 namespace flanker {
 class debrief_menu {
 public:
-  debrief_menu(game_data const &data,std::filesystem::path const &directory,debrief_log const &log);
+  debrief_menu(game_data const &data,debrief_log const &log);
   bool update(window const &input); // True returns to the paused flight.
   void draw(framebuffer &target) const;
 private:

@@ -15,7 +15,7 @@ bytes read(std::ifstream &stream, size_t count) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ai_ground_attack_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ai_ground_attack_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; angle_table angles; auto const raw_angles{data.image.read(0x462658, 514)};
     for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw_angles}.read<uint16_t>(i * 2); }
     flight::terrain_queries const terrain{data.terrain};

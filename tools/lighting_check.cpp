@@ -43,7 +43,7 @@ void store_keyframe(state &e, uint32_t address, colour_keyframe const &frame) {
 }
 
 int main(int argc, char const *const *argv) try {
-  if(argc != 3) { throw std::invalid_argument{"usage: flanker_lighting_check INSTALLATION FIXTURES"}; }
+  if(argc != 3) { throw std::invalid_argument{"usage: flanker_lighting_check ASSETS FIXTURES"}; }
   game_data const data{argv[1]}; time_lighting cycle{data}; auto const file{read_file(argv[2], 256U * 1024U * 1024U)};
   binary_reader r{binary_view{file}}; auto const magic{r.take(4)};
   if(std::string{magic.begin(), magic.end()} != "LIT1") { throw format_error{"not a LIT1 file"}; }

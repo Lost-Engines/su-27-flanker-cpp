@@ -10,7 +10,7 @@
 
 int main(int const argc, char const *const *const argv) {
   if(argc < 8 || argc > 16) {
-    std::cerr << "usage: flanker_render_world INSTALLATION X Y Z PITCH ROLL OUTPUT.ppm [--sky] [--ground] [--environment CASE] [--sun] [--actors]\n";
+    std::cerr << "usage: flanker_render_world ASSETS X Y Z PITCH ROLL OUTPUT.ppm [--sky] [--ground] [--environment CASE] [--sun] [--actors]\n";
     return 2;
   }
   try {

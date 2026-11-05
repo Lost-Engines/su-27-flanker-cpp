@@ -17,7 +17,7 @@ size_t segment(table_type const &table, int32_t const value, size_t index) {
 }
 
 template<typename table_type>
-void read_table(table_type &table, executable const &image, uint32_t const address) {
+void read_table(table_type &table, data_tables const &image, uint32_t const address) {
   auto const raw{image.read(address, table.size() * table[0].size() * 4)};
   binary_reader reader{binary_view{raw}};
   for(auto &row : table) {
@@ -27,7 +27,7 @@ void read_table(table_type &table, executable const &image, uint32_t const addre
 
 } // namespace
 
-engine_tables::engine_tables(executable const &image) {
+engine_tables::engine_tables(data_tables const &image) {
   read_table(aerodynamic_primary, image, 0x4639c8);
   read_table(aerodynamic_secondary, image, 0x463b98);
   read_table(thrust, image, 0x463928);

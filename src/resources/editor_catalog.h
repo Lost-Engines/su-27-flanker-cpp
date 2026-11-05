@@ -1,5 +1,5 @@
 #pragma once
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 #include "resources/mission.h"
 
 namespace flanker {
@@ -21,7 +21,7 @@ struct editor_aircraft {
 };
 class editor_catalog {
 public:
-  explicit editor_catalog(std::filesystem::path const &directory);
+  explicit editor_catalog(data_tables const &image);
   std::array<editor_aircraft,40> aircraft;
 };
 } // namespace flanker

@@ -5,7 +5,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_network_socket_mission_check INSTALL MISSION"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_network_socket_mission_check ASSETS MISSION"}; }
     auto const check{[](bool v,char const *m) { if(!v) { throw format_error{m}; } }};
     game_data data{argv[1]}; auto const mission{decode_mission(read_file(argv[2]))};
     network_peer host{{true,{},10325,0,"127.0.0.1"}},client{{false,"127.0.0.1",host.port(),0,"127.0.0.1"}};

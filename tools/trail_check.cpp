@@ -12,7 +12,7 @@ struct writer {
 }
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_trail_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_trail_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; auto const file{read_file(argv[2])}; binary_reader r{binary_view{file}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(), magic.end()} != "TRL1") { throw format_error{"not a TRL1 file"}; }
     size_t cases{0}, polygons{0};

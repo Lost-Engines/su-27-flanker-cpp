@@ -3,10 +3,10 @@
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 5 && argc != 7 && argc != 8 && argc != 9) { throw std::invalid_argument{"usage: flanker_render_flight INSTALLATION MISSION TICKS OUTPUT.ppm [HEAD_X_STEPS HEAD_Y_STEPS [NAVIGATION_MODE [CAMERA]]]"}; }
+    if(argc != 5 && argc != 7 && argc != 8 && argc != 9) { throw std::invalid_argument{"usage: flanker_render_flight ASSETS MISSION TICKS OUTPUT.ppm [HEAD_X_STEPS HEAD_Y_STEPS [NAVIGATION_MODE [CAMERA]]]"}; }
     flanker::game_data const data{argv[1]};
     auto const mission{flanker::decode_mission(flanker::read_file(argv[2]))};
-    flanker::flight::player player{data, mission}; flanker::flight_view view{data, argv[1]};
+    flanker::flight::player player{data, mission}; flanker::flight_view view{data};
     int const ticks{std::stoi(argv[3])};
     if(ticks < 1 || ticks > 100000) { throw std::invalid_argument{"ticks must be 1 through 100000"}; }
     int const navigation{argc >= 8 ? std::stoi(argv[7]) : 0};

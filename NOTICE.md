@@ -1,4 +1,4 @@
-# Third-party code
+# Credits and licences
 
 The reconstruction uses [GLFW](https://www.glfw.org/) for windows, input and
 OpenGL contexts, and [miniaudio](https://miniaud.io/) for audio output.
@@ -8,5 +8,7 @@ Their original notices accompany the runtime packages under `licenses/`.
 GLFW is distributed under its zlib/libpng licence. Miniaudio offers a choice of
 public-domain dedication and MIT No Attribution; its complete notice is retained.
 
-Original Su-27 Flanker resources are loaded
-from an installation chosen by the player and are not part of this distribution.
+Su-27 Flanker was developed by Eagle Dynamics. The bundled game content comes
+from Squadron Commander's Edition 1.5, including its supplied community bonus
+missions. Original mission briefings and author credits are retained. The resource manifest records the
+source and conversion of each bundled file; see [resource preparation](docs/assets.md).

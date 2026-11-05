@@ -11,7 +11,7 @@ std::string text(address_space const &e,uint32_t const p) {
 }
 }
 
-tactical_map_renderer::tactical_map_renderer(game_data const &data) : data{data}, terrain{data}, clock{data}, font{data.cockpit_archive.at("font8x8.fnt")} {
+tactical_map_renderer::tactical_map_renderer(game_data const &data) : data{data}, terrain{data}, clock{data}, font{data.cockpit_resources.at("font8x8.fnt")} {
   for(uint32_t j{0}; j < atans.size(); ++j) { atans[j] = binary_view{data.image.read(0x462658 + j * 2,2)}.read<uint16_t>(0); }
   auto const raw{data.image.read(0x462c88,256)};
   for(size_t j{0}; j < terrain.parameters.size(); ++j) { terrain.parameters[j] = binary_view{raw}.read<int16_t>(j * 2); }

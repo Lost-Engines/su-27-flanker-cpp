@@ -1,16 +1,16 @@
 #pragma once
 #include <array>
 #include <map>
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 
 namespace flanker {
 
-/// Bounded original-address data records with read-only executable tables.
+/// Bounded original-address data records with read-only bundled tables.
 /// Stored addresses are keys, never host pointers or executable code.
 class address_space {
 public:
-  explicit address_space(executable const &image) : image{image} {}
-  executable const &image;
+  explicit address_space(data_tables const &image) : image{image} {}
+  data_tables const &image;
   std::map<uint32_t, bytes> blocks;
 
   std::span<uint8_t> mutable_bytes(uint32_t address, size_t size) {

@@ -14,7 +14,7 @@ bytes read(std::ifstream &stream, size_t const n) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_player_systems_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_player_systems_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; simulation::weapon_catalogue const weapons{data.image};
     std::ifstream stream{argv[2], std::ios::binary}; if(read(stream, 4) != bytes{'P', 'S', 'Y', '1'}) { throw format_error{"not a PSY1 fixture"}; }
     std::array<size_t, 4> counts{};

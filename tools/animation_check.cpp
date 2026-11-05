@@ -29,7 +29,7 @@ void write_pose(state_record &s, shape_pose const &p) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_animation_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_animation_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; model_animation const animation{data}; auto const file{read_file(argv[2], 512U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(), magic.end()} != "APM1") { throw format_error{"not an APM1 file"}; }
     std::array<size_t, 5> counts{};

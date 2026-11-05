@@ -16,7 +16,7 @@ struct writer {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_hud_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_hud_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]};
     angle_table atans; auto const raw_atans{data.image.read(0x462658, 514)};
     for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{raw_atans}.read<uint16_t>(i * 2); }
@@ -37,7 +37,7 @@ int main(int const argc, char const *const *const argv) {
       instruments::rectangle clip;
       for(auto &value : clip) { value = input.read<int32_t>(); }
       std::array<uint32_t, 2> const fonts{input.read<uint32_t>(), input.read<uint32_t>()}; input.done();
-      auto const commands{instruments::hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), state, data.trigonometry, atans, fonts, clip)};
+      auto const commands{instruments::hud(data.cockpit_resources.at("hsu27hud.dat"), data.cockpit_resources.at("hrdist.dat"), state, data.trigonometry, atans, fonts, clip)};
       writer w; w.put(state.get<uint16_t>(0x47e2dc)); w.put<uint32_t>(static_cast<uint32_t>(commands.size()));
       for(auto const &c : commands) {
         w.put<uint32_t>(static_cast<uint32_t>(c.kind)); w.put(c.colour);

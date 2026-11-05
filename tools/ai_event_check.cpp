@@ -15,7 +15,7 @@ bytes read(std::ifstream &stream, size_t count) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ai_event_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ai_event_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; angle_table angles; auto const raw_angles{data.image.read(0x462658, 514)};
     for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{raw_angles}.read<uint16_t>(i * 2); }
     std::ifstream stream{argv[2], std::ios::binary}; if(read(stream, 4) != bytes{'A', 'I', 'E', '1'}) { throw format_error{"not an AIE1 fixture"}; }

@@ -14,8 +14,8 @@ bytes read(std::ifstream &stream, size_t const n) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_task_check INSTALLATION FIXTURES"}; }
-    executable const image{std::filesystem::path{argv[1]} / "FSIM.LBB"};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_task_check ASSETS FIXTURES"}; }
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"};
     std::ifstream stream{argv[2], std::ios::binary}; if(read(stream, 4) != bytes{'T', 'S', 'K', '1'}) { throw format_error{"not a TSK1 fixture"}; }
     std::array<size_t, 2> counts{};
     while(stream.peek() != std::char_traits<char>::eof()) {

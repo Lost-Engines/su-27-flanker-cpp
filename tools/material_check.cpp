@@ -5,7 +5,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_material_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_material_check ASSETS FIXTURE"}; }
     game_data const data{argv[1]}; auto const bytes{read_file(argv[2])}; binary_view const input{bytes};
     if(bytes.size() < 4 || input.read<uint32_t>(0) != 0x314c434d || (bytes.size() - 4) % 46) { throw format_error{"not an MCL1 material fixture"}; }
     size_t count{0};

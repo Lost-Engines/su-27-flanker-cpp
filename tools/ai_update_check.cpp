@@ -20,10 +20,10 @@ bytes read(std::ifstream &stream, size_t count) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ai_update_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ai_update_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; angle_table angles; auto const angle_bytes{data.image.read(0x462658, 514)};
     for(size_t i{0}; i < angles.size(); ++i) { angles[i] = binary_view{angle_bytes}.read<uint16_t>(i * 2); }
-    archive const alternate_archive{read_file(find_file(argv[1], "map0.lbb"))}; std::map<std::string, terrain_tile> alternate;
+    resource_bank const alternate_archive{std::filesystem::path{argv[1]} / "terrain_legacy"}; std::map<std::string, terrain_tile> alternate;
     for(auto const &[name, b] : alternate_archive.members()) { if(name.ends_with(".map")) { alternate.emplace(name, decode_terrain(b, name)); } }
     std::array<flight::terrain_queries, 2> const terrains{flight::terrain_queries{data.terrain}, flight::terrain_queries{alternate}};
     std::ifstream stream{argv[2], std::ios::binary}; auto const magic{read(stream, 4)}; std::string const format{magic.begin(), magic.end()};

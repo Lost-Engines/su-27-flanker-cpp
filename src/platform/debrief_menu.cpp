@@ -9,9 +9,9 @@ constexpr std::array<std::string_view,4> statuses{"ALL","HITS","DESTROYED","EXPI
 std::string short_text(std::string text,size_t width) { if(text.size() > width) { text.resize(width - 1); text += '~'; } return text; }
 }
 
-debrief_menu::debrief_menu(game_data const &data,std::filesystem::path const &directory,debrief_log const &log)
-  : font{data.cockpit_archive.at("font8x8.fnt")}, heading{data.cockpit_archive.at("font8x16.fnt")}, log{log} {
-  executable const editor{find_file(directory,"su27.exe")};
+debrief_menu::debrief_menu(game_data const &data,debrief_log const &log)
+  : font{data.cockpit_resources.at("font8x8.fnt")}, heading{data.cockpit_resources.at("font8x16.fnt")}, log{log} {
+  auto const &editor{data.editor_image};
   for(size_t j{0}; j < categories.size(); ++j) {
     // The editor indexes these fields separately in its packed 27-byte table.
     uint32_t const offset{static_cast<uint32_t>(j) * 27};

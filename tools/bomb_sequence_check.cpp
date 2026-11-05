@@ -14,7 +14,7 @@ uint32_t word(std::ifstream &stream) { auto const b{read(stream,4)};return binar
 }
 int main(int argc,char const *const *argv) {
   try {
-    if(argc!=3) { throw std::invalid_argument{"usage: flanker_bomb_sequence_check INSTALLATION FIXTURES"}; }
+    if(argc!=3) { throw std::invalid_argument{"usage: flanker_bomb_sequence_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]};flight::terrain_queries const terrain{data.terrain};std::ifstream stream{argv[2],std::ios::binary};
     if(read(stream,4)!=bytes{'B','M','S','1'}) { throw format_error{"not a BMS1 fixture"}; }size_t runs{0},ticks{0},moves{0};
     while(stream.peek()!=std::char_traits<char>::eof()) {

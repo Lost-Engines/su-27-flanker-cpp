@@ -59,7 +59,7 @@ size_t check(world_renderer_probe::result const &got,binary_reader &r) {
 int main(int argc,char const *const *argv) {
   size_t number{0}; uint32_t kind{0};
   try {
-    if(argc!=3) { throw std::invalid_argument{"usage: flanker_alternate_render_check INSTALL FIXTURE"}; }
+    if(argc!=3) { throw std::invalid_argument{"usage: flanker_alternate_render_check ASSETS FIXTURE"}; }
     game_data const data{argv[1]}; world_renderer world{data};
     auto const bytes{read_file(argv[2],256U*1024U*1024U)}; binary_reader r{binary_view{bytes}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(),magic.end()}!="ARC1") { throw format_error{"not an ARC1 fixture"}; }

@@ -12,7 +12,7 @@ void append(bytes &data, uint32_t value) {
 }
 
 int main(int argc, char const *const *argv) try {
-  if(argc != 3) { throw std::invalid_argument{"usage: flanker_navigation_check INSTALLATION FIXTURES"}; }
+  if(argc != 3) { throw std::invalid_argument{"usage: flanker_navigation_check ASSETS FIXTURES"}; }
   game_data const data{argv[1]}; auto const file{read_file(argv[2], 256U * 1024U * 1024U)};
   binary_reader r{binary_view{file}}; auto const magic{r.take(4)};
   if(std::string{magic.begin(), magic.end()} != "NAV1") { throw format_error{"not a NAV1 file"}; }

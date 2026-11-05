@@ -69,7 +69,7 @@ void mission_runtime::implementation::initialise() {
     auto const &m{data.metadata.at(model)}; auto const p{0x47e9a8 + model * 18U};
     e.put<int16_t>(p + 4,m.radius); e.put<int16_t>(p + 6,m.field_02); e.put<int16_t>(p + 8,m.maximum_distance); e.put<uint16_t>(p + 10,m.flags);
     for(uint32_t j{0}; j < 6; ++j) { e.put<uint8_t>(p + 12 + j,m.remaining[j]); }
-    e.put<uint8_t>(p + 15,data.shapes_archive.at(name + ".ssh").at(7));
+    e.put<uint8_t>(p + 15,data.model_resources.at(name + ".ssh").at(7));
     for(uint32_t j{0}; j < 3; ++j) { e.put<int16_t>(std::array<uint32_t,3>{0x480330,0x4808e0,0x480608}[j] + model * 2U,m.extents[j]); }
   }
   // Static initialiser 0x450230 stores the wire ID in each weapon definition.

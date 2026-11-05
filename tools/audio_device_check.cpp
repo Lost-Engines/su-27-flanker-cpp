@@ -5,7 +5,7 @@
 
 int main(int argc,char **argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_audio_device_check INSTALL MISSION"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_audio_device_check ASSETS MISSION"}; }
     flanker::game_data data{argv[1]}; flanker::simulation::mission_runtime mission{data,flanker::decode_mission(flanker::read_file(argv[2]))};
     flanker::audio_output output{data,true,2};
     using event = flanker::simulation::runtime_event;

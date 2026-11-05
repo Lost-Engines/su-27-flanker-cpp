@@ -2,22 +2,12 @@
 
 namespace flanker {
 namespace {
-std::filesystem::path checked_editor(std::filesystem::path const &directory) {
-  auto const path{find_file(directory,"su27.exe")}; auto const bytes{read_file(path)};
-  uint64_t fingerprint{14695981039346656037ULL};
-  for(auto const byte : bytes) { fingerprint = (fingerprint ^ byte) * 1099511628211ULL; }
-  if(bytes.size() != 519680 || fingerprint != 0xb6adbda7a1c758c1ULL) {
-    throw format_error{"the mission editor requires Squadron Commander's Edition 1.5 SU27.EXE"};
-  }
-  return path;
-}
-std::string label(executable const &image,uint32_t address,size_t length) {
+std::string label(data_tables const &image,uint32_t address,size_t length) {
   auto const bytes{image.read(address,length)}; binary_view const view{bytes}; auto text{view.string(0,length)};
   if(auto const end = text.find('\0'); end != std::string::npos) { text.resize(end); } return text;
 }
 }
-editor_catalog::editor_catalog(std::filesystem::path const &directory) {
-  executable const image{checked_editor(directory)};
+editor_catalog::editor_catalog(data_tables const &image) {
   for(size_t i{0}; i < aircraft.size(); ++i) {
     auto &a{aircraft[i]}; auto const pointer{binary_view{image.read(0x45c670 + static_cast<uint32_t>(i) * 4,4)}.read<uint32_t>(0)};
     auto const bytes{image.read(pointer,44)}; binary_view const record{bytes};

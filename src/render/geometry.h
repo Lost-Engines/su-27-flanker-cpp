@@ -4,14 +4,14 @@
 #include <optional>
 #include <vector>
 #include "render/types.h"
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 
 namespace flanker {
 
 class materials {
 public:
-  explicit materials(executable const &image);
-  void remap(executable const &image, uint32_t mapping_address, uint32_t gains_address);
+  explicit materials(data_tables const &image);
+  void remap(data_tables const &image, uint32_t mapping_address, uint32_t gains_address);
   uint8_t flat(uint16_t material, int16_t ambient) const;
   uint8_t normal(uint16_t material, view_context const &view, basis3s const &basis, vector3s const &normal) const;
   std::array<uint8_t, 32> mapping;

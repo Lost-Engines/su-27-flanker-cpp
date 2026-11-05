@@ -8,7 +8,7 @@
 
 int main(int const argc, char const *const *const argv) {
   if(argc < 4 || argc > 6) {
-    std::cerr << "usage: flanker_render_model INSTALLATION MODEL OUTPUT.ppm [--shadow] [--all]\n";
+    std::cerr << "usage: flanker_render_model ASSETS MODEL OUTPUT.ppm [--shadow] [--all]\n";
     return 2;
   }
   try {

@@ -2,12 +2,12 @@
 #include <array>
 #include <cstdint>
 #include "flight/atmosphere.h"
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 
 namespace flanker::flight {
 
 struct engine_tables {
-  explicit engine_tables(executable const &image);
+  explicit engine_tables(data_tables const &image);
   std::array<std::array<int32_t, 7>, 15> aerodynamic_primary;
   std::array<std::array<int32_t, 5>, 9> aerodynamic_secondary;
   std::array<std::array<int32_t, 5>, 8> thrust;

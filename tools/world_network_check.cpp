@@ -8,7 +8,7 @@
 int main(int argc,char **argv) {
   using namespace flanker; size_t count{0};
   try {
-    if(argc!=3) { throw std::invalid_argument{"usage: flanker_world_network_check INSTALL FIXTURE"}; }
+    if(argc!=3) { throw std::invalid_argument{"usage: flanker_world_network_check ASSETS FIXTURE"}; }
     game_data const data{argv[1]}; auto const raw{read_file(argv[2],512U*1024U*1024U)}; binary_reader in{binary_view{raw}};
     if(in.read<uint32_t>()!=0x3157534e) { throw format_error{"not an NSW1 fixture"}; }
     auto const blob{[&]() { auto const n{in.read<uint32_t>()}; auto const b{in.take(n)}; return bytes(b.begin(),b.end()); }};

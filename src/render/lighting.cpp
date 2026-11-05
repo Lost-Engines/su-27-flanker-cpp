@@ -29,7 +29,7 @@ int time_lighting::update(lighting_state &s, int32_t time, std::function<void()>
     while(index < times.size() && times[index].tick < time) { ++index; }
     if(index == times.size()) { throw format_error{"clock outside original lighting table"}; }
     for(auto const &[destination, entry] : std::array<std::pair<colour_keyframe *, endpoint const *>, 2>{{{&s.first, &times[index - 1]}, {&s.last, &times[index]}}}) {
-      auto const &raw{data.cockpit_archive.at(entry->name)};
+      auto const &raw{data.cockpit_resources.at(entry->name)};
       if(raw.size() != destination->record.size()) { throw format_error{"invalid time-of-day colour record"}; }
       std::copy(raw.begin(), raw.end(), destination->record.begin()); destination->tick = entry->tick;
     }

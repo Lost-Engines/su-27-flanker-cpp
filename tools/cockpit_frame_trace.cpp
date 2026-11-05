@@ -14,7 +14,7 @@ void blob(std::ostream &out,std::span<uint8_t const> data) { out.write(reinterpr
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 9 || argc > 11) { throw std::invalid_argument{"usage: flanker_cockpit_frame_trace INSTALL MISSION OUTPUT TICKS MODE HEAD_X HEAD_Y BRIGHTNESS [FLAGS: world=1 mirrors=2 seeker=4 target-TV=8] [FRAMES]"}; }
+    if(argc < 9 || argc > 11) { throw std::invalid_argument{"usage: flanker_cockpit_frame_trace ASSETS MISSION OUTPUT TICKS MODE HEAD_X HEAD_Y BRIGHTNESS [FLAGS: world=1 mirrors=2 seeker=4 target-TV=8] [FRAMES]"}; }
     game_data const data{argv[1]}; simulation::mission_runtime run{data,decode_mission(read_file(argv[2]))};
     int const ticks{std::stoi(argv[4])},mode{std::stoi(argv[5])},x{std::stoi(argv[6])},y{std::stoi(argv[7])},brightness{std::stoi(argv[8])};
     unsigned const flags{argc > 9 ? static_cast<unsigned>(std::stoul(argv[9])) : 0};
@@ -33,7 +33,7 @@ int main(int argc,char **argv) {
       e.put(0x481c38,1); e.set_vector(0x481be2,normalise14(vector3s{p.basis[0][0],-8000,p.basis[0][2]}).first);
     }
     int const hx{e.get<int16_t>(0x4631a0)},hy{e.get<int16_t>(0x4631a4)};
-    cockpit_renderer cockpit{data,argv[1]}; cockpit.brightness(brightness);
+    cockpit_renderer cockpit{data}; cockpit.brightness(brightness);
     world_renderer world{data};
     for(int frame_index{0}; frame_index < frames; ++frame_index) {
       std::string const path{frames == 1 ? argv[3] : std::string{argv[3]} + "." + std::to_string(frame_index)};

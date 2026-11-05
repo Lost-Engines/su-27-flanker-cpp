@@ -24,14 +24,14 @@
 #include "render/world.h"
 #include "resources/font.h"
 #include "resources/mission.h"
+#include "resources/validation.h"
 
 int main(int const argc, char const *const *const argv) {
   try {
-    std::optional<std::filesystem::path> supplied;
     std::filesystem::path capture;
     std::string selected{"su27"};
     int scale{0}, frame_limit{0};
-    bool remember{true}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false}, replay{false};
+    bool check_data{false}, model_view{false}, flight_mode{true}, sound{true}, direct_mission{false}, mirrors{false}, replay{false};
     std::string mission_name{"t_freef.mis"};
     std::optional<bool> smooth;
     std::optional<flanker::peer_options> command_network;
@@ -45,8 +45,8 @@ int main(int const argc, char const *const *const argv) {
         }
         return argv[i];
       }};
-      if(option == "--data-dir") {
-        supplied = value();
+      if(option == "--check-data") {
+        check_data = true;
       } else if(option == "--flight") {
         flight_mode = true;
       } else if(option == "--inspect") {
@@ -86,12 +86,10 @@ int main(int const argc, char const *const *const argv) {
         mirrors = true;
       } else if(option == "--no-sound") {
         sound = false;
-      } else if(option == "--no-remember") {
-        remember = false;
       } else if(option == "--help") {
         std::cout << "Su-27 Flanker C++ — reconstruction in progress\n"
-          << "Choose an installed mission and read its briefing before flight.\n"
-          << "--data-dir PATH  Squadron Commander's Edition 1.5 installation\n"
+          << "Choose a mission and read its briefing before flight.\n"
+          << "--check-data     Validate the bundled game resources without opening a window\n"
           << "--mission FILE   Launch a mission directly (skips the briefing browser)\n"
           << "--host           Host the selected mission over IPv4 UDP\n"
           << "--join ADDRESS   Join a host with the selected local mission\n"
@@ -108,7 +106,6 @@ int main(int const argc, char const *const *const argv) {
           << "--capture FILE   Write the last frame as PPM\n"
           << "--mirrors        Enable cockpit rear-view mirrors\n"
           << "--no-sound       Disable audio output\n"
-          << "--no-remember    Do not save the selected installation path\n"
           << "WASD/QE: move camera; drag/arrows: look; M: model/scene; PgUp/PgDn: model; Esc: exit\n";
         return 0;
       } else {
@@ -121,10 +118,11 @@ int main(int const argc, char const *const *const argv) {
     }
     auto settings{flanker::load_settings()}; if(mirrors) { settings.mirrors = true; } mirrors = settings.mirrors;
     if(smooth) { settings.smooth = *smooth; }
-    auto const directory{flanker::select_data_directory(supplied)};
+    auto const directory{flanker::bundled_data_directory()};
     flanker::game_data data{directory,false,settings.smooth};
-    if(remember) {
-      flanker::remember_data_directory(directory);
+    if(check_data) {
+      std::cout << flanker::validate_resources(data, directory) << '\n';
+      return 0;
     }
     if(!data.models.contains(selected)) {
       throw std::invalid_argument{"unknown model: " + selected};
@@ -144,21 +142,14 @@ int main(int const argc, char const *const *const argv) {
         catch(std::exception const &error) { settings.smooth = false; std::cerr << "Smooth renderer unavailable: " << error.what() << "; using flat shading.\n"; }
       }
       frame.backend = settings.smooth ? smooth_scene.get() : nullptr; frame.scene_palette = data.palette;
-      data.select_terrain(directory,legacy,settings.smooth);
+      data.select_terrain(legacy,settings.smooth);
     }};
     configure_rendering(false);
     flanker::world_renderer world{data};
-    flanker::bitmap_font const font{data.cockpit_archive.at("fint8x8.fnt")};
+    flanker::bitmap_font const font{data.cockpit_resources.at("fint8x8.fnt")};
     std::filesystem::path mission_path{mission_name};
     if(!std::filesystem::is_regular_file(mission_path)) {
-      std::filesystem::path mission_directory;
-      for(auto const &entry : std::filesystem::directory_iterator{directory}) {
-        if(entry.is_directory() && flanker::lower_ascii(entry.path().filename().string()) == "mission") {
-          mission_directory = entry.path(); break;
-        }
-      }
-      if(mission_directory.empty()) { throw flanker::format_error{"missing MISSION directory"}; }
-      mission_path = flanker::find_file(mission_directory, mission_name);
+      mission_path = flanker::find_file(directory / "mission", mission_name);
     }
     auto mission{flanker::decode_mission(flanker::read_file(mission_path))};
     if(replay) { configure_rendering(mission.format == "FM10"); }
@@ -194,7 +185,7 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::flight_view> flight;
     if(flight_mode) {
       runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(replay),replay,static_cast<uint8_t>(settings.detail));
-      flight = std::make_unique<flanker::flight_view>(data, directory);
+      flight = std::make_unique<flanker::flight_view>(data);
       runtime->presentation_state().put<uint8_t>(0x4645d0,mirrors ? 3 : 0);
     }
     std::unique_ptr<flanker::audio_output> audio;
@@ -220,7 +211,7 @@ int main(int const argc, char const *const *const argv) {
       configure_rendering(replaying && mission.format == "FM10");
       runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(replaying),replaying,static_cast<uint8_t>(settings.detail));
       runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
-      flight = std::make_unique<flanker::flight_view>(data,directory); flight_notice.clear(); start_audio();
+      flight = std::make_unique<flanker::flight_view>(data); flight_notice.clear(); start_audio();
     }};
     if(command_network) { launch_network(*command_network); }
     start_audio();
@@ -247,7 +238,7 @@ int main(int const argc, char const *const *const argv) {
           if(peer->ready() && !network_runtime) {
             runtime = std::make_unique<flanker::simulation::mission_runtime>(data,launch_mission(false),false,static_cast<uint8_t>(settings.detail),peer->mission_connection());
             runtime->presentation_state().put<uint8_t>(0x4645d0,missions->mirrors ? 3 : 0);
-            flight = std::make_unique<flanker::flight_view>(data,directory); network_runtime = true;
+            flight = std::make_unique<flanker::flight_view>(data); network_runtime = true;
           }
           if(network_runtime) {
             for(auto const &p:peer->take_packets()) { runtime->network_receive(p.sender,p.payload); }
@@ -297,7 +288,7 @@ int main(int const argc, char const *const *const argv) {
         auto const action{missions->update(display)};
         if(action == flanker::mission_menu::action::quit) { break; }
         if(action == flanker::mission_menu::action::edit || action == flanker::mission_menu::action::create) {
-          configure_rendering(false); editor = std::make_unique<flanker::mission_editor>(data,directory,action == flanker::mission_menu::action::create ? mission : missions->selected().scenario,action == flanker::mission_menu::action::create); continue;
+          configure_rendering(false); editor = std::make_unique<flanker::mission_editor>(data,action == flanker::mission_menu::action::create ? mission : missions->selected().scenario,action == flanker::mission_menu::action::create); continue;
         }
         if(action == flanker::mission_menu::action::network) { mission = missions->selected().scenario; network_options = std::make_unique<flanker::network_menu>(data); continue; }
         if(action == flanker::mission_menu::action::options) { settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
@@ -314,7 +305,7 @@ int main(int const argc, char const *const *const argv) {
           if(display.pressed(GLFW_KEY_O)) { if(audio) { settings.sound = audio->options(); } settings.mirrors = missions->mirrors; options = std::make_unique<flanker::settings_menu>(data,settings); continue; }
           if(display.pressed(GLFW_KEY_Q)) { break; }
           if(display.pressed(GLFW_KEY_D)) {
-            debrief = std::make_unique<flanker::debrief_menu>(data,directory,runtime->debrief()); continue;
+            debrief = std::make_unique<flanker::debrief_menu>(data,runtime->debrief()); continue;
           }
           if(display.pressed(GLFW_KEY_M)) {
             disconnect(); browsing = true; audio.reset(); missions->reload(); display.capture(false); continue;

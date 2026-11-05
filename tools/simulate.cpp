@@ -25,7 +25,7 @@ void snapshot(std::ostream &out, flight::player const &player) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc < 4 || argc > 6) { throw std::invalid_argument{"usage: flanker_simulate INSTALLATION MISSION TICKS [neutral|takeoff|turn|route|return|modes] [STATE_FILE]"}; }
+    if(argc < 4 || argc > 6) { throw std::invalid_argument{"usage: flanker_simulate ASSETS MISSION TICKS [neutral|takeoff|turn|route|return|modes] [STATE_FILE]"}; }
     flanker::game_data const data{argv[1]};
     auto const mission{flanker::decode_mission(flanker::read_file(argv[2]))};
     int const count{std::stoi(argv[3])}; std::string const profile{argc > 4 ? argv[4] : "neutral"};

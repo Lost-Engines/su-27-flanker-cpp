@@ -8,7 +8,7 @@ void check_chain(size_t count) {
 }
 }
 
-world_state::world_state(executable const &image) : address_space{image} {
+world_state::world_state(data_tables const &image) : address_space{image} {
   for(auto const &[address, size] : std::array<std::pair<uint32_t, size_t>, 10>{{
     {0x462b70, 4}, {0x4643f8, 4}, {0x46444c, 4}, {0x4645dc, 36}, {0x4647c4, 4},
     {0x4654e8, 2}, {0x47bac0, 4}, {0x481e4f, 2}, {0x482450, 0x408}, {0x482860, 4}}}) { blocks.emplace(address, bytes(size)); }

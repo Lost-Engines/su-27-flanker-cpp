@@ -5,7 +5,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 4 || argc > 5) { throw std::invalid_argument{"usage: flanker_save_roundtrip_check INSTALL MISSION TICKS [OUTPUT]"}; }
+    if(argc < 4 || argc > 5) { throw std::invalid_argument{"usage: flanker_save_roundtrip_check ASSETS MISSION TICKS [OUTPUT]"}; }
     game_data data{argv[1]}; auto const scenario{decode_mission(read_file(argv[2]))}; simulation::mission_runtime live{data,scenario};
     int const ticks{std::stoi(argv[3])};
     for(int j{0}; j < ticks * 8; ++j) { live.step(); } live.take_events();

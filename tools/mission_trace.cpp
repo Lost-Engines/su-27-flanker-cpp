@@ -34,7 +34,7 @@ void audio_state(std::ostream &out,flanker::audio::mission_audio const &audio) {
 }
 int main(int argc,char **argv) {
   try {
-    if(argc < 5 || argc > 7) { std::cerr << "Usage: flanker_mission_trace INSTALL MISSION TICKS OUTPUT [--replay] [--audio]\n"; return 2; }
+    if(argc < 5 || argc > 7) { std::cerr << "Usage: flanker_mission_trace ASSETS MISSION TICKS OUTPUT [--replay] [--audio]\n"; return 2; }
     bool replay{false},sound{false};
     for(int i{5}; i < argc; ++i) {
       if(std::string{argv[i]} == "--replay") { replay = true; }

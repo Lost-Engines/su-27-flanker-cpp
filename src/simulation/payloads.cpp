@@ -3,7 +3,7 @@
 
 namespace flanker::simulation {
 
-weapon_catalogue::weapon_catalogue(executable const &image) {
+weapon_catalogue::weapon_catalogue(data_tables const &image) {
   auto const table{image.read(0x467d30, definitions.size() * 4)};
   for(size_t i{1}; i < definitions.size(); ++i) {
     uint32_t const address{binary_view{table}.read<uint32_t>(i * 4)};

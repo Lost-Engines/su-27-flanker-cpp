@@ -5,7 +5,7 @@ int main(int argc,char **argv) {
   using namespace flanker;
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_keyboard_check EXECUTABLE FIXTURES"}; }
-    executable const image{argv[1]}; auto const file{read_file(argv[2],512U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"}; auto const file{read_file(argv[2],512U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(),magic.end()} != "KBD1") { throw format_error{"not a KBD1 fixture"}; } size_t cases{0};
     while(r.remaining()) {
       auto const size{r.read<uint32_t>()}, expected_size{r.read<uint32_t>()}, event_count{r.read<uint32_t>()}; binary_reader input{binary_view{r.take(size)}}; auto const expected{r.take(expected_size)};

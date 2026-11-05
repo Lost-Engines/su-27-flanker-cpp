@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.30)
 project(su27_flanker VERSION 0.1.0 LANGUAGES C CXX)
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  message(FATAL_ERROR "Build the C++ code with GCC: set CMAKE_CXX_COMPILER to your g++ executable")
+endif()
 if(APPLE)
   enable_language(OBJC)
 endif()
@@ -147,8 +150,10 @@ add_library(flanker_core
   src/render/types.h
   src/render/world.cpp src/render/world.h
   src/resources/game_data.cpp src/resources/game_data.h
-  src/resources/archive.cpp src/resources/archive.h
-  src/resources/executable.cpp src/resources/executable.h
+  src/resources/validation.cpp src/resources/validation.h
+  src/resources/resource_bank.cpp src/resources/resource_bank.h
+  src/io/crc16.cpp src/io/crc16.h
+  src/resources/data_tables.cpp src/resources/data_tables.h
   src/resources/image.cpp src/resources/image.h
   src/resources/font.cpp src/resources/font.h
   src/resources/mission.cpp src/resources/mission.h
@@ -323,9 +328,14 @@ add_executable(flanker
 )
 configure_first_party(flanker)
 target_link_libraries(flanker PRIVATE flanker_audio_device flanker_core flanker_network_io glfw OpenGL::GL)
-if(WIN32)
-  target_link_libraries(flanker PRIVATE shell32 ole32)
-endif()
+
+include(cmake/assets.cmake)
+flanker_asset_files("${PROJECT_SOURCE_DIR}/assets" FLANKER_ASSET_FILES)
+add_custom_target(flanker_assets ALL
+  COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${PROJECT_SOURCE_DIR}/assets" "-DDESTINATION=$<TARGET_FILE_DIR:flanker>/assets" -P "${PROJECT_SOURCE_DIR}/cmake/stage_assets.cmake"
+  VERBATIM
+)
+add_dependencies(flanker flanker_assets)
 
 if(BUILD_TESTING)
   add_executable(flanker_core_tests tests/core_tests.cpp)
@@ -336,13 +346,13 @@ if(BUILD_TESTING)
   set_tests_properties(network_socket PROPERTIES TIMEOUT 30)
   option(FLANKER_TEST_OPENGL "Run display-dependent OpenGL integration checks" OFF)
   if(FLANKER_TEST_OPENGL)
-    add_test(NAME opengl_scene COMMAND flanker_opengl_scene_check)
+    add_test(NAME opengl_scene COMMAND flanker_opengl_scene_check "${PROJECT_SOURCE_DIR}/assets")
     set_tests_properties(opengl_scene PROPERTIES TIMEOUT 30)
   endif()
-  set(FLANKER_TEST_DATA "" CACHE PATH "Optional original installation for resource checks")
-  if(FLANKER_TEST_DATA)
-    add_test(NAME original_resources COMMAND flanker_data_check "${FLANKER_TEST_DATA}")
-  endif()
+  add_test(NAME bundled_resources COMMAND flanker_data_check "${PROJECT_SOURCE_DIR}/assets")
+  add_test(NAME bundled_flight COMMAND flanker_run_mission "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/t_freef.mis" 160)
+  add_test(NAME asset_discovery COMMAND flanker --check-data)
+  set_tests_properties(asset_discovery PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles")
 endif()
 
 add_executable(flanker_ai_formation_check tools/ai_formation_check.cpp)

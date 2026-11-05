@@ -21,16 +21,16 @@ indexed_image panel(bytes const &raw, game_data const &data, int32_t brightness,
 }
 }
 
-cockpit_renderer::cockpit_renderer(game_data const &data, std::filesystem::path const &directory)
-  : data{data}, values{data.image}, scenery{data}, small_font{data.cockpit_archive.at("font8x8.fnt")}, large_font{data.cockpit_archive.at("font8x16.fnt")} {
+cockpit_renderer::cockpit_renderer(game_data const &data)
+  : data{data}, values{data.image}, scenery{data}, small_font{data.cockpit_resources.at("font8x8.fnt")}, large_font{data.cockpit_resources.at("font8x16.fnt")} {
   auto const raw{data.image.read(0x462658, 514)};
   for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{raw}.read<uint16_t>(i * 2); }
   for(int i{0}; i < 5; ++i) {
     auto const name{std::format("sw{:02}.img", i)};
-    original_images.emplace(name, read_file(find_file(directory, name)));
+    original_images.emplace(name, data.cockpit_resources.at(name));
   }
-  original_images.emplace("htan.img", data.cockpit_archive.at("htan.img"));
-  for(auto const *name : {"mirror1.bin","mirror2.bin","mirror3.bin"}) { mirrors.emplace_back(data.cockpit_archive.at(name),data.trigonometry); }
+  original_images.emplace("htan.img", data.cockpit_resources.at("htan.img"));
+  for(auto const *name : {"mirror1.bin","mirror2.bin","mirror3.bin"}) { mirrors.emplace_back(data.cockpit_resources.at(name),data.trigonometry); }
   brightness(16384);
   values.blocks.emplace(0x30010000, bytes(32 * 18)); values.blocks.emplace(0x30020000, bytes(40));
   values.blocks.emplace(0x48149e, bytes{176,0}); // HUD origin set by the original widget constructor.
@@ -81,7 +81,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
         }
         case command_kind::bitmap:
           if(c.asset.empty()) { scratch.bitmap(data.image.read(c.offset, 1024), short_point(c.points.at(0)), c.colour); }
-          else { scratch.bitmap(std::span{data.cockpit_archive.at(c.asset)}.subspan(c.offset), short_point(c.points.at(0)), c.colour); }
+          else { scratch.bitmap(std::span{data.cockpit_resources.at(c.asset)}.subspan(c.offset), short_point(c.points.at(0)), c.colour); }
           break;
         case command_kind::text:
           (c.font == 2 ? large_font : small_font).draw(scratch, c.points.at(0)[0] + scratch.origin[0], c.points.at(0)[1] + scratch.origin[1], c.text, c.colour);
@@ -190,7 +190,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     commands(target, list, at);
   }};
   auto const calibrated{[&](point position, rectangle clip, dial_definition definition) { widget(dial(definition, values, data.trigonometry), position, clip); }};
-  commands(target, hud(data.cockpit_archive.at("hsu27hud.dat"), data.cockpit_archive.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
+  commands(target, hud(data.cockpit_resources.at("hsu27hud.dat"), data.cockpit_resources.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
   values.put<int16_t>(0x47e2a2,origin[0]); values.put<int16_t>(0x47e2a4,origin[1]);
   commands(target,mini_hud(values,data.trigonometry),{0,0});
   widget(view_direction(values),{575,68},{-18,-6,18,6},true);
@@ -222,7 +222,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   }
   widget(needle({{0, 0}, 33, 5, 1, 0}, narrow16(divide(shift_left(p.filtered_altitude % 1000, 14), 1000) - 4096), values, data.trigonometry), {165, 527}, {-33, -34, 33, 34});
   widget(needle({{0, 0}, 18, 5, 2, 0}, narrow16(divide(shift_left(p.filtered_altitude, 14), 30000) - 4096), values, data.trigonometry), {165, 527}, {-33, -34, 33, 34});
-  widget(compass(data.cockpit_archive.at("hkurs.dat"), values, data.trigonometry, atans), {273, 541}, {-50, -52, 42, 42});
+  widget(compass(data.cockpit_resources.at("hkurs.dat"), values, data.trigonometry, atans), {273, 541}, {-50, -52, 42, 42});
   widget(attitude(values, data.trigonometry), {262, 420}, {-39, -39, 30, 58});
   widget(turn_slip(values, data.trigonometry), {349, 418}, {-24, -17, 24, 17});
   std::array<std::array<uint32_t, 3>, 8> const lamps{{{0x481d38, 0x7fff, 0x462e00}, {0x481c52, 0x7ff, 0x462f38}, {0x481c50, 0x7ff, 0x462fa8}, {0x481d10, 15, 0x462dc0}, {0x481d10, 3, 0x462de8}, {0x481cc8, 0xffff, 0x462e98}, {0x463820, 15, 0x463018}, {0x463820, 1, 0x463040}}};
@@ -240,7 +240,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     values.put<int16_t>(v + 8,132); values.put<int16_t>(v + 10,128);
     values.put<int16_t>(v + 12,screen[0] - 66); values.put<int16_t>(v + 14,screen[1] - 64);
     values.put<int16_t>(v + 16,screen[0] + 65); values.put<int16_t>(v + 18,screen[1] + 63);
-    commands(target,hdd(data.cockpit_archive.at("tv.dat"),values,data.trigonometry,atans,1),screen);
+    commands(target,hdd(data.cockpit_resources.at("tv.dat"),values,data.trigonometry,atans,1),screen);
   }
   }
   commands(target,helmet_cue(values),origin);

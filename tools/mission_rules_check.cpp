@@ -5,8 +5,8 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_mission_rules_check INSTALL FIXTURE"}; }
-    executable image{find_file(argv[1],"fsim.lbb")}; auto const input{read_file(argv[2])}; binary_reader r{binary_view{input}};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_mission_rules_check ASSETS FIXTURE"}; }
+    data_tables image{std::filesystem::path{argv[1]} / "tables/flight.tbl"}; auto const input{read_file(argv[2])}; binary_reader r{binary_view{input}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(),magic.end()} != "MRL1") { throw format_error{"not an MRL1 fixture"}; }
     size_t count{0};
     while(r.remaining()) {

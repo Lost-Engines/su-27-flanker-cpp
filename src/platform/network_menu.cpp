@@ -2,7 +2,7 @@
 #include <charconv>
 
 namespace flanker {
-network_menu::network_menu(game_data const &d) : small{d.cockpit_archive.at("font8x8.fnt")},large{d.cockpit_archive.at("font8x16.fnt")} {}
+network_menu::network_menu(game_data const &d) : small{d.cockpit_resources.at("font8x8.fnt")},large{d.cockpit_resources.at("font8x16.fnt")} {}
 peer_options network_menu::value() const {
   auto const port{[](std::string const &s,bool zero) {
     unsigned value{0}; auto const r{std::from_chars(s.data(),s.data()+s.size(),value)};

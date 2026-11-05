@@ -18,7 +18,7 @@ bytes read(std::ifstream &stream, size_t count) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_camera_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_camera_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; std::ifstream stream{argv[2], std::ios::binary}; auto const magic{read(stream, 4)};
     if(std::string{magic.begin(), magic.end()} != "CAM1") { throw format_error{"not a CAM1 file"}; }
     std::array<size_t, 11> counts{};

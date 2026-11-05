@@ -15,7 +15,7 @@ struct actor_event {
 /// Intrusive actor and event ordering retained for original-code comparisons.
 class world_state : public address_space {
 public:
-  explicit world_state(executable const &image);
+  explicit world_state(data_tables const &image);
   std::function<uint32_t(size_t)> allocate;
   std::function<uint32_t(size_t)> allocate_temporary;
   std::function<void(uint32_t)> destroy_actor;

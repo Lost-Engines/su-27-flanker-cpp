@@ -25,7 +25,7 @@ bytes signature(simulation::mission_runtime const &run) {
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 3 || argc > 4) { throw std::invalid_argument{"usage: flanker_network_mission_check INSTALL MISSION [TICKS]"}; }
+    if(argc < 3 || argc > 4) { throw std::invalid_argument{"usage: flanker_network_mission_check ASSETS MISSION [TICKS]"}; }
     game_data data{argv[1]}; auto source{decode_mission(read_file(argv[2]))};
     auto const count{argc == 4 ? std::stoi(argv[3]) : 512}; check(count > 2,"need at least three ticks");
     std::deque<delivery> wire; uint32_t time{10000}; size_t packets{0};

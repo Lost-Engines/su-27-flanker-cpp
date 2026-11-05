@@ -27,7 +27,7 @@ uint8_t scale_shift(vector3i const &position) {
 
 } // namespace
 
-materials::materials(executable const &image) {
+materials::materials(data_tables const &image) {
   auto const map{image.read(0x4647e0, mapping.size())};
   std::copy(map.begin(), map.end(), mapping.begin());
   auto const raw_levels{image.read(0x464838, 32)};
@@ -39,7 +39,7 @@ materials::materials(executable const &image) {
   std::copy(raw_families.begin(), raw_families.end(), families.begin());
 }
 
-void materials::remap(executable const &image, uint32_t mapping_address, uint32_t gains_address) {
+void materials::remap(data_tables const &image, uint32_t mapping_address, uint32_t gains_address) {
   if(!mapping_address) { mapping_address = 0x4647e0; }
   auto const bytes{image.read(mapping_address,32)}; std::copy(bytes.begin(),bytes.end(),mapping.begin());
   shade_gains.reset();

@@ -2,7 +2,7 @@
 #include <array>
 #include <span>
 #include <vector>
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 
 namespace flanker::simulation {
 
@@ -18,7 +18,7 @@ struct weapon_definition {
 
 class weapon_catalogue {
 public:
-  explicit weapon_catalogue(executable const &image);
+  explicit weapon_catalogue(data_tables const &image);
   weapon_definition const &at(uint16_t id) const;
   uint16_t identifier(uint32_t address) const;
 private:

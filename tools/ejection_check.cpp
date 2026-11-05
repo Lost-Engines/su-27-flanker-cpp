@@ -12,7 +12,7 @@ void append(bytes &out,uint32_t value) { for(size_t j{0}; j < 4; ++j) { out.push
 }
 int main(int argc,char const *const *argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ejection_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_ejection_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; simulation::detail::world_state e{data.image}; angle_table angles;
     for(uint32_t j{0}; j < angles.size(); ++j) { angles[j] = e.get<uint16_t>(0x462658 + j * 2); }
     std::ifstream stream{argv[2],std::ios::binary}; if(read(stream,4) != bytes{'E','J','C','1'}) { throw format_error{"not an EJC1 fixture"}; }

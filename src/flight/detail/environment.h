@@ -19,8 +19,8 @@ struct simulation_event {
 class environment {
   std::map<uint32_t, bytes> owned_blocks;
 public:
-  explicit environment(executable const &image);
-  environment(executable const &image, std::map<uint32_t, bytes> &shared_blocks);
+  explicit environment(data_tables const &image);
+  environment(data_tables const &image, std::map<uint32_t, bytes> &shared_blocks);
   environment(environment const &) = delete;
   environment &operator=(environment const &) = delete;
   motion_environment motion;

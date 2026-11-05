@@ -5,8 +5,8 @@
 int main(int const argc, char const *const *const argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_instrument_pixels INSTALLATION FIXTURES"}; }
-    game_data const data{argv[1]}; cockpit_renderer cockpit{data, argv[1]};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_instrument_pixels ASSETS FIXTURES"}; }
+    game_data const data{argv[1]}; cockpit_renderer cockpit{data};
     auto const file{read_file(argv[2], 256U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(), magic.end()} != "IPX2") { throw format_error{"not an IPX2 file"}; }
     auto const string{[](binary_reader &r) { auto const size{r.read<uint32_t>()}; auto const b{r.take(size)}; return std::string{b.begin(), b.end()}; }};

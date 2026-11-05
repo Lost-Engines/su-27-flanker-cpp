@@ -8,7 +8,7 @@
 
 namespace flanker {
 
-flight_view::flight_view(game_data const &data, std::filesystem::path const &directory) : data{data}, world{data}, map{data}, clock{data}, animation{data}, cameras{data}, cockpit{data, directory}, time_of_day{data}, colours{data.palette} {
+flight_view::flight_view(game_data const &data) : data{data}, world{data}, map{data}, clock{data}, animation{data}, cameras{data}, cockpit{data}, time_of_day{data}, colours{data.palette} {
   world.sun_enabled = true;
   auto &c{cameras};
   c.blocks.emplace(0x462000, data.image.read(0x462000, 0x4000));

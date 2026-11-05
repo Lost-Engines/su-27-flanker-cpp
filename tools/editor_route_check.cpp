@@ -7,8 +7,8 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_editor_route_check INSTALL FIXTURE"}; }
-    game_data data{argv[1]}; editor_catalog catalogue{argv[1]}; flight::airports const airfields{data.image};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_editor_route_check ASSETS FIXTURE"}; }
+    game_data data{argv[1]}; editor_catalog catalogue{data.editor_image}; flight::airports const airfields{data.image};
     std::array<vector3i,6> airports; for(size_t j{0}; j < 6; ++j) { airports[j] = airfields.entries[j].centre; }
     auto const bytes{read_file(argv[2])}; binary_reader reader{binary_view{bytes}};
     auto const magic{reader.take(4)}; if(std::string{magic.begin(),magic.end()} != "EDR1") { throw format_error{"invalid route fixture"}; }

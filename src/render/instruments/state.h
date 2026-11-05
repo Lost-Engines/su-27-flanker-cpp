@@ -5,7 +5,7 @@ namespace flanker::instruments {
 
 class state : public address_space {
 public:
-  explicit state(executable const &image);
+  explicit state(data_tables const &image);
 };
 
 } // namespace flanker::instruments

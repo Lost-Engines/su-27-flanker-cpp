@@ -14,7 +14,7 @@ bool airport::outside(vector3i const &position) const {
   return approximate_distance(delta) >= 48000;
 }
 
-airports::airports(executable const &image) {
+airports::airports(data_tables const &image) {
   auto const pointers{image.read(0x463708, 24)};
   for(size_t i{0}; i < entries.size(); ++i) {
     auto &a{entries[i]}; a.identifier = binary_view{pointers}.read<uint32_t>(i * 4);

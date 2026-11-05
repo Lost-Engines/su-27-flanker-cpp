@@ -11,7 +11,7 @@ int32_t scaled(int32_t const a, int32_t const b, unsigned const shift) {
 
 } // namespace
 
-motion_environment::motion_environment(executable const &image) {
+motion_environment::motion_environment(data_tables const &image) {
   auto const sines{image.read(0x462454, 514)}, atans{image.read(0x462658, 514)};
   for(size_t i{0}; i < sine.size(); ++i) {
     sine[i] = binary_view{sines}.read<uint16_t>(i * 2);

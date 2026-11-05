@@ -12,7 +12,7 @@ void append(bytes &b, uint32_t v) { for(size_t j{0}; j < 4; ++j) { b.push_back(s
 }
 int main(int argc, char const *const *argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_surface_unit_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_surface_unit_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; flight::terrain_queries terrain{data.terrain}; auto const &image{data.image}; std::ifstream stream{argv[2], std::ios::binary};
     if(read(stream, 4) != bytes{'S','U','F','1'}) { throw format_error{"not an SUF1 fixture"}; } size_t count{0};
     while(stream.peek() != std::char_traits<char>::eof()) {

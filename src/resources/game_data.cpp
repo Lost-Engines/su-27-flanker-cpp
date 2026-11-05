@@ -1,37 +1,21 @@
 #include "game_data.h"
 
 namespace flanker {
-namespace {
-
-std::filesystem::path checked_image(std::filesystem::path const &directory) {
-  auto const path{find_file(directory, "fsim.lbb")};
-  auto const data{read_file(path)};
-  uint64_t fingerprint{14695981039346656037ULL};
-  for(auto const value : data) {
-    fingerprint = (fingerprint ^ value) * 1099511628211ULL;
-  }
-  if(data.size() != 565248 || fingerprint != 0x7cab4b519d65f2cfULL) {
-    throw format_error{"this renderer currently requires Squadron Commander's Edition 1.5 FSIM.LBB"};
-  }
-  return path;
-}
-
-} // namespace
-
 game_data::game_data(std::filesystem::path const &directory,bool const legacy_terrain,bool const alternate_terrain)
-  : image{checked_image(directory)}, shapes_archive{read_file(find_file(directory, "shplib.lbb"))}, maps_archive{read_file(find_file(directory, legacy_terrain ? "map0.lbb" : "map.lbb"))}, cockpit_archive{read_file(find_file(directory, "fs.lbb"))}, legacy_terrain{legacy_terrain}, alternate_terrain{alternate_terrain} {
-  /// The layout fingerprint selects the recovered table addresses, not executable code.
-  for(auto const &[name, data] : shapes_archive.members()) {
+  : image{directory / "tables/flight.tbl"}, editor_image{directory / "tables/editor.tbl"},
+    model_resources{directory / "models"}, terrain_resources{directory / (legacy_terrain ? "terrain_legacy" : "terrain")},
+    cockpit_resources{directory / "cockpit"}, asset_root{directory}, legacy_terrain{legacy_terrain}, alternate_terrain{alternate_terrain} {
+  for(auto const &[name, data] : model_resources.members()) {
     if(name.ends_with(".ssh")) {
       models.emplace(name.substr(0, name.size() - 4), shape{data, name});
     }
   }
-  for(auto const &[name, data] : maps_archive.members()) {
+  for(auto const &[name, data] : terrain_resources.members()) {
     if(name.ends_with(".map")) {
       terrain.emplace(name, decode_terrain(data, name,alternate_terrain));
     }
   }
-  auto const &raw{shapes_archive.at("shplib.bin")};
+  auto const &raw{model_resources.at("shplib.bin")};
   binary_view const records{raw, "shape registry"};
   records.require(raw.size() % 29 == 0, "incomplete registry record");
   for(size_t i{0}; i < raw.size() / 29; ++i) {
@@ -62,14 +46,20 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
   for(size_t i{0}; i < 236; ++i) {
     palette[i] = {colours[i * 3], colours[i * 3 + 1], colours[i * 3 + 2]};
   }
+  map_colours = palette;
+  auto const map_rgb{read_file(directory / "tables/map_palette.rgb")};
+  if(map_rgb.size() != 76 * 3) { throw format_error{"incorrect map palette size"}; }
+  for(size_t i{0}; i < 76; ++i) {
+    map_colours[160 + i] = {map_rgb[i * 3], map_rgb[i * 3 + 1], map_rgb[i * 3 + 2]};
+  }
 }
 
-void game_data::select_terrain(std::filesystem::path const &directory,bool const legacy,bool const alternate) {
+void game_data::select_terrain(bool const legacy, bool const alternate) {
   if(legacy == legacy_terrain && alternate == alternate_terrain) { return; }
-  archive replacement{read_file(find_file(directory,legacy ? "map0.lbb" : "map.lbb"))};
+  resource_bank replacement{asset_root / (legacy ? "terrain_legacy" : "terrain")};
   std::map<std::string,terrain_tile> decoded;
   for(auto const &[name,raw] : replacement.members()) { if(name.ends_with(".map")) { decoded.emplace(name,decode_terrain(raw,name,alternate)); } }
-  maps_archive = std::move(replacement); terrain = std::move(decoded); legacy_terrain = legacy; alternate_terrain = alternate;
+  terrain_resources = std::move(replacement); terrain = std::move(decoded); legacy_terrain = legacy; alternate_terrain = alternate;
 }
 
 } // namespace flanker

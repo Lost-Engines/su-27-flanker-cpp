@@ -2,7 +2,7 @@
 #include <array>
 #include <cstdint>
 #include "math/fixed.h"
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 
 namespace flanker::flight {
 
@@ -17,7 +17,7 @@ struct airport {
 
 class airports {
 public:
-  explicit airports(executable const &image);
+  explicit airports(data_tables const &image);
   airport const &nearest(vector3i const &position) const;
   airport const *find(uint32_t identifier) const;
   airport const *landing_surface(vector3i const &position) const;

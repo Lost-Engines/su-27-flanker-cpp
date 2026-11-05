@@ -10,7 +10,7 @@
 #include "flight/engines.h"
 #include "flight/input.h"
 #include "io/binary.h"
-#include "resources/executable.h"
+#include "resources/data_tables.h"
 
 namespace {
 
@@ -70,7 +70,7 @@ void write_engines(writer &w, flight::engines const &e) {
   w.put(e.flags); w.put(static_cast<uint32_t>(e.segment_index));
 }
 
-bytes evaluate(uint32_t const kind, binary_view const input, flight::engine_tables const &tables, sine_table const &sines, flight::detail::motion_environment const &motion, executable const &image) {
+bytes evaluate(uint32_t const kind, binary_view const input, flight::engine_tables const &tables, sine_table const &sines, flight::detail::motion_environment const &motion, data_tables const &image) {
   binary_reader r{input};
   writer w;
   switch(kind) {
@@ -220,8 +220,8 @@ bytes evaluate(uint32_t const kind, binary_view const input, flight::engine_tabl
 
 int main(int const argc, char **argv) {
   try {
-    if(argc != 3) { throw std::runtime_error{"usage: flanker_flight_check INSTALLATION FIXTURES"}; }
-    flanker::executable const image{flanker::find_file(argv[1], "fsim.lbb")};
+    if(argc != 3) { throw std::runtime_error{"usage: flanker_flight_check ASSETS FIXTURES"}; }
+    flanker::data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"};
     flanker::flight::engine_tables const tables{image};
     flanker::flight::detail::motion_environment const motion{image};
     auto const sine_bytes{image.read(0x462454, 514)};

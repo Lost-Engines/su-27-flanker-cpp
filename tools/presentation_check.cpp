@@ -14,7 +14,7 @@ uint32_t word(std::istream &stream) { auto const b{read(stream,4)}; return binar
 }
 int main(int argc,char **argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_presentation_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_presentation_check ASSETS FIXTURE"}; }
     game_data const data{argv[1]}; std::ifstream in{argv[2],std::ios::binary};
     if(read(in,4) != bytes{'P','R','P','1'}) { throw format_error{"not a presentation fixture"}; }
     size_t count{0};

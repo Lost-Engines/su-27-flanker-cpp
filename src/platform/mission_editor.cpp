@@ -28,8 +28,8 @@ void fill(framebuffer &frame,int x,int y,int width,int height,uint8_t colour) {
   }
 }
 }
-mission_editor::mission_editor(game_data const &data,std::filesystem::path const &directory,mission source,bool const fresh)
-  : data{data},catalogue{directory},font{data.cockpit_archive.at("font8x8.fnt")},terrain{data},scenario{simulation::prepare_live_mission(source,data.trigonometry)} {
+mission_editor::mission_editor(game_data const &data,mission source,bool const fresh)
+  : data{data},catalogue{data.editor_image},font{data.cockpit_resources.at("font8x8.fnt")},terrain{data},scenario{simulation::prepare_live_mission(source,data.trigonometry)} {
   flight::airports const airfields{data.image};
   for(size_t j{0}; j < 6; ++j) { airports[j] = airfields.entries[j].centre; }
   if(fresh) {

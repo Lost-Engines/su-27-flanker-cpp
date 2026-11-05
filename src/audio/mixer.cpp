@@ -20,12 +20,12 @@ int32_t interpolate(curve const &points,int32_t x) {
 sample_bank load_samples(game_data const &data) {
   sample_bank samples;
   for(uint32_t i{0}; i < 17; ++i) {
-    auto const found{data.cockpit_archive.members().find(std::format("snd{:02}.snd",i))};
-    if(found != data.cockpit_archive.members().end() && !found->second.empty()) { samples.emplace(i,normalise(found->second)); }
+    auto const found{data.cockpit_resources.members().find(std::format("snd{:02}.snd",i))};
+    if(found != data.cockpit_resources.members().end() && !found->second.empty()) { samples.emplace(i,normalise(found->second)); }
   }
   return samples;
 }
-curve load_curve(executable const &image,uint32_t address,size_t size) {
+curve load_curve(data_tables const &image,uint32_t address,size_t size) {
   auto const raw{image.read(address,size*4)}; binary_view v{raw}; curve points;
   for(size_t i{0}; i < size; ++i) { points.push_back({v.read<int16_t>(i*4),v.read<int16_t>(i*4+2)}); } return points;
 }

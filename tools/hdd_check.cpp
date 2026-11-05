@@ -13,7 +13,7 @@ struct writer {
 }
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_hdd_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_hdd_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; angle_table atans; auto const table{data.image.read(0x462658, 514)};
     for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{table}.read<uint16_t>(i * 2); }
     auto const file{read_file(argv[2], 256U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
@@ -25,7 +25,7 @@ int main(int const argc, char const *const *const argv) {
       if(block_count > 64) { throw format_error{"too many instrument blocks"}; }
       for(size_t i{0}; i < block_count; ++i) { auto const address{input.read<uint32_t>()}, length{input.read<uint32_t>()}; auto const b{input.take(length)}; e.blocks.emplace(address, bytes{b.begin(), b.end()}); }
       instruments::rectangle clip; for(auto &v : clip) { v = input.read<int32_t>(); } auto const font{input.read<uint32_t>()}; input.done();
-      auto const commands{instruments::hdd(data.cockpit_archive.at("tv.dat"), e, data.trigonometry, atans, font, clip, [](uint32_t) { return "MiG-29"; })};
+      auto const commands{instruments::hdd(data.cockpit_resources.at("tv.dat"), e, data.trigonometry, atans, font, clip, [](uint32_t) { return "MiG-29"; })};
       writer w; w.put<uint32_t>(static_cast<uint32_t>(commands.size()));
       for(auto const &c : commands) {
         w.put<uint32_t>(static_cast<uint32_t>(c.kind));

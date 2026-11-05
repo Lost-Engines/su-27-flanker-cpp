@@ -6,39 +6,30 @@ live cockpit instruments, sound and IPv4 multiplayer. Both the flat software
 renderer and the smooth OpenGL renderer are available. This is an experimental
 reconstruction; the comparison coverage and known limits are recorded below.
 
-The program reads an existing installation. Original game assets, executables,
-disc images and extracted resources are not included in this repository.
+The game resources and missions are included. No separate installation is needed.
 
 ## Getting started
 
 Download a package for your system from the
 [latest release](https://github.com/Lost-Engines/su-27-flanker-cpp/releases/latest),
-extract it and run `flanker` (`flanker.exe` on Windows). Choose your clean
-Squadron Commander's Edition 1.5 installation when prompted, then select a mission.
-The game files must be supplied separately.
+extract the whole package and run `flanker` (`flanker.exe` on Windows), then
+select a mission. Keep the accompanying `assets` folder beside the application.
 
 ## Building from source
 
-Use a C++26 compiler, CMake 3.30 or later and OpenGL development headers. GLFW
-and miniaudio use pinned versions when fetched by CMake.
+Use GCC with C++26 support, CMake 3.30 or later and OpenGL development headers. GLFW
+and miniaudio use pinned versions when fetched by CMake. On macOS, use the
+versioned `g++` from Homebrew GCC rather than Apple's `/usr/bin/g++`.
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
 cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/flanker
 ```
 
-Select a Squadron Commander's Edition 1.5 installation folder. On Linux the
-folder picker uses Zenity or KDialog, and the choice is remembered. A path can
-also be supplied directly:
-
-```sh
-./build/flanker --data-dir /path/to/flanker --mission T_FREEF.MIS
-```
-
-The mission browser shows the installed missions, their classifications and
-briefings, including the bonus missions when installed. Use the arrows or mouse
+The mission browser shows all 208 supplied missions, their classifications and
+briefings, including the SCE bonus missions. Use the arrows or mouse
 to select one, then Enter or Fly to begin.
 Left/Right changes category; Page Up/Down scrolls long briefings.
 `--mission FILE` launches directly. The display uses nearest-neighbour integer
@@ -74,7 +65,7 @@ missions need their password to be declassified.
 
 Ctrl+S saves a new file in the `missions` subdirectory alongside recordings.
 Ctrl+F saves and flies it. Find saved work under **My missions** in the browser.
-The installation's missions are never overwritten. Escape offers to save or
+Bundled missions are never overwritten. Escape offers to save or
 discard unsaved changes. The editor uses a portable layout rather than recreating
 the old Windows dialogs.
 
@@ -150,8 +141,8 @@ recording export is unavailable afterwards; saving the situation still works.
 ## Multiplayer
 
 Select a mission and press J to host or join. Enter the host's IPv4 address or
-hostname when joining. UDP port 10325 is the default. Each player needs an
-installation and a local mission supplying their **Me** flight; use the editor
+hostname when joining. UDP port 10325 is the default. Each player needs a
+local mission supplying their **Me** flight; use the editor
 to choose distinct flights or starting positions. The host supplies the shared
 world, weather and other units. Mission files are not transferred automatically.
 
@@ -191,15 +182,17 @@ emulation for comparison with the C++ implementation. Component tests and
 retained mission comparisons are documented in [validation](docs/validation.md),
 including what each check leaves untested.
 
-To validate an installation's resources without changing them:
+To check the bundled resources without opening a window:
 
 ```sh
-./build/flanker_data_check /path/to/flanker
+./build/flanker --check-data
 ```
 
-Configure `FLANKER_TEST_DATA` with an installation path to include that check
-in CTest. See [builds and releases](docs/build-release.md) for packaging and CI. The OpenGL scene uses the recovered screen-space submissions on a
-modern colour target; historical driver pixels are not claimed to be identical.
+CTest also checks the resource bundle and runs a short flight. See
+[builds and releases](docs/build-release.md) for packaging and CI, and
+[resource preparation](docs/assets.md) for the development conversion workflow.
+The OpenGL scene uses the recovered screen-space submissions on a modern colour
+target; historical driver pixels are not claimed to be identical.
 The original editor layout, IPX transport and separate legacy graphics wrapper
 are not reproduced. Physical joystick and original Windows-peer interoperability
 still need testing.
@@ -207,5 +200,4 @@ still need testing.
 [Lost Engines](https://lostengines.com/) ·
 [Source](https://github.com/Lost-Engines/su-27-flanker-cpp)
 
-GLFW and miniaudio retain their respective
-upstream licences.
+Game content and third-party code are credited in [NOTICE.md](NOTICE.md).

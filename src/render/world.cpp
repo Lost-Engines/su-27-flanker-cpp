@@ -290,7 +290,7 @@ private:
 
 } // namespace
 
-world_renderer::world_renderer(game_data const &data) : clouds{data}, data{data}, sun_image{remap_image(data.cockpit_archive.at("sun.img"), data.palette)} {
+world_renderer::world_renderer(game_data const &data) : clouds{data}, data{data}, sun_image{remap_image(data.cockpit_resources.at("sun.img"), data.palette)} {
   material_selector(0x47bac8);
   auto const bytes{data.image.read(0x465750, 14)};
   binary_view const table{bytes};

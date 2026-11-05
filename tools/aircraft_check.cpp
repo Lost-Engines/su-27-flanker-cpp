@@ -18,7 +18,7 @@ bytes read(std::ifstream &stream, size_t count) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_aircraft_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_aircraft_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; simulation::weapon_catalogue const weapons{data.image};
     std::ifstream stream{argv[2], std::ios::binary}; auto const magic{read(stream, 4)}; std::string const format{magic.begin(), magic.end()};
     if(format != "ASU1" && format != "AIM1" && format != "ACC1") { throw format_error{"not an aircraft fixture"}; }

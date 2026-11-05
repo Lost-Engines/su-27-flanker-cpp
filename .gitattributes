@@ -1,0 +1,3 @@
+/assets/** binary
+/assets/manifest.json text diff merge eol=lf
+/assets/files.sha256 text diff merge eol=lf

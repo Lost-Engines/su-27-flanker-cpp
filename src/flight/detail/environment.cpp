@@ -2,7 +2,7 @@
 
 namespace flanker::flight::detail {
 
-environment::environment(executable const &image) : motion{image}, tables{image}, blocks{owned_blocks} {
+environment::environment(data_tables const &image) : motion{image}, tables{image}, blocks{owned_blocks} {
   /// Retain original record boundaries privately for differential testing of state writes.
   std::array<std::array<uint32_t, 2>, 14> const ranges{{
     {0x462a30, 24}, {0x4623e0, 16}, {0x462b70, 4}, {0x47e8d8, 4}, {0x46244c, 8},
@@ -15,7 +15,7 @@ environment::environment(executable const &image) : motion{image}, tables{image}
   terrain_bound = [](player_state const &) { return 0; };
 }
 
-environment::environment(executable const &image, std::map<uint32_t, bytes> &shared_blocks)
+environment::environment(data_tables const &image, std::map<uint32_t, bytes> &shared_blocks)
   : motion{image}, tables{image}, blocks{shared_blocks} {
   ground_invalid = [](player_state const &) { return false; };
   landing_surface = [](player_state const &) { return 0; };

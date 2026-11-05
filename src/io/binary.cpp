@@ -63,7 +63,7 @@ void binary_reader::done() const {
 }
 
 bytes read_file(std::filesystem::path const &path, size_t const maximum_size) {
-  /// Bound allocations before reading untrusted installation files.
+  /// Bound allocations before reading resources or user files.
   std::ifstream stream{path, std::ios::binary | std::ios::ate};
   if(!stream) {
     throw format_error{"cannot open " + path.string()};

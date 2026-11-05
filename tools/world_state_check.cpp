@@ -19,8 +19,8 @@ bytes read(std::ifstream &stream, size_t count) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_world_state_check INSTALLATION FIXTURES"}; }
-    executable const image{find_file(argv[1], "FSIM.LBB")}; std::ifstream stream{argv[2], std::ios::binary}; auto const magic{read(stream, 4)};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_world_state_check ASSETS FIXTURES"}; }
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"}; std::ifstream stream{argv[2], std::ios::binary}; auto const magic{read(stream, 4)};
     if(std::string{magic.begin(), magic.end()} != "WST1") { throw format_error{"not a WST1 file"}; }
     std::array<size_t, 7> counts{};
     while(stream.peek() != std::char_traits<char>::eof()) {

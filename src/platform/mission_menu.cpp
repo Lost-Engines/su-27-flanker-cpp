@@ -34,19 +34,11 @@ int classification(mission_choice const &entry) { if(entry.authored) { return 8;
 }
 
 mission_menu::mission_menu(game_data const &data,std::filesystem::path const &directory)
-  : directory{directory}, small{data.cockpit_archive.at("font8x8.fnt")}, large{data.cockpit_archive.at("font8x16.fnt")} { reload(); }
+  : directory{directory}, small{data.cockpit_resources.at("font8x8.fnt")}, large{data.cockpit_resources.at("font8x16.fnt")} { reload(); }
 
 void mission_menu::reload() {
   choices.clear();
-  std::filesystem::path missions; std::vector<std::filesystem::path> extras;
-  for(auto const &entry : std::filesystem::directory_iterator{directory}) {
-    if(!entry.is_directory()) { continue; }
-    auto const name{lower_ascii(entry.path().filename().string())};
-    if(name == "mission") { missions = entry.path(); }
-    else if(name == "new missions") { extras.push_back(entry.path()); }
-  }
-  if(missions.empty()) { throw format_error{"missing MISSION directory"}; }
-  std::vector<std::filesystem::path> locations{missions}; locations.insert(locations.end(),extras.begin(),extras.end());
+  std::vector<std::filesystem::path> locations{directory / "mission"};
   auto const recordings{user_data_directory() / "recordings"};
   if(std::filesystem::is_directory(recordings)) { locations.push_back(recordings); }
   auto const saves{user_data_directory() / "saves"};
@@ -63,7 +55,7 @@ void mission_menu::reload() {
     int const ca{classification(a)},cb{classification(b)};
     return ca != cb ? ca < cb : lower_ascii(a.path.generic_string()) < lower_ascii(b.path.generic_string());
   });
-  if(choices.empty()) { throw format_error{"no readable missions in MISSION"}; }
+  if(choices.empty()) { throw format_error{"no readable bundled missions"}; }
   filter();
 }
 

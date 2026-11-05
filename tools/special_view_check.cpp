@@ -6,7 +6,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_special_view_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_special_view_check ASSETS FIXTURE"}; }
     game_data data{argv[1]}; auto const bytes{read_file(argv[2])}; binary_reader input{binary_view{bytes}};
     auto const magic{input.take(4)}; if(std::string{magic.begin(),magic.end()} != "SCV1") { throw format_error{"invalid view fixture"}; }
     size_t count{0};

@@ -13,7 +13,7 @@ enum class flight_camera { cockpit, outside, tower, chase, ground, stores, store
 
 class flight_view {
 public:
-  flight_view(game_data const &data, std::filesystem::path const &directory);
+  flight_view(game_data const &data);
   void look(int x_steps, int y_steps);
   void centre(bool down = false);
   void select(flight_camera camera);

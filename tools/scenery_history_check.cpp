@@ -9,7 +9,7 @@ void blocks(bytes &b,simulation::detail::world_state const &e) { word(b,static_c
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_scenery_history_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_scenery_history_check ASSETS FIXTURE"}; }
     game_data data{argv[1]}; flight::terrain_queries terrain{data.terrain}; auto const input{read_file(argv[2],128U * 1024U * 1024U)}; binary_reader r{binary_view{input}};
     auto magic{r.take(4)}; if(std::string{magic.begin(),magic.end()} != "HST1") { throw format_error{"not an HST1 fixture"}; } size_t count{0};
     while(r.remaining()) {

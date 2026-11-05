@@ -15,7 +15,7 @@ struct writer {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_instrument_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_instrument_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; angle_table atans; auto const table{data.image.read(0x462658, 514)};
     for(size_t i{0}; i < atans.size(); ++i) { atans[i] = binary_view{table}.read<uint16_t>(i * 2); }
     auto const file{read_file(argv[2], 256U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
@@ -34,7 +34,7 @@ int main(int const argc, char const *const *const argv) {
         instruments::dial_definition d{{{args.read<int16_t>(4), args.read<int16_t>(6)}, args.read<int16_t>(8), args.read<int16_t>(10), args.read<int16_t>(12), args.read<uint8_t>(14)}, args.read<uint32_t>(15), args.read<uint32_t>(21), args.read<int16_t>(19), args.read<int16_t>(25), args.read<int16_t>(27)};
         commands = instruments::dial(d, e, data.trigonometry);
         for(auto &c : commands) { for(auto &p : c.points) { p[0] += args.read<int32_t>(29); p[1] += args.read<int32_t>(33); } }
-      } else if(kind == 2) { commands = instruments::compass(data.cockpit_archive.at("hkurs.dat"), e, data.trigonometry, atans); }
+      } else if(kind == 2) { commands = instruments::compass(data.cockpit_resources.at("hkurs.dat"), e, data.trigonometry, atans); }
       else if(kind == 3) { commands = instruments::attitude(e, data.trigonometry, args.read<uint8_t>(0), args.read<uint8_t>(1)); }
       else if(kind == 4) { commands = instruments::indicators(args.read<uint32_t>(4), args.read<uint16_t>(8), args.read<uint32_t>(14), e); }
       else if(kind == 5) { commands = instruments::turn_slip(e, data.trigonometry); }

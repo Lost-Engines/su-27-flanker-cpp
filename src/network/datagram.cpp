@@ -1,6 +1,6 @@
 #include "datagram.h"
 #include <algorithm>
-#include "resources/archive.h"
+#include "io/crc16.h"
 
 namespace flanker::network {
 

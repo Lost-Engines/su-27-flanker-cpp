@@ -13,7 +13,8 @@
 #include "network/transport.h"
 #include "render/clip.h"
 #include "render/raster.h"
-#include "resources/archive.h"
+#include "io/crc16.h"
+#include "resources/data_tables.h"
 #include "resources/image.h"
 #include "resources/font.h"
 #include "resources/mission.h"
@@ -42,23 +43,6 @@ void put(flanker::bytes &data, size_t const offset, uint64_t const value, size_t
   for(size_t i{0}; i < size; ++i) {
     data.at(offset + i) = static_cast<uint8_t>(value >> (8 * i));
   }
-}
-
-flanker::bytes make_archive(bool const encrypted = true) {
-  flanker::bytes header{'B', 'S', 'G', 'L', 'I', 'B', static_cast<uint8_t>(encrypted ? '1' : '2'), '.', '0', '0', 1, 0};
-  flanker::bytes directory(24, 0);
-  directory[0] = 'A';
-  put(directory, 14, 3);
-  put(directory, 16, 3);
-  flanker::bytes const payload{1, 2, 3};
-  put(directory, 18, flanker::crc16(payload));
-  put(directory, 20, 36, 4);
-  auto result{flanker::archive_xor(header)};
-  auto const encoded_directory{flanker::archive_xor(directory)};
-  auto const encoded_payload{encrypted ? flanker::archive_xor(payload) : payload};
-  result.insert(result.end(), encoded_directory.begin(), encoded_directory.end());
-  result.insert(result.end(), encoded_payload.begin(), encoded_payload.end());
-  return result;
 }
 
 void network_tests() {
@@ -196,26 +180,33 @@ void binary_tests() {
   rejects([&] { view.terminated_string(1); }, "unterminated string");
 }
 
-void archive_tests() {
+void table_tests() {
   std::string const text{"123456789"};
   check(flanker::crc16({reinterpret_cast<uint8_t const *>(text.data()), text.size()}) == 0x31c3, "CCITT check vector");
-  for(bool const encrypted : {false, true}) {
-    auto data{make_archive(encrypted)};
-    flanker::archive const archive{data};
-    check(archive.at("a") == flanker::bytes({1, 2, 3}), "archive payload");
-    check(archive.at("A") == archive.at("a"), "archive case folding");
-    for(size_t i{0}; i < data.size(); ++i) {
-      rejects([&] { flanker::archive invalid{{data.data(), i}}; }, "truncated archive");
-    }
-    data.back() ^= 1;
-    rejects([&] { flanker::archive invalid{data}; }, "CRC mismatch");
+  flanker::bytes raw{'S', 'C', 'E', '1', '5', 'T', '0', '1'};
+  raw.resize(27);
+  put(raw, 8, 1, 4);
+  put(raw, 12, 0x462000, 4);
+  put(raw, 16, 8, 4);
+  put(raw, 20, 3, 4);
+  raw[24] = 1; raw[25] = 2; raw[26] = 3;
+  flanker::data_tables const table{raw};
+  check(table.read(0x462000, 8) == flanker::bytes({1, 2, 3, 0, 0, 0, 0, 0}), "initialised tables and zero-filled state");
+  check(table.read(0x462002, 3) == flanker::bytes({3, 0, 0}), "read across stored/zero-filled boundary");
+  rejects([&] { table.read(0x461fff, 1); }, "unmapped table address");
+  rejects([&] { table.read(0x462007, 2); }, "cross-section read");
+  rejects([&] { table.read(0x462000, std::numeric_limits<size_t>::max()); }, "overflowing read length");
+  for(size_t i{0}; i < raw.size(); ++i) {
+    rejects([&] { flanker::data_tables truncated{flanker::bytes(raw.begin(), raw.begin() + static_cast<ptrdiff_t>(i))}; }, "truncated table file");
   }
-  auto data{make_archive()};
-  auto directory{flanker::archive_xor({data.data() + 12, 24})};
-  directory[0] = '/';
-  auto const encoded{flanker::archive_xor(directory)};
-  std::copy(encoded.begin(), encoded.end(), data.begin() + 12);
-  rejects([&] { flanker::archive invalid{data}; }, "unsafe archive name");
+  auto invalid{raw}; invalid.push_back(1);
+  rejects([&] { flanker::data_tables table{invalid}; }, "trailing table data");
+  invalid = raw; put(invalid, 16, 2, 4);
+  rejects([&] { flanker::data_tables table{invalid}; }, "stored bytes beyond table extent");
+  invalid = raw; put(invalid, 12, 0xfffffffc, 4);
+  rejects([&] { flanker::data_tables table{invalid}; }, "wrapped table address");
+  invalid = raw; invalid.insert(invalid.end(), raw.begin() + 12, raw.end()); put(invalid, 8, 2, 4);
+  rejects([&] { flanker::data_tables table{invalid}; }, "overlapping table sections");
 }
 
 void image_tests() {
@@ -307,7 +298,7 @@ int main() {
     flight_tests();
     terrain_font_tests();
     binary_tests();
-    archive_tests();
+    table_tests();
     image_tests();
     shape_tests();
     mission_tests();

@@ -5,7 +5,7 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_mission_preparation_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_mission_preparation_check ASSETS FIXTURE"}; }
     game_data data{argv[1]}; auto const raw{read_file(argv[2])}; binary_reader reader{binary_view{raw,"mission preparation fixture"}};
     auto const magic{reader.take(4)}; if(std::string{magic.begin(),magic.end()} != "MPM1") { throw format_error{"invalid fixture"}; }
     size_t count{0};

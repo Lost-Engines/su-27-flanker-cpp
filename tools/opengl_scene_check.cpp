@@ -52,11 +52,11 @@ int main(int argc,char const *const *argv) {
         }
       } backend{renderer};
       framebuffer frame; frame.backend = &backend; frame.scene_palette = data.palette;
-      flight_view flight{data,directory}; auto &e{run.presentation_state()}; e.put<uint8_t>(0x4645d0,3);
+      flight_view flight{data}; auto &e{run.presentation_state()}; e.put<uint8_t>(0x4645d0,3);
       for(auto camera : {flight_camera::cockpit,flight_camera::outside,flight_camera::chase,flight_camera::tower,flight_camera::tactical_map,flight_camera::cockpit}) {
         flight.select(camera); flight.draw(frame,run); display.present(frame.rgba(flight.palette()));
       }
-      cockpit_renderer cockpit{data,directory}; auto const p{run.telemetry()}; auto scene{run.scene()};
+      cockpit_renderer cockpit{data}; auto const p{run.telemetry()}; auto scene{run.scene()};
       for(int mode{0}; mode<6; ++mode) {
         e.put(0x481d2c,mode);
         if(mode==3) {

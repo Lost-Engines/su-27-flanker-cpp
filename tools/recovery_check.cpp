@@ -5,7 +5,7 @@
 int main(int argc,char **argv) {
   using namespace flanker; using namespace simulation::detail;
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_recovery_check INSTALL FIXTURE"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_recovery_check ASSETS FIXTURE"}; }
     game_data data{argv[1]}; simulation::weapon_catalogue weapons{data.image}; auto const input{read_file(argv[2])}; binary_reader r{binary_view{input}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(),magic.end()} != "RCV1") { throw format_error{"not an RCV1 fixture"}; }
     size_t count{0};

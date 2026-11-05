@@ -20,7 +20,7 @@ uint64_t fingerprint(flanker::simulation::mission_runtime const &run) {
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 3 || argc > 5) { throw std::invalid_argument{"usage: flanker_replay_check INSTALL MISSION [TICKS] [--joystick]"}; }
+    if(argc < 3 || argc > 5) { throw std::invalid_argument{"usage: flanker_replay_check ASSETS MISSION [TICKS] [--joystick]"}; }
     bool const joystick{argc == 5 && std::string{argv[4]} == "--joystick"};
     auto const file{read_file(argv[2])}; auto scenario{decode_mission(file)};
     if(encode_mission(scenario) != file) { throw format_error{"mission codec differs"}; }

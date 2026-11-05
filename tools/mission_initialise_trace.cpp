@@ -45,7 +45,7 @@ struct mission_probe {
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 4 || argc > 5) { throw std::invalid_argument{"usage: flanker_mission_initialise_trace INSTALL MISSION OUTPUT [client|host]"}; }
+    if(argc < 4 || argc > 5) { throw std::invalid_argument{"usage: flanker_mission_initialise_trace ASSETS MISSION OUTPUT [client|host]"}; }
     game_data data{argv[1]}; auto const scenario{decode_mission(read_file(argv[2]))};
     std::ofstream out{argv[3],std::ios::binary}; simulation::mission_probe::capture(data,scenario,out,argc == 5 ? std::string{argv[4]} == "client" ? 1 : 2 : 0);
     if(!out) { throw format_error{"cannot write initialisation trace"}; }

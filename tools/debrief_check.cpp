@@ -6,8 +6,8 @@ int main(int argc,char **argv) {
   using namespace flanker;
   size_t current{0};
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_debrief_check INSTALLATION FIXTURE"}; }
-    executable const image{find_file(argv[1],"fsim.lbb")}; auto const file{read_file(argv[2],512U * 1024U * 1024U)}; binary_reader input{binary_view{file}};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_debrief_check ASSETS FIXTURE"}; }
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"}; auto const file{read_file(argv[2],512U * 1024U * 1024U)}; binary_reader input{binary_view{file}};
     auto const magic{input.take(4)}; if(std::string{magic.begin(),magic.end()} != "DBF1") { throw format_error{"not a DBF1 fixture"}; }
     std::array<size_t,3> counts{};
     while(input.remaining()) {

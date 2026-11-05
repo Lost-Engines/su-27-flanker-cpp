@@ -11,8 +11,8 @@ bytes read(std::ifstream &stream,size_t n) {
 }
 int main(int argc,char const *const *argv) {
   try {
-    if(argc!=3) { throw std::invalid_argument{"usage: flanker_destruction_check INSTALLATION FIXTURES"}; }
-    executable const image{find_file(argv[1],"fsim.lbb")};std::ifstream stream{argv[2],std::ios::binary};
+    if(argc!=3) { throw std::invalid_argument{"usage: flanker_destruction_check ASSETS FIXTURES"}; }
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"};std::ifstream stream{argv[2],std::ios::binary};
     if(read(stream,4)!=bytes{'D','S','T','1'}) { throw format_error{"not a DST1 fixture"}; }size_t count{0};
     while(stream.peek()!=std::char_traits<char>::eof()) {
       auto const h{read(stream,8)};auto const before{read(stream,binary_view{h}.read<uint32_t>(0))},expected{read(stream,binary_view{h}.read<uint32_t>(4))};binary_reader r{binary_view{before}};

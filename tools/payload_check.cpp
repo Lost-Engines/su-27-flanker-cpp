@@ -11,8 +11,8 @@ simulation::payloads read(binary_reader &input) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_payload_check INSTALLATION FIXTURES"}; }
-    executable const image{find_file(argv[1], "FSIM.LBB")}; simulation::weapon_catalogue const weapons{image};
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_payload_check ASSETS FIXTURES"}; }
+    data_tables const image{std::filesystem::path{argv[1]} / "tables/flight.tbl"}; simulation::weapon_catalogue const weapons{image};
     auto const bytes{read_file(argv[2])}; binary_reader input{binary_view{bytes}};
     auto const magic{input.take(4)}; if(std::string{magic.begin(), magic.end()} != "PYL1") { throw format_error{"not a payload fixture"}; }
     std::array<size_t, 3> counts{};

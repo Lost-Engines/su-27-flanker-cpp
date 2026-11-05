@@ -4,8 +4,8 @@
 int main(int argc,char **argv) {
   using namespace flanker;
   try {
-    if(argc < 5 || argc > 10) { throw std::invalid_argument{"usage: flanker_render_mission INSTALLATION MISSION TICKS OUTPUT.ppm [CAMERA [COMBAT_MODE [MIRRORS [HEAD_X [HEAD_Y]]]]]"}; }
-    game_data const data{argv[1]}; auto const mission{decode_mission(read_file(argv[2]))}; simulation::mission_runtime runtime{data,mission}; flight_view view{data,argv[1]};
+    if(argc < 5 || argc > 10) { throw std::invalid_argument{"usage: flanker_render_mission ASSETS MISSION TICKS OUTPUT.ppm [CAMERA [COMBAT_MODE [MIRRORS [HEAD_X [HEAD_Y]]]]]"}; }
+    game_data const data{argv[1]}; auto const mission{decode_mission(read_file(argv[2]))}; simulation::mission_runtime runtime{data,mission}; flight_view view{data};
     int const ticks{std::stoi(argv[3])}, camera{argc > 5 ? std::stoi(argv[5]) : 0}, mode{argc > 6 ? std::stoi(argv[6]) : 0};
     if(ticks < 1 || ticks > 100000 || camera < 0 || camera > 8 || mode < 0 || mode > 5) { throw std::invalid_argument{"invalid capture tick, camera or combat mode"}; }
     view.select(static_cast<flight_camera>(camera));

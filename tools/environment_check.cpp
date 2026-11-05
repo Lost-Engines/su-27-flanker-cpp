@@ -27,7 +27,7 @@ view_context view(binary_view const &b) {
 
 int main(int const argc, char const *const *const argv) {
   try {
-    if(argc != 3) { throw std::invalid_argument{"usage: flanker_environment_check INSTALLATION FIXTURES"}; }
+    if(argc != 3) { throw std::invalid_argument{"usage: flanker_environment_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; auto const file{read_file(argv[2], 256U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
     auto const magic{r.take(4)}; if(std::string{magic.begin(), magic.end()} != "ENV1") { throw format_error{"not an ENV1 file"}; }
     std::array<size_t, 4> counts{};

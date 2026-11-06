@@ -12,3 +12,8 @@ Su-27 Flanker was developed by Eagle Dynamics. The bundled game content comes
 from Squadron Commander's Edition 1.5, including its supplied community bonus
 missions. Original mission briefings and author credits are retained. The resource manifest records the
 source and conversion of each bundled file; see [resource preparation](docs/assets.md).
+
+The portable dialog font is derived from Liberation Sans. The font's SIL Open
+Font License and attribution are in `third_party/dialog_font/NOTICE.txt` and
+are included in runtime packages as `assets/editor/font-notice.txt`. This notice
+applies to the font only.

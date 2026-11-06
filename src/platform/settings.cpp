@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "platform/mission_editor.h"
 #include "platform/user_files.h"
 #include <algorithm>
 #include <cmath>
@@ -29,16 +30,11 @@ int selected_device(game_settings const &s) {
 }
 void validate(game_settings const &s) {
   if(s.sound < 0 || s.sound > 2 || s.detail < 0 || s.detail > 3 || s.dead_zone < 0 || s.dead_zone > 20 || s.device_index < -1 || s.device_index > GLFW_JOYSTICK_LAST || s.device_guid.size() > 256 || s.device_name.size() > 1024) { throw format_error{"invalid saved settings"}; }
+  for(size_t j{0}; j < s.units.size(); ++j) { if(s.units[j] < 0 || s.units[j] > (j ? 1 : 4)) { throw format_error{"invalid editor units"}; } }
   for(int axis : s.axes) { if(axis < -1 || axis >= 64) { throw format_error{"invalid joystick axis"}; } }
   for(auto centre : s.centres) { if(std::abs(int{centre}) > 12000) { throw format_error{"joystick centre outside calibration range"}; } }
 }
-void fill(framebuffer &f,int x,int y,int width,int height,uint8_t c) {
-  for(int row{y}; row < y + height; ++row) { std::fill_n(f.pixels.begin() + row * f.width + x,width,c); }
-}
-constexpr std::array<uint16_t,5> actions{0,1,16,2,32};
-std::string button_name(uint16_t mask) {
-  switch(mask) { case 0: return "Unused"; case 1: return "Fire"; case 16: return "Select / lock"; case 2: return "Cycle weapon"; case 32: return "Centre scanner"; default: return "Custom"; }
-}
+
 }
 flight::joystick_profile game_settings::profile() const {
   flight::joystick_profile p; p.rudder = axes[2] >= 0; p.throttle = axes[3] >= 0;
@@ -60,6 +56,8 @@ game_settings load_settings() {
       else if(key == "sound") { in >> s.sound; }
       else if(key == "detail") { in >> s.detail; }
       else if(key == "device") { in >> s.device_index >> std::quoted(s.device_guid) >> std::quoted(s.device_name); }
+      else if(key == "units") { for(auto &x : s.units) { in >> x; } }
+      else if(key == "side_colours") { for(auto &x : s.side_colours) { unsigned v{}; in >> v; if(v > 239) { throw format_error{"invalid editor colour"}; } x = static_cast<uint8_t>(v); } }
       else if(key == "axes") { for(auto &x : s.axes) { in >> x; } }
       else if(key == "invert") { for(size_t j{0}; j < s.invert.size(); ++j) { bool v{false}; in >> v; s.invert[j] = v; } }
       else if(key == "centres") { for(auto &x : s.centres) { in >> x; } }
@@ -79,6 +77,7 @@ void save_settings(game_settings const &s) {
   for(auto x : s.invert) { out << ' ' << x; } out << "\ncentres";
   for(auto x : s.centres) { out << ' ' << x; } out << "\ndead_zone " << s.dead_zone << "\nbuttons";
   for(auto x : s.buttons) { out << ' ' << x; } out << '\n';
+  out << "units"; for(auto x : s.units) { out << ' ' << x; } out << "\nside_colours"; for(auto x : s.side_colours) { out << ' ' << unsigned{x}; } out << '\n';
   auto const stamp{std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()};
   auto const path{directory / "settings"}, temporary{directory / ("settings-" + std::to_string(stamp) + ".tmp")};
   std::ofstream file{temporary,std::ios::out | std::ios::noreplace};
@@ -102,67 +101,19 @@ std::optional<flight::joystick_sample> sample_joystick(game_settings const &s) {
   for(int j{0}; buttons && j < std::min(count,4); ++j) { if(buttons[j] == GLFW_PRESS) { result.buttons |= s.buttons[static_cast<size_t>(j)]; } }
   return result;
 }
-settings_menu::settings_menu(game_data const &data,game_settings const &current) : value{current},small{data.cockpit_resources.at("font8x8.fnt")},large{data.cockpit_resources.at("font8x16.fnt")} {}
 bool calibrate_joystick(game_settings &settings) {
   auto copy{settings}; copy.joystick = true; auto const sample{sample_joystick(copy)};
   if(!sample) { return false; }
   for(size_t j{0}; j < 3; ++j) { if(std::abs(int{sample->axes[j]}) > 12000) { return false; } }
   for(size_t j{0}; j < 3; ++j) { settings.centres[j] = sample->axes[j]; } return true;
 }
-void settings_menu::calibrate() {
-  notice = calibrate_joystick(value) ? "Centres calibrated. Enter applies these settings." : "Select a connected device, then centre the stick and rudder.";
+settings_menu::settings_menu(game_data const &data,game_settings const &current) : value{current},planner{std::make_unique<mission_editor>(data,mission{},true)} {
+  planner->configure(&value); planner->command(32841);
 }
-void settings_menu::change(int direction) {
-  notice.clear();
-  if(selection == 0) { value.joystick = !value.joystick; }
-  else if(selection == 1) {
-    auto const list{devices()}; int current{-1}; for(size_t j{0}; j < list.size(); ++j) { if(list[j].index == selected_device(value)) { current = static_cast<int>(j); } }
-    int const next{(current + 1 + direction + static_cast<int>(list.size()) + 1) % (static_cast<int>(list.size()) + 1) - 1};
-    if(next < 0) { value.device_index = -1; value.device_guid.clear(); value.device_name.clear(); }
-    else { auto const &d{list[static_cast<size_t>(next)]}; value.device_index = d.index; value.device_guid = d.guid; value.device_name = d.name; }
-    value.centres.fill(0);
-  } else if(selection >= 2 && selection <= 5) {
-    int count{0}; int const device{selected_device(value)}; if(device >= 0) { glfwGetJoystickAxes(device,&count); }
-    count = std::clamp(count,2,64); auto &axis{value.axes[static_cast<size_t>(selection-2)]}; axis = (axis + 1 + direction + count + 1) % (count + 1) - 1; value.centres.fill(0);
-  } else if(selection >= 6 && selection <= 9) {
-    size_t const j{static_cast<size_t>(selection-6)}; value.invert[j] = !value.invert[j]; if(j < 3) { value.centres[j] = 0; }
-  } else if(selection == 10) { value.dead_zone = (value.dead_zone + direction + 21) % 21; }
-  else if(selection >= 11 && selection <= 14) {
-    auto &button{value.buttons[static_cast<size_t>(selection-11)]}; auto const it{std::ranges::find(actions,button)}; int const index{it == actions.end() ? 0 : static_cast<int>(it-actions.begin())}; button = actions[static_cast<size_t>((index + direction + 5) % 5)];
-  } else if(selection == 15) { value.sound = (value.sound + direction + 3) % 3; }
-  else if(selection == 16) { value.mirrors = !value.mirrors; }
-  else if(selection == 17) { value.detail = (value.detail + direction + 4) % 4; }
-  else if(selection == 18) { value.smooth = !value.smooth; }
+settings_menu::~settings_menu() = default;
+auto settings_menu::palette() const->std::array<rgb,256> { return planner->palette(); }
+auto settings_menu::update(window const &input)->action {
+  planner->update(input); return planner->active_dialog() ? action::none : action::apply;
 }
-settings_menu::action settings_menu::update(window const &input) {
-  if(input.pressed(GLFW_KEY_ESCAPE)) { return action::cancel; }
-  if(input.pressed(GLFW_KEY_ENTER)) { return action::apply; }
-  if(input.pressed(GLFW_KEY_C)) { calibrate(); }
-  if(input.pressed(GLFW_KEY_DOWN)) { selection = (selection + 1) % 19; }
-  if(input.pressed(GLFW_KEY_UP)) { selection = (selection + 18) % 19; }
-  if(input.pressed(GLFW_KEY_LEFT)) { change(-1); } if(input.pressed(GLFW_KEY_RIGHT) || input.pressed(GLFW_KEY_SPACE)) { change(1); }
-  if(input.clicked) { if(auto const point = input.pointer()) {
-    if((*point)[1] >= 432) { return (*point)[0] >= 320 ? action::apply : action::cancel; }
-    if((*point)[1] >= 64 && (*point)[1] < 64+19*18) { selection = ((*point)[1]-64)/18; change((*point)[0] < 320 ? -1 : 1); }
-  } }
-  return action::none;
-}
-void settings_menu::draw(framebuffer &target) const {
-  target.clear(24); large.draw(target,16,14,"FLIGHT OPTIONS",15);
-  small.draw(target,16,40,"UP/DOWN: SELECT   LEFT/RIGHT: CHANGE   C: CALIBRATE CENTRES",7);
-  std::array<std::string,19> rows;
-  rows[0] = std::string{"Controls: "} + (value.joystick ? "Joystick" : "Keyboard");
-  rows[1] = "Device: " + (value.device_name.empty() ? "None selected" : value.device_name);
-  std::array<std::string,4> const names{"Roll","Pitch","Rudder","Throttle"};
-  for(size_t j{0}; j < 4; ++j) { rows[2+j] = names[j]+" axis: "+(value.axes[j]<0 ? "Keyboard" : std::to_string(value.axes[j]+1)); rows[6+j] = "Invert "+names[j]+": "+(value.invert[j] ? "Yes" : "No"); rows[11+j] = "Button "+std::to_string(j+1)+": "+button_name(value.buttons[j]); }
-  rows[10] = "Dead zone: "+std::to_string(value.dead_zone)+"%";
-  rows[15] = "Sound: "+std::array<std::string,3>{"All","Effects only","Off"}[static_cast<size_t>(value.sound)];
-  rows[16] = std::string{"Rear-view mirrors: "}+(value.mirrors ? "On" : "Off");
-  rows[17] = "Ground detail (next flight): "+std::array<std::string,4>{"None","Moderate","Most","All"}[static_cast<size_t>(value.detail)];
-  rows[18] = std::string{"Renderer (next flight): "}+(value.smooth ? "Smooth (OpenGL)" : "Flat (software)");
-  for(size_t j{0}; j < rows.size(); ++j) { int const y{64+static_cast<int>(j)*18}; if(static_cast<int>(j)==selection) { fill(target,8,y-2,624,18,33); } small.draw(target,16,y,rows[j].substr(0,76),static_cast<int>(j)==selection ? 15 : 7); }
-  std::string status{notice};
-  if(status.empty()) { auto copy{value}; copy.joystick = true; if(auto const sample = sample_joystick(copy)) { status = "Input R/P/Y/T:"; for(auto v : sample->axes) { status += " "+std::to_string(v); } } else { status = "No usable joystick selected. Keyboard flight remains available."; } }
-  small.draw(target,16,416,status.substr(0,76),7); fill(target,0,432,640,48,33); large.draw(target,16,446,"ESC: CANCEL",15); large.draw(target,336,446,"ENTER: APPLY",15);
-}
+void settings_menu::draw(framebuffer &target) const { planner->draw(target); }
 } // namespace flanker

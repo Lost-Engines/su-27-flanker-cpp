@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 
 SOURCE_HASHES = {'FSIM.LBB': 'bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a',
+ 'TECH.DAT': '4ca68590d0b42512f2c727844d63a18a8c8d5332c5dc0b076804e7df77e8d14a',
  'SU27.EXE': '2a2b35a5c9c543aeb818926e4c4d9dff4deb92efa82d36f2cf31e7509747341f',
  'SHPLIB.LBB': 'e516bcc40a2e53ff02dcad2ba1cb91f10f3813b29e7cde9636cc047e68aafc93',
  'MAP.LBB': '8cf70517145d3b7aaa6a4c24763dc6ee6840740db7ec01d27b6d368e94c589ca',
@@ -157,12 +158,15 @@ def collect(source: Path) -> dict[str, bytes]:
         add(f'cockpit/{name.lower()}', sources[name], name, 'copy')
     for name, output in [('FSIM.LBB', 'flight'), ('SU27.EXE', 'editor')]:
         add(f'tables/{output}.tbl', tables(sources[name]), name, 'extract .rdata and .data; preserve zero-filled extent')
-    add('editor/ui.bin', editor_resources(sources['SU27.EXE']), 'SU27.EXE', 'convert dialogs, menus, accelerators, strings and bitmaps')
+    add('editor/tech.dat', sources['TECH.DAT'], 'TECH.DAT', 'encyclopedia text')
+    add('editor/ui.bin', editor_resources(sources['SU27.EXE'], sources['FSIM.LBB']), 'SU27.EXE', 'convert dialogs, menus, accelerators, strings and bitmaps')
     code = read_address(sources['FSIM.LBB'], 0x434e50, 0x15ee)
     colours = bytes(code[offset] if offset else 0 for offset in MAP_COLOUR_OFFSETS)
     if len(colours) != 76 * 3:
         raise ValueError('unexpected map palette size')
     add('tables/map_palette.rgb', colours, 'FSIM.LBB', 'extract RGB immediates; entries 160 through 235')
+
+    add('editor/font-notice.txt', (Path(__file__).resolve().parents[1] / 'third_party/dialog_font/NOTICE.txt').read_bytes(), 'Liberation Sans', 'font attribution; interface glyphs compiled into the executable')
 
     missions = 0
     for group, prefix in [('MISSION', 'mission'), ('New missions', 'mission/bonus')]:

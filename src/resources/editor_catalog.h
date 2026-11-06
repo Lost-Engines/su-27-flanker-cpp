@@ -19,9 +19,16 @@ struct editor_aircraft {
   uint32_t fuel_capacity{};
   std::vector<payload_preset> presets;
 };
+struct editor_object {
+  uint16_t type{},symbol{};
+  uint8_t flags{},affiliation{};
+  uint32_t detection{},threat{};
+  std::string name;
+};
 class editor_catalog {
 public:
   explicit editor_catalog(data_tables const &image);
   std::array<editor_aircraft,40> aircraft;
+  std::array<editor_object,363> objects;
 };
 } // namespace flanker

@@ -28,46 +28,52 @@ ctest --test-dir build --output-on-failure
 ./build/flanker
 ```
 
-The mission browser shows all 208 supplied missions, their classifications and
-briefings, including the SCE bonus missions. Use the arrows or mouse
-to select one, then Enter or Fly to begin.
-Left/Right changes category; Page Up/Down scrolls long briefings.
-`--mission FILE` launches directly. The display uses nearest-neighbour integer
-scaling and square pixels.
-`--scale N` chooses the window scale; `--no-sound` disables audio output.
-Press M in mission selection to enable the rear-view mirrors, or launch with
-`--mirrors`.
+The game opens on the original SCE mission-planning workspace. Choose
+**File → Open Mission** (Ctrl+O), select a mission and read its briefing, then
+choose **Run**. The folder selector includes the SCE bonus missions, your own
+missions, saved situations, recordings and debriefings.
 
-Press O in mission selection or the pause menu to choose controls, sound,
-mirrors, ground detail and rendering mode. Keyboard is the default. For a joystick, select the
-device, assign its axes and centre the stick before pressing C to calibrate.
-Rudder and throttle can remain on the keyboard. Enter saves; Escape cancels.
-If the selected device is disconnected, flight falls back to the keyboard.
-Rendering changes apply to the next flight. Flat software rendering is the
-default; choose Smooth for interpolated model, terrain and sky colours.
+`--mission FILE` launches directly. The display uses nearest-neighbour integer
+scaling and square pixels. `--scale N` chooses the window scale;
+`--no-sound` disables audio output.
+
+**File → Program Setup → Preferences** controls sound, mirrors, ground detail,
+rendering mode and the editor's units and colours. Flat software rendering is
+the default; Smooth interpolates model, terrain and sky colours.
 `--renderer flat` or `--renderer smooth` overrides the saved choice for a launch.
+Rendering changes apply to the next flight.
+
+Keyboard is the default flight control. **File → Program Setup → Joystick**
+selects a controller and shows its live position. Use **Axes and buttons** to
+assign a modern controller, then centre the stick and press **Centre**.
+Rudder and thrust can remain on the keyboard. If the selected device is
+unplugged, flight falls back to the keyboard.
+
 Settings live in `~/.config/flanker-cpp/settings` (or under `XDG_CONFIG_HOME`),
 and `%APPDATA%/Lost Engines/flanker-cpp/settings` on Windows.
 
 ## Creating and editing missions
 
-Press N in mission selection for a new mission, or E to edit the selected one.
-F1–F4 select aircraft, ground units and failures, mission details, and weather.
-Tab or the arrows select a field; Enter edits text and numbers. Left/Right
-changes choices. The map supports wheel zoom and right-drag panning;
-Ctrl+click moves a selected waypoint or ground object, and Shift+click adds a
-waypoint. Ctrl+Z undoes a change.
+Choose **File → New Mission** (Ctrl+N). The planning toolbar places aircraft,
+ships, SAMs, radars, static objects and target markers. For a new aircraft,
+click on the map to place its starting point and subsequent waypoints;
+right-click or Escape ends placement. The aircraft, waypoint and payload
+windows stay open together. Double-click an existing unit to edit it, or drag
+a selected waypoint or ground unit to move it. The map supports wheel zoom,
+right-drag panning and the original zoom/pan toolbar. Ctrl+Z undoes edits.
 
-Choose the player aircraft with the leader's **Me** setting. Flights have their
-original aircraft types, payload presets, skills, routes and launch times.
-Mission classifications retain the original editing permissions; protected
-missions need their password to be declassified.
+Set the player flight's leader to **Me**. New flights otherwise use the
+original AI and half-fuel defaults. The aircraft window opens its route summary,
+waypoints and payload presets. **Flight → Briefing** (Ctrl+B) edits the title,
+instructions and mission start. **Options** contains failures, skill settings
+and weather. Protected missions retain the original editing permissions and
+require their password to be declassified.
 
-Ctrl+S saves a new file in the `missions` subdirectory alongside recordings.
-Ctrl+F saves and flies it. Find saved work under **My missions** in the browser.
-Bundled missions are never overwritten. Escape offers to save or
-discard unsaved changes. The editor uses a portable layout rather than recreating
-the old Windows dialogs.
+Ctrl+S saves; Ctrl+F starts the flight. **Save As** defaults to **My missions**,
+and bundled missions are read-only. Opening another mission, creating a new
+one or closing the application offers to save or discard unsaved work.
+**View → Preview Objects** (Ctrl+E) opens the original object encyclopedia,
+with its 3D models and technical descriptions.
 
 ## Flight controls
 
@@ -115,16 +121,17 @@ the cockpit view and 5 centres it. Hold keypad 0 to look down at the panel.
 In the cockpit, multiply looks toward an aircraft, runway or ground aim point;
 divide releases tracking. The helmet sight follows the selected head direction.
 Views remain available while paused. Escape
-opens temporary mission controls while the player is active; Ctrl+Q also works
-after ejection or loss of the aircraft. From that menu, M returns to mission
-selection, R restarts and Enter resumes. D opens the mission debrief: Tab switches
-between unit statistics and weapon events, with side, initiator and result filters.
+opens the original Save / Recover / Quit / Cancel prompt while the player is
+active; Ctrl+Q also works after ejection or loss of the aircraft. **Quit** returns
+to the mission editor and **Cancel** resumes. **Save** writes a uniquely named
+saved situation; **Recover** is available when the mission permits it.
+The retained shortcuts O, D and R open preferences, show the debrief or restart.
 
-F saves a flight recording from the pause menu. Find it under Recordings in the
-mission browser and press P (or click Watch Recording) to watch it. You can change
-views during playback. `--replay FILE` opens a recording directly. Recordings are
-saved under `~/.local/share/flanker-cpp/recordings` on Linux, or beneath
-`XDG_DATA_HOME` when set. On Windows they use `%APPDATA%/Lost Engines/flanker-cpp`.
+F saves a flight recording from the pause menu. Open **Recordings** in the
+Open Mission dialog, then choose **Flight → Play** (Ctrl+Y). You can change
+views during replay. Recordings go in the `recordings` subdirectory of the
+application's user-data directory.
+
 They replay the flight from its starting mission; they are not resumable saves.
 Network recordings also load; the original format has weather and timing
 limitations described in [validation](docs/validation.md#connected-multiplayer-missions).
@@ -132,23 +139,23 @@ Use the same ground-detail setting
 when replaying: the original recording format does not store this preference.
 
 S saves the current situation from the pause menu. Load it from **Saved situations**
-in the mission browser. These use the original tactical-save format: aircraft,
+in the Open Mission dialog. These use the original tactical-save format: aircraft,
 stores, routes, ground units and lasting damage survive; in-flight projectiles
 and transient effects do not. Files go in the `saves` subdirectory alongside
-recordings. C recovers the aircraft after a crash or ejection when the mission
+recordings. Recover restores the aircraft after a crash or ejection when the mission
 permits it. Recovery is not represented in the original recording format, so
 recording export is unavailable afterwards; saving the situation still works.
 
 ## Multiplayer
 
-Select a mission and press J to host or join. Enter the host's IPv4 address or
+Open a mission and choose **Flight → Network Play** (Ctrl+L) to host or join. Enter the host's IPv4 address or
 hostname when joining. UDP port 10325 is the default. Each player needs a
 local mission supplying their **Me** flight; use the editor
 to choose distinct flights or starting positions. The host supplies the shared
 world, weather and other units. Mission files are not transferred automatically.
 
-For two copies on the same computer, set the client's local port to 0 so it can
-use a free port. Flight continues while multiplayer mission controls are open;
+The network dialog uses a free local port for clients; the host listens on
+10325. An address such as `192.168.1.20:10326` selects another host port. Flight continues while multiplayer mission controls are open;
 pause and time acceleration are disabled. Returning to mission selection leaves
 the session. Clients are notified when the host leaves.
 
@@ -194,9 +201,11 @@ CTest also checks the resource bundle and runs a short flight. See
 [resource preparation](docs/assets.md) for the development conversion workflow.
 The OpenGL scene uses the recovered screen-space submissions on a modern colour
 target; historical driver pixels are not claimed to be identical.
-The mission browser, editor and options screens currently use custom layouts;
-recreating the original SCE interface remains unfinished. IPX transport and the
-separate legacy graphics wrapper are not reproduced. Physical joystick and
+The frontend uses the recovered SCE menus, dialog layouts, artwork and
+shortcuts. Windows printing, WinHelp, bundled AVI playback, video editing and
+IPX transport remain unavailable. The original flight interrupt dialog provides Save, Recover, Quit and Cancel. See [frontend coverage](docs/frontend.md) for
+the remaining interface differences. The separate legacy graphics wrapper
+is not reproduced. Physical joystick and
 original Windows-peer interoperability still need testing.
 
 [Lost Engines](https://lostengines.com/) ·

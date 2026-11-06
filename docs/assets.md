@@ -15,6 +15,8 @@ normal application directories.
   zero-initialised state preserved.
 - The tactical-map palette as RGB bytes, extracted from instruction operands
   during conversion.
+- The original editor dialogs, menus, accelerators, strings, toolbar/button
+  artwork and object-encyclopedia text.
 - All 208 supplied missions, including the bonus collection and recordings
   embedded in mission files.
 
@@ -81,3 +83,17 @@ Before switching loaders, we captured a cockpit view, an external view and a
 build exactly. A relocated Linux release also opens the mission browser and
 flies in both renderers from an unrelated working directory. Packaging rejects
 extra files and altered resource bytes.
+
+## Editor interface resources
+
+`editor/ui.bin` contains converted SCE dialog templates, menu trees, strings,
+bitmap artwork and accelerator records (`SCEGUI01`). The converter is
+`scripts/editor_resources.py`; no Windows resource APIs are needed at runtime.
+`editor/tech.dat` is the original encyclopedia text, indexed by model number.
+
+The original dialogs request the operating system's MS Sans Serif. Our portable
+controls use a small proportional bitmap derived from Liberation Sans. Its
+font-only attribution accompanies the assets in `editor/font-notice.txt`.
+`scripts/build_dialog_font.py` regenerates the checked-in glyph table from
+`third_party/dialog_font/source.ttf`; this development step requires Pillow.
+Normal builds and asset conversion do not require Pillow or system fonts.

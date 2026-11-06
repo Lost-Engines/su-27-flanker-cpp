@@ -13,7 +13,6 @@
 
 namespace flanker {
 namespace {
-constexpr std::array<std::string_view,4> pages{"Aircraft","Objects","Mission","Weather"};
 std::vector<std::string> const sides{"Unknown","Russia","Ukraine","USA","Turkey"};
 std::vector<std::string> const skills{"Average","Good","High","Excellent","Me"};
 std::vector<std::string> const sorties{"Nothing","Escort","CAP","Intercept","GAI","CAS","Fighter sweep","Ground attack","Antiradar","Pinpoint strike","Antiship strike","AWACS","Runway attack","Observation"};
@@ -22,29 +21,21 @@ template<typename T,typename B> void put(B &bytes,size_t at,T value) {
   auto const bits{static_cast<std::make_unsigned_t<T>>(value)};
   for(size_t j{0}; j < sizeof(T); ++j) { bytes.at(at+j) = static_cast<uint8_t>(bits >> (j*8)); }
 }
-void fill(framebuffer &frame,int x,int y,int width,int height,uint8_t colour) {
-  for(int row{std::max(0,y)}; row < std::min(frame.height,y+height); ++row) {
-    std::fill(frame.pixels.begin()+row*frame.width+std::max(0,x),frame.pixels.begin()+row*frame.width+std::min(frame.width,x+width),colour);
-  }
+
 }
-}
-mission_editor::mission_editor(game_data const &data,mission source,bool const fresh)
-  : data{data},catalogue{data.editor_image},font{data.cockpit_resources.at("font8x8.fnt")},terrain{data},scenario{simulation::prepare_live_mission(source,data.trigonometry)} {
+mission_editor::mission_editor(game_data const &data,mission source,bool const fresh,std::filesystem::path directory)
+  : data{data},catalogue{data.editor_image},font{data.cockpit_resources.at("font6x8.fnt")},terrain{data},scenario{simulation::prepare_live_mission(source,data.trigonometry)},directory{std::move(directory)},menus{data.editor_ui} {
   flight::airports const airfields{data.image};
   for(size_t j{0}; j < 6; ++j) { airports[j] = airfields.entries[j].centre; }
-  if(fresh) {
-    scenario = {}; scenario.format = "FM15"; scenario.title = "New mission"; scenario.header = editor::default_header();
-    eye = {airports[0][0],1200000,airports[0][2]};
-    scenario.records.push_back(editor::default_weather(data.trigonometry)); add_aircraft(); history.clear(); dirty = false;
-  }
-  if(!scenario.aircraft.empty()) {
-    auto const i{std::ranges::find_if(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4; })};
-    if(i != scenario.aircraft.end()) { aircraft = static_cast<size_t>(i-scenario.aircraft.begin()); }
-    if(!scenario.aircraft[aircraft].route.empty()) { auto const p{scenario.aircraft[aircraft].route.front().position}; eye[0] = p[0]; eye[2] = p[2]; eye[1] = 1200000; }
-  }
+  if(fresh) { scenario = {}; scenario.format = "FM15"; scenario.header = editor::default_header(); scenario.records.push_back(editor::default_weather(data.trigonometry)); }
+  original = scenario;
+  menus.enabled = [this](int id) { return enabled(id); };
+  menus.checked = [this](int id) { return id == 59392 ? planning_toolbar : id == 32717 ? standard_toolbar : id == 59393 ? status_bar : false; };
   form();
 }
-std::array<rgb,256> mission_editor::palette() const { return detail::map_palette(data); }
+auto mission_editor::palette() const->std::array<rgb,256> { return gui::palette(detail::map_palette(data)); }
+void mission_editor::configure(game_settings *value) { settings = value; }
+auto mission_editor::filename() const->std::string { return path.empty() ? "Untitled" : path.filename().string(); }
 bool mission_editor::allowed(uint32_t const mask) const { return (editor::permissions(scenario.header[11]) & mask) != 0; }
 bool mission_editor::route_editable() const {
   if(scenario.aircraft.empty()) { return false; }
@@ -66,11 +57,9 @@ void mission_editor::validate() {
   form(); // Preparation replaces record storage; refresh callbacks into it.
 }
 void mission_editor::add_aircraft() {
-  aircraft_definition a; a.side = scenario.header[10]; a.skills = {2,2,2,2}; a.sortie = 0;
-  if(std::ranges::none_of(scenario.aircraft,[](auto const &v) { return v.skills[0] == 4; })) { a.skills[0] = 4; }
-  a.fuel = catalogue.aircraft[0].fuel_capacity; a.start_tick = binary_view{scenario.header}.read<uint32_t>(2);
-  auto p{eye}; p[1] = 64000; a.route = {{p,444,0,0},{{p[0]+160000,p[1],p[2]},444,0,0}};
-  auto const &presets{catalogue.aircraft[0].presets}; if(!presets.empty()) { a.payloads = presets.front().payloads; }
+  aircraft_definition a; a.side = 0; a.skills = {1,1,1,1}; a.sortie = 0;
+  a.fuel = catalogue.aircraft[0].fuel_capacity/2; a.start_tick = 0;
+  auto p{eye}; p[1] = 64000; a.route = {{p,444,0,0}};
   // Keep a record slot for each flight so removing one cannot reorder other objects.
   while(std::ranges::count(scenario.records,uint16_t{1},&mission_record::kind) < static_cast<ptrdiff_t>(scenario.aircraft.size())) { scenario.records.push_back({1,{}}); }
   scenario.records.push_back({1,{}}); scenario.aircraft.push_back(std::move(a)); aircraft = scenario.aircraft.size()-1; waypoint_index = 0;
@@ -90,25 +79,23 @@ void mission_editor::add_object(uint16_t const kind) {
   if(kind == 12) { r.payload[0] = 0; put(r.payload,1,eye[0]); put(r.payload,9,eye[2]); }
   scenario.records.push_back(std::move(r)); object = objects().size()-1;
 }
-void mission_editor::save() {
-  validate(); auto const path{save_user_file("missions","mission",".mis",encode_mission(scenario))}; dirty = false; notice = "Saved " + path.filename().string();
-}
 void mission_editor::button(std::string label,std::function<void()> action,bool const enabled) {
-  fields.push_back({std::move(label),"Enter",[action](int) { action(); },{},enabled});
+  fields.push_back({std::move(label),"Enter",[action](int) { action(); },{},enabled,true,{},{},0});
 }
 void mission_editor::number(std::string label,int64_t value,int64_t minimum,int64_t maximum,int64_t step,std::function<void(int64_t)> set,bool enabled) {
   auto apply{[=](int64_t v) { if(v < minimum || v > maximum) { throw format_error{"value must be " + std::to_string(minimum) + " to " + std::to_string(maximum)}; } set(v); }};
   fields.push_back({std::move(label),std::to_string(value),[=](int direction) { apply(std::clamp(value+direction*step,minimum,maximum)); },[=](std::string const &text) {
     int64_t v{}; auto const result{std::from_chars(text.data(),text.data()+text.size(),v)};
     if(result.ec != std::errc{} || result.ptr != text.data()+text.size()) { throw format_error{"enter a whole number"}; } apply(v);
-  },enabled});
+  },enabled,true,{},{},0});
 }
 void mission_editor::choices(std::string label,int value,std::vector<std::string> labels,std::function<void(int)> set,bool enabled) {
   auto display{value >= 0 && static_cast<size_t>(value) < labels.size() ? labels[static_cast<size_t>(value)] : std::to_string(value)};
-  fields.push_back({std::move(label),std::move(display),[value,labels=std::move(labels),set](int direction) { auto const n{static_cast<int>(labels.size())}; if(n) { set((value+direction+n)%n); } },{},enabled});
+  auto adjust{[value,labels,set](int direction) { auto const n{static_cast<int>(labels.size())}; if(n) { set((value+direction+n)%n); } }};
+  fields.push_back({std::move(label),std::move(display),std::move(adjust),{},enabled,true,std::move(labels),std::move(set),value});
 }
 void mission_editor::text(std::string label,std::string value,size_t limit,std::function<void(std::string const &)> set,bool enabled) {
-  fields.push_back({std::move(label),value,{},[=](std::string const &v) { if(v.size() > limit) { throw format_error{"text is too long"}; } set(v); },enabled});
+  fields.push_back({std::move(label),value,{},[=](std::string const &v) { if(v.size() > limit) { throw format_error{"text is too long"}; } set(v); },enabled,true,{},{},0});
 }
 void mission_editor::form() {
   fields.clear(); auto const full{scenario.header[11] == 0};
@@ -154,9 +141,19 @@ void mission_editor::form() {
       binary_view const raw{r.payload}; bool editable{full};
       if(r.kind == 2) {
         editable = !(raw.read<uint16_t>(0) & 0x10) && (full || (scenario.header[11] == 4 && r.payload[2] == scenario.header[10]));
-        std::vector<std::string> types;
-        for(uint32_t j{0}; j < 30; ++j) { auto const b{data.image.read(0x468b90+j*36,18)}; auto name{binary_view{b}.string(2,16)}; if(auto end=name.find('\0');end!=std::string::npos) { name.resize(end); } types.push_back(name); }
-        choices("Type",r.payload[3],types,[&r](int v) { r.payload[3] = static_cast<uint8_t>(v); },editable);
+        std::vector<std::string> types; std::vector<int> indices;
+        int current{}; auto const shape{raw.read<uint16_t>(19)};
+        int category{r.payload[3] == 255 ? 16 : 0};
+        if(!category) { for(auto const &unit : catalogue.objects) { if((unit.flags&7) && unit.type == r.payload[3]) { category = unit.flags&7; break; } } }
+        for(size_t j{1}; j < catalogue.objects.size(); ++j) {
+          auto const &unit{catalogue.objects[j]}; if(!(unit.flags&category)) { continue; }
+          if(category == 16 ? j == shape : unit.type == r.payload[3]) { current = static_cast<int>(indices.size()); }
+          types.push_back(unit.name); indices.push_back(static_cast<int>(j));
+        }
+        choices("Type",current,types,[this,&r,indices,category](int v) {
+          auto const j{indices.at(static_cast<size_t>(v))}; r.payload[3] = category == 16 ? 255 : static_cast<uint8_t>(catalogue.objects[static_cast<size_t>(j)].type); put(r.payload,19,static_cast<uint16_t>(j));
+        },editable);
+        choices("Random factor",(raw.read<uint16_t>(0)&64) != 0,{"Off","On"},[&r](int v) { put(r.payload,0,static_cast<uint16_t>((binary_view{r.payload}.read<uint16_t>(0)&~64U)|(v ? 64 : 0))); },editable);
         choices("Side",r.payload[2],sides,[&r](int v) { r.payload[2] = static_cast<uint8_t>(v); },full);
         choices("Skill",r.payload[18],{skills.begin(),skills.begin()+4},[&r](int v) { r.payload[18] = static_cast<uint8_t>(v); },editable);
         number("Heading (degrees)",raw.read<uint16_t>(16)*360/16384,0,359,15,[&r](int64_t v) { put(r.payload,16,static_cast<uint16_t>(v*16384/360)); },editable);
@@ -186,7 +183,7 @@ void mission_editor::form() {
     choices("Survivability",scenario.header[38],{"Realistic","Normal","Good","High"},[this](int v) { scenario.header[38] = static_cast<uint8_t>(v); });
     choices("Minimum skill",scenario.header[12],{skills.begin(),skills.begin()+4},[this](int v) { scenario.header[12] = static_cast<uint8_t>(v); scenario.header[13] = std::max(scenario.header[12],scenario.header[13]); });
     choices("Maximum skill",scenario.header[13],{skills.begin(),skills.begin()+4},[this](int v) { scenario.header[13] = static_cast<uint8_t>(v); scenario.header[12] = std::min(scenario.header[12],scenario.header[13]); });
-    fields.push_back({"Classification",std::array<std::string,5>{"Unclassified","Training","Pilot","Squadron leader","General"}.at(std::min<size_t>(4,scenario.header[11])),{},{},false});
+    fields.push_back({"Classification",std::array<std::string,5>{"Unclassified","Training","Pilot","Squadron leader","General"}.at(std::min<size_t>(4,scenario.header[11])),{},{},false,true,{},{},0});
     if(!full) { text("Declassify (password)","",7,[this](auto const &v) { if(!editor::declassify(scenario,v)) { throw format_error{"incorrect mission password"}; } }); }
     else {
       choices("Classify as",pending_classification-1,{"Training","Pilot","Squadron leader","General"},[this](int v) { pending_classification = v+1; }); fields.back().changes_mission = false;
@@ -216,129 +213,5 @@ void mission_editor::form() {
   }
   if(!fields.empty()) { selected = std::min(selected,fields.size()-1); }
   if(selected < scroll) { scroll = selected; } if(selected >= scroll+12) { scroll = selected-11; }
-}
-point2s mission_editor::project(vector3i p) const {
-  auto const x{200 + int64_t{p[2]-eye[2]}*201/eye[1]};
-  auto const y{192 - int64_t{p[0]-eye[0]}*193*16384/(int64_t{eye[1]}*15731)};
-  return {narrow16(std::clamp<int64_t>(x,-32000,32000)),narrow16(std::clamp<int64_t>(y,-32000,32000))};
-}
-vector3i mission_editor::unproject(int x,int y) const {
-  return {narrow32(int64_t{eye[0]}-(int64_t{y}-192)*eye[1]*15731/(193*16384)),0,narrow32(int64_t{eye[2]}+(int64_t{x}-200)*eye[1]/201)};
-}
-mission_editor::action mission_editor::update(window const &input) {
-  try {
-    bool const ctrl{input.held(GLFW_KEY_LEFT_CONTROL) || input.held(GLFW_KEY_RIGHT_CONTROL)};
-    bool const shift{input.held(GLFW_KEY_LEFT_SHIFT) || input.held(GLFW_KEY_RIGHT_SHIFT)};
-    if(confirming) {
-      if(input.pressed(GLFW_KEY_D)) { return action::back; }
-      if(input.pressed(GLFW_KEY_S)) { save(); return action::back; }
-      if(input.pressed(GLFW_KEY_ESCAPE)) { confirming = false; } return action::none;
-    }
-    if(typing) {
-      if(input.pressed(GLFW_KEY_ESCAPE)) { typing = false; return action::none; }
-      if(ctrl && input.pressed(GLFW_KEY_A)) { entry.clear(); }
-      if(input.pressed(GLFW_KEY_BACKSPACE) && !entry.empty()) { entry.pop_back(); }
-      for(auto const c : input.characters) { if(c >= 32 && c < 127 && entry.size() < 12000) { entry += static_cast<char>(c); } }
-      if(input.pressed(GLFW_KEY_ENTER)) {
-        if(shift && entry_label == "Briefing") { entry += '\n'; }
-        else { auto before{scenario}; try { accept_entry(entry); } catch(...) { scenario = std::move(before); throw; } if(entry_changes) { history.push_back(std::move(before)); if(history.size() > 32) { history.erase(history.begin()); } dirty = true; } typing = false; form(); }
-      }
-      return action::none;
-    }
-    if(input.pressed(GLFW_KEY_ESCAPE)) { if(dirty) { confirming = true; } else { return action::back; } }
-    if(ctrl && input.pressed(GLFW_KEY_S)) { save(); }
-    if(ctrl && input.pressed(GLFW_KEY_Z) && !history.empty()) { scenario = std::move(history.back()); history.pop_back(); dirty = true; form(); }
-    if(ctrl && input.pressed(GLFW_KEY_F)) {
-      validate(); auto const player{std::ranges::find_if(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4; })};
-      if(player == scenario.aircraft.end() || player->route.empty()) { throw format_error{"choose a player aircraft with a route before flying"}; } save(); return action::fly;
-    }
-    for(int j{0}; j < 4; ++j) { if(input.pressed(GLFW_KEY_F1+j)) { page = j; selected = scroll = 0; form(); } }
-    if(input.pressed(GLFW_KEY_TAB) && !fields.empty()) { selected = (selected+(shift ? fields.size()-1 : 1))%fields.size(); form(); }
-    auto invoke{[&](bool type,int direction) {
-      if(fields.empty() || !fields[selected].enabled) { notice = "This mission restricts that change"; return; }
-      auto f{fields[selected]};
-      if(type && f.edit) { typing = true; entry_changes = f.changes_mission; entry = f.value; entry_label = f.label; accept_entry = f.edit; return; }
-      if(f.adjust) { if(f.changes_mission) { checkpoint(); } try { f.adjust(direction); } catch(...) { if(f.changes_mission) { scenario = std::move(history.back()); history.pop_back(); } throw; } form(); }
-    }};
-    if(input.pressed(GLFW_KEY_ENTER)) { invoke(true,1); }
-    if(input.pressed(GLFW_KEY_LEFT)) { invoke(false,-1); } if(input.pressed(GLFW_KEY_RIGHT)) { invoke(false,1); }
-    if(input.pressed(GLFW_KEY_UP) && selected) { --selected; form(); }
-    if(input.pressed(GLFW_KEY_DOWN) && selected+1 < fields.size()) { ++selected; form(); }
-    if(!ctrl) {
-      int const north{input.pressed(GLFW_KEY_W)-input.pressed(GLFW_KEY_S)},east{input.pressed(GLFW_KEY_D)-input.pressed(GLFW_KEY_A)};
-      if(north || east) { eye[0] = std::clamp(eye[0]+north*(eye[1]/5),-4500000,7000000); eye[2] = std::clamp(eye[2]+east*(eye[1]/5),-8500000,10000000); cached = false; }
-    }
-    if(auto p=input.pointer()) {
-      auto const [x,y]{*p};
-      if(input.clicked && y < 32) { page = std::clamp(x/160,0,3); selected = scroll = 0; form(); }
-      else if(x >= 400) {
-        if(input.wheel_delta != 0) { auto const at{static_cast<int>(selected)+(input.wheel_delta < 0 ? 2 : -2)}; selected = static_cast<size_t>(std::clamp(at,0,std::max(0,static_cast<int>(fields.size())-1))); form(); }
-        if(input.clicked && y >= 40 && y < 424) { auto const index{scroll+static_cast<size_t>((y-40)/32)}; if(index < fields.size()) { selected = index; invoke((y-40)%32 >= 15,shift ? -1 : 1); } }
-      } else if(y >= 40 && y < 424) {
-        if(input.wheel_delta != 0) { eye[1] = static_cast<int32_t>(std::clamp(eye[1]*std::pow(1.25,-input.wheel_delta),32000.0,6000000.0)); cached = false; }
-        if(glfwGetMouseButton(input.get(),GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
-          point2s const now{narrow16(x),narrow16(y-40)};
-          if(pan_from) { auto const a{unproject((*pan_from)[0],(*pan_from)[1])},b{unproject(now[0],now[1])}; eye[0] = std::clamp(narrow32(int64_t{eye[0]}+a[0]-b[0]),-4500000,7000000); eye[2] = std::clamp(narrow32(int64_t{eye[2]}+a[2]-b[2]),-8500000,10000000); cached = false; }
-          pan_from = now;
-        } else { pan_from.reset(); }
-        if(input.clicked && page == 0) {
-          if((ctrl || shift) && route_editable()) {
-            auto &a{scenario.aircraft[aircraft]}; auto position{unproject(x,y-40)}; checkpoint();
-            if(shift && a.route.size() < 32) { position[1] = a.route.empty() ? 64000 : a.route.back().position[1]; a.route.push_back({position,444,0,0}); waypoint_index = a.route.size()-1; }
-            else if(ctrl && !a.route.empty()) { position[1] = a.route[waypoint_index].position[1]; a.route[waypoint_index].position = position; }
-            editor::validate_route(a,catalogue.aircraft[a.type].limits,airports); form();
-          } else {
-            int best{100}; for(size_t a{0}; a < scenario.aircraft.size(); ++a) { for(size_t j{0}; j < scenario.aircraft[a].route.size(); ++j) { auto const xy{project(scenario.aircraft[a].route[j].position)}; auto const distance{std::abs(x-xy[0])+std::abs(y-40-xy[1])}; if(distance < best) { best = distance; aircraft = a; waypoint_index = j; } } } form();
-          }
-        }
-        if(input.clicked && page == 1) {
-          auto const list{objects()};
-          bool movable{false}; if(!list.empty()) { auto const &r{scenario.records[list[object]]}; movable = allowed(0x200) || (r.kind == 2 && scenario.header[11] == 4 && r.payload[2] == scenario.header[10] && !(binary_view{r.payload}.read<uint16_t>(0)&0x10)); }
-          if(!list.empty() && ctrl && movable) { auto &r{scenario.records[list[object]]}; if(r.kind == 2 || r.kind == 12) { checkpoint(); auto const at{r.kind == 2 ? 4U : 1U}; auto point{unproject(x,y-40)}; point[1] = flight::terrain_queries{data.terrain}.height(point); put(r.payload,at,point[0]); put(r.payload,at+4,point[1]); put(r.payload,at+8,point[2]); } }
-          else { int best{100}; for(size_t j{0}; j < list.size(); ++j) { auto const &r{scenario.records[list[j]]}; if(r.kind != 2 && r.kind != 12) { continue; } binary_view const b{r.payload}; auto const at{r.kind == 2 ? 4U : 1U}; auto const xy{project({b.read<int32_t>(at),0,b.read<int32_t>(at+8)})}; int const distance{std::abs(x-xy[0])+std::abs(y-40-xy[1])}; if(distance < best) { best = distance; object = j; } } form(); }
-        }
-      } else { pan_from.reset(); }
-    }
-  } catch(std::exception const &error) { typing = false; accept_entry = {}; notice = error.what(); form(); }
-  return action::none;
-}
-void mission_editor::draw(framebuffer &target) {
-  if(!cached) {
-    map.clear(8); view_context view; view.flags = 0xb21b; view.scales = {15731,16384,15731}; view.centre = {201,193};
-    auto const camera{camera_transform(view,eye,basis3s{{{0,0,16384},{-16384,0,0},{0,-16384,0}}},{0,12000,-10000})}; terrain.draw(view,camera,map); cached = true;
-  }
-  target.clear(19);
-  for(int y{0}; y < 384; ++y) { std::copy_n(map.pixels.begin()+y*400,400,target.pixels.begin()+(y+40)*640); }
-  auto line{[&](point2s a,point2s b,uint8_t colour) { target.line({narrow16(a[0]-320),narrow16(a[1]-200)},{narrow16(b[0]-320),narrow16(b[1]-200)},colour); }};
-  auto marker{[&](point2s p,uint8_t colour,int radius) { if(p[0] < 0 || p[0] >= 400 || p[1] < 0 || p[1] >= 384) { return; } fill(target,p[0]-radius,p[1]+40-radius,radius*2+1,radius*2+1,colour); }};
-  for(auto const &p : airports) { auto const xy{project(p)}; marker(xy,15,3); if(xy[0] >= 0 && xy[0] < 350 && xy[1] >= 0 && xy[1] < 374) { font.draw(target,xy[0]+5,xy[1]+40,"AIRFIELD",15); } }
-  for(size_t i{0}; i < scenario.aircraft.size(); ++i) {
-    auto const &a{scenario.aircraft[i]}; uint8_t const colour{static_cast<uint8_t>(i == aircraft ? 14 : a.side == scenario.header[10] ? 10 : 12)};
-    for(size_t j{0}; j < a.route.size(); ++j) { auto const p{project(a.route[j].position)}; if(j) { line(project(a.route[j-1].position),p,colour); } marker(p,colour,i == aircraft && j == waypoint_index ? 3 : 1); if(i == aircraft && p[0] >= 0 && p[0] < 375 && p[1] >= 0 && p[1] < 370) { font.draw(target,p[0]+5,p[1]+40,std::to_string(j+1),colour); } }
-  }
-  auto const list{objects()}; for(size_t j{0}; j < list.size(); ++j) { auto const &r{scenario.records[list[j]]}; if(r.kind == 2 || r.kind == 12) { auto const at{r.kind == 2 ? 4U : 1U}; binary_view const b{r.payload}; marker(project({b.read<int32_t>(at),0,b.read<int32_t>(at+8)}),j == object && page == 1 ? 14 : 12,2); } }
-  fill(target,0,0,640,40,24); fill(target,400,32,240,392,19); fill(target,0,424,640,56,24);
-  for(size_t j{0}; j < pages.size(); ++j) { if(static_cast<int>(j) == page) { fill(target,static_cast<int>(j)*160,0,160,30,32); } font.draw(target,static_cast<int>(j)*160+8,10,"F"+std::to_string(j+1)+": "+std::string{pages[j]},15); }
-  for(size_t row{0}; row < 12 && scroll+row < fields.size(); ++row) {
-    auto const index{scroll+row}; auto const &f{fields[index]}; int const y{40+static_cast<int>(row)*32};
-    if(index == selected) { fill(target,402,y,238,30,32); }
-    font.draw(target,408,y+3,f.label.substr(0,28),f.enabled ? 15 : 8); auto value{f.label.find("password") != std::string::npos ? std::string(f.value.size(),'*') : f.value}; std::replace(value.begin(),value.end(),'\n',' '); font.draw(target,416,y+16,value.substr(0,27),f.enabled ? 14 : 8);
-  }
-  if(fields.size() > 12) { fill(target,636,40,4,384,8); fill(target,636,40+static_cast<int>(scroll*384/fields.size()),4,static_cast<int>(12*384/fields.size()),15); }
-  font.draw(target,8,430,"TAB/ARROWS: FIELDS  ENTER: EDIT  CTRL+S: SAVE  CTRL+F: SAVE+FLY",15);
-  font.draw(target,8,442,"MAP: WHEEL ZOOM / RIGHT DRAG PAN / CTRL+CLICK MOVE",7);
-  font.draw(target,8,454,"SHIFT+CLICK: ADD WAYPOINT  CTRL+Z: UNDO  ESC: BACK",7);
-  font.draw(target,8,468,(notice.empty() ? (dirty ? "Unsaved changes - " : "")+scenario.title : notice).substr(0,78),14);
-  if(typing || confirming) {
-    fill(target,40,80,560,320,19); fill(target,40,80,560,24,32);
-    font.draw(target,48,88,confirming ? "SAVE CHANGES?" : entry_label,15);
-    if(confirming) { font.draw(target,56,144,"S: SAVE AND EXIT    D: DISCARD    ESC: KEEP EDITING",15); }
-    else {
-      auto shown{entry_label.find("password") != std::string::npos ? std::string(entry.size(),'*') : entry}; shown += '_';
-      size_t start{shown.size() > 1400 ? shown.size()-1400 : 0}; int x{56},y{116};
-      for(size_t j{start}; j < shown.size() && y < 365; ++j) { if(shown[j] == '\n' || x >= 576) { x = 56; y += 10; if(shown[j] == '\n') { continue; } } font.draw(target,x,y,std::string(1,shown[j]),15); x += 8; }
-      font.draw(target,56,380,"ENTER: APPLY  SHIFT+ENTER: NEW LINE  CTRL+A: CLEAR  ESC: CANCEL",14);
-    }
-  }
 }
 } // namespace flanker

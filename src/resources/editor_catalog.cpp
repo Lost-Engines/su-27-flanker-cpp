@@ -3,11 +3,16 @@
 namespace flanker {
 namespace {
 std::string label(data_tables const &image,uint32_t address,size_t length) {
+  if(!address) { return {}; }
   auto const bytes{image.read(address,length)}; binary_view const view{bytes}; auto text{view.string(0,length)};
   if(auto const end = text.find('\0'); end != std::string::npos) { text.resize(end); } return text;
 }
 }
 editor_catalog::editor_catalog(data_tables const &image) {
+  for(size_t i{0}; i < objects.size(); ++i) {
+    auto const raw{image.read(0x453a38+static_cast<uint32_t>(i)*27,27)}; binary_view const b{raw};
+    objects[i] = {b.read<uint16_t>(0),b.read<uint16_t>(4),raw[2],raw[26],b.read<uint32_t>(6),b.read<uint32_t>(10),label(image,b.read<uint32_t>(18),120)};
+  }
   for(size_t i{0}; i < aircraft.size(); ++i) {
     auto &a{aircraft[i]}; auto const pointer{binary_view{image.read(0x45c670 + static_cast<uint32_t>(i) * 4,4)}.read<uint32_t>(0)};
     auto const bytes{image.read(pointer,44)}; binary_view const record{bytes};

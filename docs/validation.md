@@ -8,8 +8,9 @@ to the analysis project. Comparison tools take the bundled `assets` directory.
 
 The complete application now connects flight and combat, mission selection and
 authoring, live cockpit instruments, flat and smooth rendering, sound, saved
-situations, recordings and IPv4 multiplayer. The original editor layout, IPX and
-legacy graphics wrapper are outside this implementation. Physical joystick
+situations, recordings and IPv4 multiplayer. The original editor resources now drive the portable frontend; its coverage
+and remaining differences are listed in [frontend coverage](frontend.md).
+IPX and the legacy graphics wrapper remain unavailable. Physical joystick
 hardware and interoperability with an original Windows multiplayer peer remain
 untested.
 
@@ -58,7 +59,7 @@ python3 scripts/check_wayland_display.py build/flanker --software
 ```
 
 This check uses temporary display sockets and preferences; it does not connect
-to the running desktop. It supplements the six CTest checks and runs separately
+to the running desktop. It supplements the CTest checks and runs separately
 because a hardware-driver regression needs a machine with the affected driver.
 
 ## Software model renderer

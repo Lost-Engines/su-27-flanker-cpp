@@ -1,0 +1,2393 @@
+# 100 IL-76 Candid-A
+NATO:	Candid-A
+Developer:	Ilyushin OKB
+Type:	Long range transport
+Crew:	7
+Wingspan:	50.50 m
+Length:	46.58 m
+Max TOW:	210000 kg
+Top speed:	850 km/h
+Cruise speed:	750-800 km/h
+Service ceiling:	12000 m
+Max range:	7300 km
+Armament:	2 x 23-mm guns (2 x 200 rds)
+
+# 101 A-50 Mainstay
+NATO:	Mainstay
+Developer:	Ilyushin OKB & Beriev OKB
+Type:	AWACS
+Crew:	15
+Wingspan:	50.50 m
+Length:	46.58 m
+Max TOW:	190000 kg
+Top speed:	810 km/h
+Cruise speed:	750 km/h
+Cruise altitude:	10000 m
+Max range:	7500 km
+
+# 44 MiG-23 Flogger-B
+NATO:	Flogger-B
+Developer:	Mikoyan OKB
+Type:	Fighter
+Crew:	1
+Wingspan:	7.8/14 m
+Length:	16.7 m
+Max TOW:	18400 kg
+Payload:	4500 kg
+Top speed
+  at S/L:	1400 km/h
+  at height:	2500 km/h
+Service ceiling:	18500 m
+Max range:	1950 km
+Combat radius:	1150 km
+Armament:	23-mm gun (200 rds),
+	R-23 (2),
+	R-60 (4)
+
+# 125 MiG-27 Flogger-D
+NATO:	Flogger-D
+Developer:	Mikoyan OKB
+Type:	Strike aircraft
+Crew:	1
+Wingspan:	7.8/14 m
+Length:	16.7 m
+Max TOW:	25600 kg
+Payload:	4000 kg
+Top speed
+  at S/L:	1350 km/h
+  at height:	1800 km/h
+Max range:	1950 km
+Armament:	30-mm gun (260 rds),
+	S-13 (20),
+	S-24 (4),
+	up to 8 bombs
+
+# 45 MiG-29 Fulcrum
+NATO:	Fulcrum
+Developer:	Mikoyan OKB
+Type:	Fighter
+Crew:	1
+Wingspan:	11.36 m
+Length:	16.28 m
+Max TOW:	18000 kg
+Payload:	4000 kg
+Top speed
+  at S/L:	1480 km/h
+  at height:	2450 km/h
+Service ceiling:	17500 m
+Max range:	1500 km
+Armament:	30-mm gun (150 rds),
+	R-27 (4),
+	R-73 (6),
+	R-77 (6),
+	S-8 (80),
+	S-13 (20),
+	S-24 (4),
+	KMGU-2 (4),
+	up to 8 bombs
+
+# 333 MiG-31 Foxhound
+NATO:	Foxhound
+Developer:	Mikoyan OKB
+Type:	Interceptor
+Crew:	2
+Wingspan:	13.46 m
+Length:	22.69 m
+Max TOW:	46200 kg
+Payload:	4000 kg
+Top speed
+  at S/L:	1500 km/h
+  at height:	3000 km/h
+Service ceiling:	20500 m
+Max range:	2800 km
+Armament:	23-mm gun (260 rds),
+	R-77  (2),
+	R-73  (4),
+	R-40  (2),
+	R-33E (6)
+
+# 226 Su-24 Fencer
+NATO:	Fencer
+Developer:	Sukhoi OKB
+Type:	Tactical bomber
+Crew:	2
+Wingspan:	10.36/17.63 m
+Length:	24.53 m
+Max TOW:	39700 kg
+Payload:	8000 kg
+Top speed
+  at S/L:	1320 km/h
+  at height:	2240 km/h
+Service ceiling:	17500 m
+Max range:	2800 km
+Armament:	23-mm gun (500 rds)
+	R-60 (2),
+	R-73 (2),
+	Kh-25 (4),
+	Kh-29 (3),
+	Kh-31 (2),
+	Kh-59 (2),
+	S-8 (120),
+	S-13 (30),
+	S-24 (4),
+	S-25 (6),
+	KMGU-2 (4),
+	up to 18 bombs
+
+# 128 Su-25 Frogfoot
+NATO:	Frogfoot
+Developer:	Sukhoi OKB
+Type:	Close support aircraft
+Crew:	1
+Wingspan:	14.36 m
+Length:	15.36 m
+Max TOW:	17600 kg
+Payload:	4340 kg
+Top speed
+  at S/L:	970 km/h
+  at height:	1400 km/h
+Service ceiling:	7000 m
+Max range:	1250 km
+Armament:	30-mm gun (250 rds),
+	R-60 (2),
+	R-73 (2),
+	R-77 (2),
+	Kh-25 (4),
+	Kh-29 (4),
+	Kh-31 (2),
+	S-8 (160),
+	S-13 (40),
+	S-24 (4),
+	up to 10 bombs
+
+# 68 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 255 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Air display Flanker
+Crew:	1
+Armament:	30-mm cannon (150 rds)
+
+# 228 Tu-22M3 Backfire-C
+NATO:	Backfire-C
+Developer:	Tupolev OKB
+Type:	Long-range bomber
+Crew:	4
+Wingspan:	23.3/34.3 m
+Length:	42.46 m
+Max TOW:	124000 kg
+Payload:	24000 kg
+Top speed
+  at S/L:	1050
+  at height:	2300 km/h
+Cruise speed:	800 km/h
+Max range:	5100 km
+Service ceiling:	12000 m
+Armament:	Kh-15 (8),
+	FAB-500 (30),
+	FAB-1500 (12)
+
+# 72 Tu-95 Bear
+NATO:	Bear
+Developer:	Tupolev OKB
+Type:	Long-range bomber
+Crew:	7-8
+Wingspan:	50.04 m
+Length:	49.13 m
+Max TOW:	185000 kg
+Payload:	24000 kg
+Top speed:	910 km/h
+Cruise speed:	800 km/h
+Max range:	11000 km
+Service ceiling:	17000 m
+Armament:	Kh-15 (6),
+	Kh-55 (4),
+	FAB-250 (6),
+	FAB-500 (30),
+	FAB-1500 (18)
+
+# 221 Tu-142 Bear-J
+NATO:	Bear-J
+Developer:	Tupolev OKB
+Type:	Maritime bomber
+Crew:	10
+Wingspan:	51.1 m
+Length:	49.5 m
+Max TOW:	188000 kg
+Payload:	20000 kg
+Top speed
+  at S/L:	834 km/h
+  at height:	925 km/h
+Max range:	12500 km
+Service ceiling:	13500 m
+Armament:	Kh-35 (8),
+	Kh-65 (6)
+
+# 19 F-16 Fighting Falcon
+Nickname:	Fighting Falcon
+Developer:	General Dynamics
+Type:	Multi-role fighter
+Crew:	1
+Wingspan:	9.45 m
+Length:	14.52 m
+Max TOW:	17010 kg
+Payload:	5445 kg
+Top speed
+  at S/L:	1135 km/h
+  at height:	2100 km/h
+Max range:	1300 km
+Service ceiling:	15250 m
+Armament:	20-mm cannon,
+	AIM-9P (6),
+	AIM-120 (4)
+
+# 18 F-15 Strike Eagle
+Nickname:	Strike Eagle
+Developer:	McDonnell Douglas
+Type:	Fighter
+Crew:	1
+Wingspan:	13.05 m
+Length:	19.05 m
+Max TOW:	30850 kg
+Top speed
+  at S/L:	1480 km/h
+  at height:	2650 km/h
+Max range:	2500 km
+Service ceiling:	18300 m
+Armament:	20-mm cannon,
+	AIM-9P (4),
+	AIM-120 (8)
+
+# 175 Moscow class cruiser
+Type:	Aircraft-carrying cruiser
+Displacement:	17500 t
+Crew:	840
+Length:	189 m
+Antiaircraft armament:
+  2 x 2-barrel AK-725 guns
+  2 x 6-barrel AK-630 guns
+  2 x Shtorm SAM (SA-N-3 'Goblet')
+
+# 103 Kunda class cruiser (Grozny)
+Type:	Missile cruiser
+Displacement:	5550 t
+Crew:	304
+Length:	142 m
+Antiaircraft armament:
+  2 x 2-barrel AK-725 guns
+  4 x 6-barrel AK-630 guns
+  1 x Shtorm SAM (SA-N-3 'Goblet')
+
+# 241 Slava class cruiser
+Type:	Missile cruiser
+Displacement:	12500 t
+Crew:	416
+Length:	186 m
+Antiaircraft armament:
+  1 x 2-barrel AK-130 guns
+  4 x 6-barrel AK-630 guns
+  8 x Rif SAM (SA-N-6 'Grumble')
+  2 x Osa SAM (SA-N-4 'Gecko')
+
+# 242 Udaloy class cruiser
+Type:	Multi-purpose warship
+Displacement:	8000 t
+Crew:	220
+Length:	162 m
+Antiaircraft armament:
+  2 x 2-barrel AK-130 guns
+  4 x 6-barrel AK-630 guns
+  8 x Klinok SAM (SA-N-9 'Gauntlet')
+
+# 264 Grisha class cruiser
+Type:	Antisubmarine ship
+Displacement:	1200 t
+Crew:	65
+Length:	72 m
+Antiaircraft armament:
+  1 x 2-barrel AK-725 guns
+  1 x 6-barrel AK-630 guns
+  1 x Osa SAM (SA-N-4 'Gecko')
+
+# 244 Petya patrol ship
+Type:	Escort ship
+Displacement:	1180 t
+Crew:	98
+Length:	82 m
+Antiaircraft armament:
+  2 x 2-barrel AK-726 guns
+
+# 270 Polnochny landship
+Type:	Landing ship
+Displacement:	1150 t
+Crew:	40
+Length:	82 m
+Antiaircraft armament:
+  2 x 2-barrel AK-725 guns
+  2 x 2-barrel AK-230 guns
+  2 x 4 Strela SAM (SA-N-5 'Gopher')
+
+# 188 Tarantul-2 missile ship
+Type:	Antisubmarine ship
+Displacement:	580 t
+Crew:	35
+Length:	56 m
+Antiaircraft armament:
+  1 x 1-barrel AK-176 guns
+  2 x 6-barrel AK-630 guns
+  1 x 2 Osa SAM (SA-N-4 'Gecko')
+
+# 250 Tarantul-4 missile ship
+Type:	Antisubmarine ship
+Displacement:	580 t
+Crew:	35
+Length:	56 m
+Antiaircraft armament:
+  1 x 1-barrel AK-176 guns
+  1 x Kashtan SAM (SA-N-11 'Grison')
+
+# 34 Osa missile boat
+Type:	Missile boat
+Displacement:	210 t
+Crew:	30
+Length:	40 m
+Antiaircraft armament:
+  2 x 2-barrel AK-230 guns
+
+# 35 Mol torpedo boat
+Type:	Torpedo boat
+Displacement:	220 t
+Crew:	27
+Length:	40 m
+Antiaircraft armament:
+  2 x 2-barrel 2M-3M guns
+
+# 243 Nata mine-sweeper
+Type:	Coastal mine-sweeper
+Displacement:	790 t
+Crew:	65
+Length:	61 m
+Antiaircraft armament:
+  2 x 2-barrel AK-230 guns
+  1 x 4 Strela SAM (SA-N-5 'Gopher')
+
+# 225 Hoby class tanker
+Displacement:	1500 t
+Length:	63 m
+Antiaircraft armament:
+  1 x 2-barrel AK-230 guns
+
+# 66 ZSU-23-4 'Shilka'
+Type:	Antiaircraft artillery
+Detection range:	20 km
+AA armament:	4 x 23-mm cannons
+Ammo:	2000 rds
+Fire rate:	3400 rds/min
+Fire range:	2500 m
+Altitude:	1500 m
+
+# 172 Tor (SA-15 Gauntlet)
+USA/NATO:	SA-15 'Gauntlet'
+Type:	Medium range SAM
+Guidance:	command
+Detection range:	25 km
+Capability:	detects 48 targets,
+	tracks 10 targets,
+	launches 2 SAMs
+Reaction time:	5-8 sec
+Armament:	8 x 9M330 SAMs
+Fire range:	1.5-12 km
+Altitude:	0.01-6 km
+
+# 54 OSA-AK (SA-8B Gecko)
+USA/NATO:	SA-8B 'Gecko'
+Type:	Medium range SAM
+Guidance:	command
+Detection range:	25 km
+Track range:	20 km
+Fire range:	1.5-10 km
+Altitude:	0.025-6 km
+Armament:	6 x 9M33M SAMs
+
+# 218 Strela (SA-13 Gopher)
+USA/NATO:	SA-13 'Gopher'
+Type:	Short range SAM
+Detection range:	10 km
+Fire range:	0.05-5 km
+Altitude:	0.025-3 km
+Armament:	(4+4) x 9M333 SAMs
+
+# 177 Tunguska (SA-19 Grison)
+USA/NATO:	SA-19 'Grison'
+Type:	Gun/missile complex
+Guidance:	command
+Detection range:	16 km
+Track range:	10 km
+React time:	10 sec
+Armament:	8 x 9M311 SAMs,
+	2 x 30-mm guns
+Ammo:	1904 rnds
+Fire rate:	5000 rps
+Fire range:	0.2-4 km (guns)
+	2.5-8 km (SAM)
+Altitude:	3 km (guns)
+	0.15-3.5 km (SAM)
+
+# 40 Kub 1S91 radar (Straight Flush)
+NATO:	Straight Flush
+Type:	Acquisition and
+	tracking radar
+Detection range:	90 km
+
+# 41 Kub (SA-6A Gainful)
+USA/NATO:	SA-6A 'Gainful'
+Type:	Launcher
+Guidance:	command+SARH
+Armament:	3 x 9M9M3 SAMs
+Fire range:	3.7-24 km
+Altitude:	0.05-12 km
+
+# 215 Buk 9S18 radar (Snow Drift)
+NATO:	Snow Drift
+Type:	Acquisition radar
+Detection
+ range:	35-100 km
+ altitude:	0.1-25 km
+ elevation:	60°
+ azimuth:	360°
+
+# 217 Buk (SA-11 Gadfly)
+USA/NATO:	SA-11 'Gadfly'
+Type:	Medium range SAM
+Radar:	Fire Dome
+Detection
+ range:	23-85 km
+ altitude:	30-3000 m
+ elevation:	-10° - +80°
+Guidance:	command+SARH
+Armament:	4 x 9M38M1 SAMs
+Fire range:	3-32 km
+Altitude:	0.015-22 km
+
+# 216 Buk 9A39M1 launcher
+Type:	Loader/launcher
+Armament:	(4+4) x 9M38M1 SAMs
+Fire range:	3-32 km
+Altitude:	0.015-22 km
+
+# 322 S-300PMU 64N6E radar
+Designation
+  Russian:	64N6E
+  NATO:	Clam Shell
+Type:	Surveillance radar
+Freq:	S-band
+Detection range:	horizon
+
+# 201 S-300PMU 36N6E radar
+Designation
+  Russian:	36N6E
+  NATO:	Flap Lid
+Type:	Engagement radar
+Detection range:	horizon
+Capability:	tracks 9 targets,
+	fires at 6 targets
+
+# 199 S-300PMU (SA-10 Grumble)
+USA/NATO:	 SA-10 'Grumble'
+Type:	Launcher
+Armament:	4 x 48N6E SAMs
+Fire rate:	3 sec
+Guidance:	inertial+semiactive
+	track-via-missile
+
+# 272 Igla (SA-16 Gimlet)
+USA/NATO:	SA-16 'Gimlet'
+Type:	Portable SAM launcher
+Guidance:	IR or optical
+Armament:	1 x 9M39 SAM
+Fire range:	500-5200 m
+Altitude:	10-3500 m
+
+# 94 1L13 EWR
+Type:	Long-range EWR station
+Detection
+ max range:	300 km
+ altitude:	27 km
+ elevation:	25°
+
+# 95 55Zh6 EWR
+Type:	Long-range EWR station
+Detection
+ max range:	500 km
+ altitude:	40 km
+ elevation:	16°
+
+# 232 R-23R (AA-7A Apex)
+USA/NATO:	AA-7A 'Apex'
+Type:	Medium-range AAM
+Guidance:	SARH
+Speed:	Mach 3.5
+Range:	0.5-27 km
+Length:	4.46 m
+Diameter:	0.2 m
+Weight:	222 kg
+Warhead:	25 kg
+
+# 233 R-23T (AA-7B Apex)
+USA/NATO:	AA-7B 'Apex'
+Type:	Medium-range AAM
+Guidance:	IR
+Speed:	Mach 3.5
+Range:	0.5-35 km
+Length:	4.18 m
+Diameter:	0.2 m
+Weight:	217 kg
+Warhead:	25 kg
+
+# 60 R-27R (AA-10 Alamo-A)
+USA/NATO:	AA-10 'Alamo-A'
+Type:	Medium-range AAM
+Guidance:	command+SARH
+Speed:	Mach 4.5
+Range:	0.5-80 km
+Length:	4.08 m
+Diameter:	0.23 m
+Weight:	253 kg
+Warhead:	33 kg
+
+# 208 R-27T (AA-10B Alamo-B)
+USA/NATO:	AA-10B 'Alamo-B'
+Type:	Medium-range AAM
+Guidance:	IR
+Speed:	Mach 4.5
+Range:	0.5-80 km
+Length:	3.795 m
+Diameter:	0.23 m
+Weight:	253 kg
+Warhead:	33 kg
+
+# 126 R-27RE (AA-10C Alamo-C)
+USA/NATO:	AA-10C 'Alamo-C'
+Type:	Medium-range AAM
+Guidance:	command+SARH
+Speed:	Mach 4.5
+Range:	0.5-130 km
+Length:	4.78 m
+Diameter:	0.26 m
+Weight:	350 kg
+Warhead:	39 kg
+
+# 362 R-27TE (AA-10D Alamo-D)
+USA/NATO:	AA-10D 'Alamo-D'
+Type:	Medium-range AAM
+Guidance:	IR
+Speed:	Mach 4.5
+Range:	0.5-130 km
+Length:	4.5 m
+Diameter:	0.26 m
+Weight:	343 kg
+Warhead:	39 kg
+
+# 61 R-33E (AA-9 Amos)
+USA/NATO:	AA-9 'Amos'
+Type:	Long-range AAM
+Guidance:	command+SARH
+Speed:	Mach 3.5
+Range:	2.5-120 km
+Length:	4.15 m
+Diameter:	0.38 m
+Weight:	490 kg
+Warhead:	55 kg
+
+# 332 R-40TD (AA-6 Acrid)
+USA/NATO:	AA-6 'Acrid'
+Type:	Long-range AAM
+Guidance:	IR
+Speed:	Mach 2.8
+Range:	35 km
+Length:	5.8 m
+Diameter:	0.3 m
+Weight:	472 kg
+Warhead:	35 kg, BF
+
+# 62 R-60 (AA-8 Aphid)
+USA/NATO:	AA-8 'Aphid'
+Type:	Close-range AAM
+Guidance:	IR
+Speed:	Mach 2
+Range:	0.2-7.2 km
+Length:	2.1 m
+Diameter:	0.12 m
+Weight:	43 kg
+Warhead:	3.0 kg
+
+# 63 R-73 (AA-11 Archer)
+USA/NATO:	AA-11 'Archer'
+Type:	Close-range AAM
+Guidance:	IR
+Speed:	Mach 2.5
+Range:	0.3-30 km
+Length:	2.9 m
+Diameter:	0.2 m
+Weight:	105 kg
+Warhead:	7.4 kg
+
+# 171 R-77 (AA-12 Adder)
+USA/NATO:	AA-12 'Adder'
+Type:	Medium-range AAM
+Guidance:	command + AR
+Speed:	Mach 4.5
+Range:	100 km
+Length:	3.6 m
+Diameter:	0.2 m
+Weight:	175 kg
+
+# 5 AIM-120
+Type:	Medium-range AAM
+Guidance:	command + AR
+Speed:	Mach 3.6
+Range:	73 km
+Weight:	152 kg
+
+# 240 AIM-9P
+Type:	Close-range AAM
+Guidance:	IR
+Speed:	Mach 2.3
+Range:	18 km
+Weight:	85 kg
+
+# 88 Kh-29T (AS-14 Kedge)
+USA/NATO:	AS-14 'Kedge'
+Type:	ASM
+Guidance:	TV
+Speed:	3000 km/h
+Range:	20 km
+Length:	3.88 m
+Diameter:	0.38 m
+Weight:	680 kg
+Warhead:	320 kg
+
+# 170 Kh-25T (AS-9 Karen)
+USA/NATO:	AS-9 'Karen'
+Type:	ASM
+Guidance:	thermal imaging
+Speed:	3200 km/h
+Range:	20 km
+Length:	4.23 m
+Diameter:	0.28 m
+Weight:	300 kg
+Warhead:	90 kg
+
+# 209 Kh-25MP (AS-9 Karen)
+USA/NATO:	AS-9 'Karen'
+Type:	Antiradar ASM
+Guidance:	passive radar
+Speed:	3200 km/h
+Range:	60 km
+Length:	3.83 m
+Diameter:	0.28 m
+Weight:	320 kg
+Warhead:	90 kg
+
+# 122 Kh-55 (AS-15 Kent)
+USA/NATO:	AS-15 'Kent'
+Type:	Cruise missile
+Guidance:	command+sattelite
+Speed:	Mach 0.75
+Range:	300 km
+Length:	6.04 m
+Diameter:	0.51 m
+Weight:	1250 kg
+Warhead:	410 kg
+
+# 124 Kh-65SE
+USA/NATO:	unknown
+Type:	Antiship ASM
+Guidance:	command+AR
+Speed:	Mach 0.75
+Range:	280 km
+Length:	6.04 m
+Diameter:	0.51 m
+Weight:	1250 kg
+Warhead:	410 kg
+
+# 230 Kh-59 (AS-13 Kingbolt)
+USA/NATO:	AS-13 'Kingbolt'
+Type:	ASM
+Guidance:	command+TV
+Speed:	1000 km/h
+Range:	115 km
+Length:	5.62 m
+Diameter:	0.38 m
+Weight:	950 kg
+Warhead:	320 kg
+
+# 92 Kh-31P (AS-12 Kegler)
+USA/NATO:	AS-12 'Kegler'
+Type:	Antiradar ASM
+Guidance:	passive radar
+Speed:	4700 km/h
+Range:	110 km
+Length:	4.7 m
+Diameter:	0.36 m
+Weight:	593 kg
+Warhead:	86 kg
+
+# 361 Kh-31A (AS-12 Kegler)
+USA/NATO:	AS-12 'Kegler'
+Type:	Antiship ASM
+Guidance:	active radar
+Speed:	4700 km/h
+Range:	50 km
+Length:	4.7 m
+Diameter:	0.36 m
+Weight:	610 kg
+Warhead:	94 kg
+
+# 81 Kh-35 (AS-17 Krypton)
+USA/NATO:	AS-17 'Krypton'
+Type:	Antiship ASM
+Guidance:	command+AR
+Speed:	1100 km/h
+Range:	130 km
+Length:	4.4 m
+Diameter:	0.42 m
+Weight:	600 kg
+Warhead:	145 kg
+
+# 219 Kh-15 (AS-16 Kickback)
+USA/NATO:	AS-16 'Kickback'
+Type:	Antiship ASM
+Guidance:	command+AR
+Speed:	Mach 5
+Range:	150 km
+Length:	4.8 m
+Diameter:	0.46 m
+Weight:	1200 kg
+Warhead:	150 kg
+
+# 2 FAB-250
+Type:	GP bomb
+Release height:	300 - 5000 m
+Length:	1.6 m
+Diameter:	0.3 m
+Weight:	250 kg
+Warhead:	230 kg, blast
+
+# 3 FAB-500
+Type:	GP bomb
+Release height:	300 - 5000 m
+Length:	2.41 m
+Diameter:	0.39 m
+Weight:	500 kg
+Warhead:	450 kg, blast
+
+# 1 FAB-1500
+Type:	GP bomb
+Release height:	300 - 5000 m
+Length:	3.0 m
+Diameter:	0.58 m
+Weight:	1400 kg
+Warhead:	1200 kg, blast
+
+# 257 OFAB-250
+Type:	GP bomb
+Release height:	500 - 5000 m
+Length:	1.59 m
+Diameter:	0.29 m
+Weight:	250 kg
+Warhead:	210 kg, BF
+
+# 212 PB-250
+Type:	Retarded bomb
+Release height:	50 - 300 m
+Length:	1.98 m
+Diameter:	0.25 m
+Weight:	250 kg
+Warhead:	200 kg, BF
+
+# 237 BetAB-500 ShP
+Type:	Retarded bomb
+Release height:	50 - 500 m
+Length:	2.8 m
+Diameter:	0.33 m
+Weight:	425 kg
+Warhead:	350 kg, CP
+
+# 235 ZAB-500
+Type:	Incendiary bomb
+Release height:	300 - 5000 m
+Length:	2.14 m
+Diameter:	0.32 m
+Weight:	500 kg
+Warhead:	480 kg, incendiary
+
+# 236 RBK-500
+Type:	Cluster bomb
+Release speed:	500 - 900 km/h,
+	at low altitudes
+Length:	2.29 m
+Diameter:	0.46 m
+Weight:	380 kg
+Warhead:	290 kg, cluster/fragm.
+
+# 234 KMGU-2
+Type:	Dispenser
+Release speed:	500 - 900 km/h
+Length:	3.65 m
+Diameter:	0.49 m
+Weight:	250-500 kg
+Warhead:	10 x 25-kg bomblets,
+	CP or blast
+
+# 93 KAB-500Kr
+Type:	Guided bomb
+Release height:	500 - 5000 m
+Release speed:	550 - 1100 km/h
+Guidance:	TV
+Length:	3.05 m
+Diameter:	0.35 m
+Weight:	560 kg
+Warhead:	380 kg, blast
+
+# 197 KAB-1500Kr
+Type:	Guided bomb
+Guidance:	TV
+Release height:	1000 - 18000 m
+Release speed:	550 - 1700 km/h
+Length:	4.6 m
+Diameter:	0.58 m
+Weight:	1560 kg
+Warhead:	1180 kg, blast
+
+# 58 S-8
+Type:	Unguided rocket
+Range:	2200 m
+Length:	2.8 m
+Diameter:	80 mm
+Weight:	11.3 kg
+Warhead:	3.6 kg
+
+# 59 S-13
+Type:	Unguided rocket
+Range:	2500 m
+Length:	3.6 m
+Diameter:	132 mm
+Weight:	68 kg
+Warhead:	32 kg
+
+# 85 S-24
+Type:	Unguided rocket
+Range:	2000 m
+Length:	2.33 m
+Diameter:	240 mm
+Weight:	235 kg
+Warhead:	123 kg
+
+# 205 S-25OF
+Type:	Unguided rocket
+Range:	3000 m
+Length:	3.3 m
+Diameter:	250 mm
+Weight:	480 kg
+Warhead:	190 kg
+
+# 173 9M330
+Type:	SAM
+Launcher:	Tor, Klinok
+Guidance:	command
+Speed:	3000 km/h
+Range:	12 km
+Height:	10-6000 m
+Length:	4.0 m
+Diameter:	0.35 m
+Weight:	165 kg
+Warhead:	15 kg
+
+# 180 48N6E
+Type:	SAM
+Launcher:	S300PMU, Rif
+Guidance:	command+SARH
+Speed:	7500 km/h
+Range:	90 km
+Height:	10-25000 m
+Length:	7.5 m
+Diameter:	0.45 m
+Weight:	1480 kg
+Warhead:	143 kg
+
+# 200 9M33
+Type:	SAM
+Launcher:	Osa, Osa-AK
+Guidance:	command
+Speed:	Mach 2.5
+Range:	12 km
+Height:	25-6000 m
+Length:	3.0 m
+Diameter:	0.21 m
+Weight:	180 kg
+Warhead:	50 kg
+
+# 178 9M311
+Type:	SAM
+Launcher:	Tunguska, Kashtan
+Guidance:	semiautomatic command
+Speed:	3200 km/h
+Range:	8 km
+Height:	15-3500 m
+Length:	2.56 m
+Diameter:	0.17 m
+Weight:	57 kg
+Warhead:	9 kg
+
+# 229 9M37
+Type:	SAM
+Launcher:	Strela-10M3
+Guidance:	optical+IR
+Speed:	Mach 1.5
+Range:	5 km
+Height:	25-3000 m
+Length:	2.2 m
+Diameter:	0.12 m
+Weight:	42 kg
+Warhead:	5 kg
+
+# 256 9M39
+Type:	SAM
+Launcher:	Igla
+Guidance:	IR+optical
+Speed:	2000 km/h
+Range:	0.5-5.2 km
+Height:	10-3500 m
+Length:	1.55 m
+Diameter:	0.07 m
+Weight:	18.4 kg
+Warhead:	1.15 kg
+
+# 213 9M38M1
+Type:	SAM
+Launcher:	Buk, Shtil
+Guidance:	SARH
+Speed:	Mach 3
+Range:	35 km
+Height:	15-22000 m
+Length:	5.55 m
+Diameter:	0.4 m
+Weight:	690 kg
+Warhead:	70 kg
+
+# 99 3M9M1
+Type:	SAM
+Launcher:	Kub
+Guidance:	command+SARH
+Speed:	Mach 2.8
+Range:	24 km
+Height:	50-12000 m
+Length:	5.8 m
+Diameter:	0.33 m
+Weight:	580 kg
+Warhead:	80 kg
+
+# 238 4K60
+Type:	SAM
+Launcher:	Shtorm
+Guidance:	command
+Speed:	Mach 3
+Range:	55 km
+Height:	0.1-25 km
+Length:	4.1 m
+Diameter:	0.6 m
+Weight:	845 kg
+Warhead:	80 kg
+
+# 83 B-8
+Type:	Rocket pod
+Contents:	20 x S-8 rockets
+Length:	2.76 m
+Diameter:	0.52 m
+Weight:	150 kg
+
+# 82 B-13
+Type:	Rocket pod
+Contents:	5 x S-13 rockets
+Length:	3.56 m
+Diameter:	0.41 m
+Weight:	160 kg
+
+# 206 B-25
+Type:	Rocket pod
+Contents:	1 x S-25 rocket
+Length:	3.43 m
+Diameter:	0.32 m
+Weight:	480 kg
+
+# 210 800-l fuel tank
+800-liter fuel tank
+
+# 329 800-l fuel tank
+800-liter fuel tank
+
+# 222 1500-l fuel tank
+1500-liter fuel tank
+
+# 223 3000-l fuel tank
+3000-liter fuel tank
+
+# 248 BMD
+Type:	Armored vehicle
+Armament:	30-mm gun (500 rds),
+	Konkurs anti-tank missile
+Crew:	2
+
+# 247 BMP-2
+Type:	Armored infantry carrier
+Armament:	30-mm gun (500 rds),
+	Konkurs anti-tank missile
+Crew:	3
+
+# 245 BRDM
+Type:	Armored reconnaissance
+	vehicle
+Armament:	7.62-mm machine gun (1000 rds),
+	RPG-7 rocket launcher
+Crew:	2
+
+#  70 T-72 tank
+Armament:	125-mm cannon (45 rds),
+	Reflex ATM,
+	RPG-7 rocket launcher,
+	7.62-mm machine gun
+Fire range:	9.4 km
+Fire rate:	8 rdm
+Max speed:	65 km/h
+Crew:	3
+
+# 214 Buk command post
+Designation:	9S470
+Type:	Control post;
+	tracks up to 15 targets,
+	assesses and allocates
+	targets to Buk SAM
+
+# 198 Baikal control post
+Designation:	54K6E 'Baikal-1'
+Type:	Command & control vehicle
+	of the S-300PMU
+
+# 254 76N6E radar unit
+Type:	Surveillance radar;
+	detects small airborne
+	targets at low altidutes
+Freq:	X-band
+Elevation:	6°
+
+# 246 SAU-152
+Type:	Self-propelled cannon
+Armament:	152-mm cannon,
+	7.62-mm machine gun (500 rds)
+Fire range:	17.3 km
+Elevation:	-4° - +60°
+Crew:	4
+
+#  21 SAU-S2S19
+Type:	Self-propelled cannon
+Armament:	152-mm cannon (50 rds),
+	12-mm machine gun (300 rds)
+Fire range:	24.7 km
+Fire rate:	11 rdm
+Elevation:	-4° - +68°
+Max speed:	60 km/h
+Crew:	5
+
+# 249 SAU-S2S9
+Type:	Self-propelled cannon
+Armament:	120-mm cannon (50 rds),
+Fire range:	8.8 km
+Fire rate:	10 rdm
+Max speed:	60 km/h
+Crew:	4
+
+#  69 Submarine
+Class:	Foxtrot
+Displacement:	2500 t
+Crew:	75
+Length:	92 m
+
+# 152 Lada car
+# 153 Volga car
+# 154 Ural tractor unit
+# 155 ZiL-130 truck
+# 156 ZiL dumper truck
+# 157 ZiL projector vehicle
+# 158 ZiL fuel tanker
+# 159 ZiL truck + trailer
+# 160 ZiL gas tanker
+
+# 335 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 336 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 337 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 338 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 339 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 340 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 341 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 342 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 343 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 344 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 345 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 346 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 347 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 348 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 349 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 350 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 351 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 352 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 353 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 354 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 355 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 356 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 357 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 358 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 359 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+
+# 360 Su-27 Flanker
+NATO:	Flanker
+Developer:	Sukhoi OKB
+Type:	Fighter-interceptor
+Crew:	1
+Wingspan:	14.7 m
+Wing sweep:	42°
+Length:	21.935 m
+Height:	5.932 m
+Empty weight:	16000 kg
+Min TOW:	22500 kg
+Max TOW:	30000 kg
+Payload:	6000 kg
+Max fuel:	9400 kg
+Top speed
+  at S/L:	1470 km/h
+  at height:	2500 km/h
+  max Mach:	2.35
+Max range:	4000 km
+Service ceiling:	18500 m
+Dynamic ceiling:	24000 m
+Total thrust:	25000 kg
+Climb rate:	300 m/sec
+Critical AOA:	33°
+Max G-load:	-3.0 and +9.0
+Maximum RT
+  sustained:	22.5°/sec
+  instant:	28.5°/sec
+Takeoff run in
+afterburner @
+min TOW:	500-700 m
+Landing run:	620 m
+Landing speed @
+min TOW:	240 km/h
+Armament:	30-mm cannon (150 rds),
+	R-27 (6),
+	R-73 (10),
+	R-77 (10),
+	Kh-29 (4),
+	Kh-31 (6),
+	Kh-35 (6),
+	S-8 (120),
+	S-13 (30),
+	S-25 (6),
+	KMGU-2 (6),
+	up to 10 bombs
+

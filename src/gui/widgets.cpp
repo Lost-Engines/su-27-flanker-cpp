@@ -5,6 +5,7 @@
 
 namespace flanker::gui {
 namespace {
+#include "dialog_font.inc"
 auto clean(std::string const &value)->std::string {
   std::string result;
   for(size_t i{0}; i < value.size(); ++i) {
@@ -20,6 +21,26 @@ auto mnemonic(std::string const &value)->int {
 }
 auto interactive(control const &c)->bool {
   return c.visible && c.enabled && c.definition.id != 65535 && c.definition.type != "#130" && (c.definition.style & 15) != 7;
+}
+using text_line = std::array<size_t,2>;
+auto wrapped(std::string const &text,int const width)->std::vector<text_line> {
+  std::vector<text_line> lines; size_t start{};
+  while(start < text.size()) {
+    size_t end{start},space{std::string::npos}; int pixels{};
+    while(end < text.size() && text[end] != '\n') {
+      int const advance{glyph_advances[static_cast<uint8_t>(text[end])]};
+      if(pixels+advance > width && end > start) { break; }
+      pixels+=advance; if(text[end] == ' ') { space = end; } ++end;
+    }
+    size_t next{end};
+    if(end < text.size() && text[end] == '\n') { ++next; }
+    else if(end < text.size() && space != std::string::npos && space > start) { end = space; next = space+1; }
+    lines.push_back({start,end}); start = next;
+  }
+  if(lines.empty() || text.ends_with('\n')) { lines.push_back({text.size(),text.size()}); } return lines;
+}
+auto cursor_line(std::vector<text_line> const &lines,int const caret)->int {
+  int row{}; for(size_t i{1}; i < lines.size(); ++i) { if(lines[i][0] <= static_cast<size_t>(std::max(0,caret))) { row = static_cast<int>(i); } } return row;
 }
 auto row_height(menu_item const &item)->int { return item.title.empty() ? 7 : 19; }
 auto menu_height(std::vector<menu_item> const &items)->int {
@@ -49,9 +70,11 @@ auto input::read(window const &source)->input {
   result.alt = source.held(GLFW_KEY_LEFT_ALT) || source.held(GLFW_KEY_RIGHT_ALT);
   for(auto const &key : source.keys) { if(key.action != GLFW_RELEASE) { result.keys.push_back(key.key); } }
   result.characters = source.characters;
+  if(result.ctrl && result.pressed(GLFW_KEY_V)) { if(auto const *text{glfwGetClipboardString(source.get())}) { result.paste = text; } }
+  result.copy = [handle=source.get()](std::string const &text) { glfwSetClipboardString(handle,text.c_str()); };
   return result;
 }
-painter::painter(framebuffer &target,bitmap_font const &font) : target{target},font{font} {}
+painter::painter(framebuffer &target) : target{target} {}
 void painter::fill(rectangle const r,uint8_t const colour) {
   int const x{std::clamp(r.x,0,target.width)},end{std::clamp(r.x+r.width,0,target.width)};
   if(end <= x) { return; }
@@ -65,35 +88,37 @@ void painter::edge(rectangle const r,bool const sunken) {
   line(r.x,r.y,r.x+r.width-1,r.y,hi); line(r.x,r.y,r.x,r.y+r.height-1,hi);
   line(r.x+r.width-1,r.y,r.x+r.width-1,r.y+r.height-1,lo); line(r.x,r.y+r.height-1,r.x+r.width-1,r.y+r.height-1,lo);
 }
-auto painter::width(std::string const &value)->int { return static_cast<int>(clean(value).size())*6; }
+auto painter::width(std::string const &value)->int {
+  return raw_width(clean(value));
+}
+auto painter::raw_width(std::string_view const value)->int {
+  int result{}; for(unsigned char c : value) { result += glyph_advances[c]; } return result;
+}
+void painter::raw_text(int x,int const y,std::string_view const value,uint8_t const colour,int const max_width) {
+  int const end{x+max_width};
+  for(unsigned char c : value) {
+    int const advance{glyph_advances[c]}; if(x+advance > end) { break; }
+    for(int row{0}; row < 13; ++row) { for(int col{0}; col < advance; ++col) {
+      if((glyph_rows[static_cast<size_t>(c)*13+static_cast<size_t>(row)] & (0x8000>>col)) && x+col >= 0 && x+col < target.width && y+row >= 0 && y+row < target.height) { target.write(static_cast<size_t>((y+row)*target.width+x+col),colour); }
+    } }
+    x += advance;
+  }
+}
 void painter::text(int const x,int const y,std::string const &value,uint8_t const colour,int const max_width) {
-  auto s{clean(value)}; if(max_width <= 0) { return; } s.resize(std::min(s.size(),static_cast<size_t>(max_width/6)));
-  font.draw(target,x,y,s,colour);
-  int column{0};
-  for(size_t i{0}; i < value.size() && column*6 < max_width; ++i) {
-    if(value[i] == '&' && i+1 < value.size() && value[i+1] != '&') { line(x+column*6,y+9,x+column*6+4,y+9,colour); }
-    else { ++column; if(value[i] == '&') { ++i; } }
+  raw_text(x,y,clean(value),colour,max_width);
+  int offset{};
+  for(size_t i{0}; i < value.size() && offset < max_width; ++i) {
+    if(value[i] == '&' && i+1 < value.size() && value[i+1] != '&') { int const advance{glyph_advances[static_cast<uint8_t>(value[i+1])]}; line(x+offset,y+10,x+offset+advance-2,y+10,colour); }
+    else { offset += glyph_advances[static_cast<uint8_t>(value[i])]; if(value[i] == '&') { ++i; } }
   }
 }
 void painter::paragraph(rectangle const r,std::string const &value,uint8_t const colour,int const scroll) {
-  int const columns{std::max(1,r.width/6)}; std::vector<std::string> lines;
-  std::string line;
-  for(char ch : value) {
-    if(ch == '\r') { continue; }
-    if(ch == '\n') { lines.push_back(line); line.clear(); continue; }
-    if(static_cast<int>(line.size()) >= columns) {
-      auto const at{line.find_last_of(' ')};
-      if(at != std::string::npos && at > line.size()/2) { lines.push_back(line.substr(0,at)); line.erase(0,at+1); }
-      else { lines.push_back(line); line.clear(); }
-    }
-    line += ch;
-  }
-  lines.push_back(line);
-  for(int i{std::max(0,scroll)},y{r.y}; i < static_cast<int>(lines.size()) && y+8 <= r.y+r.height; ++i,y+=12) { font.draw(target,r.x,y,lines[static_cast<size_t>(i)],colour); }
+  auto const lines{wrapped(value,r.width)};
+  for(int i{std::max(0,scroll)},y{r.y}; i < static_cast<int>(lines.size()) && y+9 <= r.y+r.height; ++i,y+=13) { auto const line{lines[static_cast<size_t>(i)]}; raw_text(r.x,y,std::string_view{value}.substr(line[0],line[1]-line[0]),colour,r.width); }
 }
 void painter::button(rectangle const r,std::string const &label,bool const enabled,bool const pressed,bool const focus) {
   fill(r,face); edge(r,pressed); edge({r.x+1,r.y+1,r.width-2,r.height-2},pressed);
-  int const x{r.x+(r.width-width(label))/2+(pressed ? 1 : 0)},y{r.y+(r.height-8)/2+(pressed ? 1 : 0)};
+  int const x{r.x+(r.width-width(label))/2+(pressed ? 1 : 0)},y{r.y+(r.height-11)/2+(pressed ? 1 : 0)};
   text(x,y,label,enabled ? black : shadow,r.width-4);
   if(focus) { for(int j{r.x+3}; j < r.x+r.width-3; j+=2) { fill({j,r.y+3,1,1},black); fill({j,r.y+r.height-4,1,1},black); } }
 }
@@ -116,11 +141,13 @@ void painter::frame(rectangle const r,std::string const &title) {
 dialog::dialog(dialog_definition source) : definition{std::move(source)} {
   int const width{(definition.bounds.width*6+3)/4+8},height{(definition.bounds.height*13+7)/8+26};
   area = {(640-width)/2,(480-height)/2,width,height};
-  for(auto const &c : definition.controls) { controls.push_back({c,c.text,{}}); }
+  for(auto const &c : definition.controls) {
+    controls.push_back({c,c.text,{}}); controls.back().enabled = !(c.style&0x08000000); controls.back().visible = (c.style&0x10000000) != 0;
+  }
   for(size_t i{0}; i < controls.size(); ++i) { if(interactive(controls[i])) { focus_control(static_cast<int>(i)); break; } }
 }
 dialog::dialog(resources const &assets,int const resource) : dialog{assets.dialogs.at(resource)} {
-  id = resource;
+  id = resource; this->assets = &assets;
   if(auto const found{assets.lists.find(std::to_string(id))}; found != assets.lists.end()) {
     for(auto const &[key,values] : found->second) { get(key).items = values; }
   }
@@ -205,6 +232,13 @@ auto dialog::update(input const &e)->dialog_event {
     }
     if(!e.clicked || !interactive(c)) { continue; }
     focus_control(static_cast<int>(i));
+    if(c.definition.type == "#129") {
+      auto const lines{wrapped(c.value,(c.definition.style&4) ? r.width-6 : 100000)};
+      size_t const row{static_cast<size_t>(std::clamp(c.scroll+(e.y-r.y-4)/13,0,static_cast<int>(lines.size())-1))}; auto const line{lines[row]};
+      int pixels{}; size_t at{line[0]};
+      while(at < line[1]) { int const advance{glyph_advances[static_cast<uint8_t>(c.value[at])]}; if(pixels+advance/2 > e.x-r.x-3) { break; } pixels+=advance; ++at; }
+      caret = anchor = static_cast<int>(at);
+    }
     if(c.definition.type == "#128") { return activate(focus); }
     if(c.definition.type == "#133" && !c.items.empty()) { dropdown = focus; c.scroll = std::max(0,c.selection-9); return {}; }
     if(c.definition.type == "#131" && !c.items.empty()) {
@@ -222,10 +256,23 @@ auto dialog::update(input const &e)->dialog_event {
   if(c.definition.type == "#129" && !(c.definition.style&0x800)) {
     bool changed{false};
     if(e.ctrl && e.pressed(GLFW_KEY_A)) { anchor = 0; caret = static_cast<int>(c.value.size()); }
-    if(e.pressed(GLFW_KEY_HOME)) { caret = 0; if(!e.shift) { anchor = caret; } }
-    if(e.pressed(GLFW_KEY_END)) { caret = static_cast<int>(c.value.size()); if(!e.shift) { anchor = caret; } }
+    auto const lines{wrapped(c.value,(c.definition.style&4) ? rect(c).width-6 : 100000)}; int const row{cursor_line(lines,caret)};
+    if(e.pressed(GLFW_KEY_HOME)) { caret = e.ctrl ? 0 : static_cast<int>(lines[static_cast<size_t>(row)][0]); if(!e.shift) { anchor = caret; } }
+    if(e.pressed(GLFW_KEY_END)) { caret = e.ctrl ? static_cast<int>(c.value.size()) : static_cast<int>(lines[static_cast<size_t>(row)][1]); if(!e.shift) { anchor = caret; } }
+    if((c.definition.style&4) && (e.pressed(GLFW_KEY_UP) || e.pressed(GLFW_KEY_DOWN))) {
+      int const to{std::clamp(row+int{e.pressed(GLFW_KEY_DOWN)}-int{e.pressed(GLFW_KEY_UP)},0,static_cast<int>(lines.size())-1)};
+      size_t const col{static_cast<size_t>(caret)-lines[static_cast<size_t>(row)][0]}; caret = static_cast<int>(std::min(lines[static_cast<size_t>(to)][1],lines[static_cast<size_t>(to)][0]+col)); if(!e.shift) { anchor = caret; }
+    }
     if(e.pressed(GLFW_KEY_LEFT) || e.pressed(GLFW_KEY_RIGHT)) { caret = std::clamp(caret+int{e.pressed(GLFW_KEY_RIGHT)}-int{e.pressed(GLFW_KEY_LEFT)},0,static_cast<int>(c.value.size())); if(!e.shift) { anchor = caret; } }
     auto erase_selection{[&] { int const first{std::min(caret,anchor)},last{std::max(caret,anchor)}; c.value.erase(static_cast<size_t>(first),static_cast<size_t>(last-first)); caret = anchor = first; }};
+    if(e.ctrl && (e.pressed(GLFW_KEY_C) || e.pressed(GLFW_KEY_X)) && !(c.definition.style&32) && caret != anchor) {
+      if(e.copy) { e.copy(c.value.substr(static_cast<size_t>(std::min(caret,anchor)),static_cast<size_t>(std::abs(caret-anchor)))); }
+      if(e.pressed(GLFW_KEY_X)) { erase_selection(); changed = true; }
+    }
+    if(e.ctrl && e.pressed(GLFW_KEY_V) && !e.paste.empty()) {
+      std::string pasted; for(unsigned char ch : e.paste) { if(ch == '\r' || (!(c.definition.style&4) && ch == '\n')) { continue; } pasted+=static_cast<char>(ch); }
+      if(c.value.size()+pasted.size() <= 16000) { erase_selection(); c.value.insert(static_cast<size_t>(caret),pasted); caret+=static_cast<int>(pasted.size()); anchor = caret; changed = true; }
+    }
     if(e.pressed(GLFW_KEY_BACKSPACE) || e.pressed(GLFW_KEY_DELETE)) {
       if(caret != anchor) { erase_selection(); }
       else if(e.pressed(GLFW_KEY_BACKSPACE) && caret) { c.value.erase(static_cast<size_t>(--caret),1); anchor = caret; }
@@ -235,6 +282,7 @@ auto dialog::update(input const &e)->dialog_event {
     for(auto const ch : e.characters) { if(!e.ctrl && !e.alt && ch >= 32 && ch < 127 && c.value.size() < 16000) { erase_selection(); c.value.insert(static_cast<size_t>(caret++),1,static_cast<char>(ch)); anchor = caret; changed = true; } }
     if(e.pressed(GLFW_KEY_ENTER) && (c.definition.style&4)) { erase_selection(); c.value.insert(static_cast<size_t>(caret++),1,'\n'); anchor = caret; changed = true; }
     else if(e.pressed(GLFW_KEY_ENTER)) { c.modified = true; return {1,c.definition.id}; }
+    if(c.definition.style&4) { int const line{cursor_line(wrapped(c.value,rect(c).width-6),caret)}; int const rows{std::max(1,(rect(c).height-7)/13)}; c.scroll = std::clamp(c.scroll,std::max(0,line-rows+1),line); }
     if(changed) { c.modified = true; return {0,c.definition.id}; }
   } else if(c.definition.type == "#131" || c.definition.type == "#133") {
     if(e.pressed(GLFW_KEY_DOWN) || e.pressed(GLFW_KEY_UP) || e.pressed(GLFW_KEY_PAGE_DOWN) || e.pressed(GLFW_KEY_PAGE_UP)) {
@@ -266,7 +314,11 @@ void dialog::draw(painter &p) const {
         rectangle box{r.x,r.y+(r.height-11)/2,11,11}; p.fill(box,c.enabled ? white : face); p.edge(box,true);
         if(c.checked) { if(button_type == 4 || button_type == 9) { p.fill({box.x+3,box.y+3,5,5},colour); } else { p.line(box.x+2,box.y+5,box.x+4,box.y+8,colour); p.line(box.x+4,box.y+8,box.x+9,box.y+2,colour); } }
         p.text(r.x+15,r.y+(r.height-8)/2,c.value,colour,r.width-15);
-      } else { p.button(r,c.value,c.enabled,false,focus == static_cast<int>(i)); }
+      } else {
+        std::string image{c.definition.text}; for(char &v : image) { v = static_cast<char>(std::toupper(static_cast<unsigned char>(v))); } image += c.enabled ? "U" : "X";
+        if(button_type == 11 && assets && assets->bitmaps.contains(image)) { auto const &a{assets->bitmaps.at(image)}; p.image(a,r.x+(r.width-a.width)/2,r.y+(r.height-a.height)/2); }
+        else { p.button(r,c.value,c.enabled,false,focus == static_cast<int>(i)); }
+      }
     } else if(type == "#129" || type == "#131" || type == "#133") {
       p.fill(r,c.enabled ? white : face); p.edge(r,true);
       if(type == "#133") {
@@ -281,12 +333,23 @@ void dialog::draw(painter &p) const {
         if(static_cast<int>(c.items.size()) > rows) { p.fill({r.x+r.width-14,r.y+2,12,r.height-4},face); p.button({r.x+r.width-14,r.y+2,12,13},"^"); p.button({r.x+r.width-14,r.y+r.height-15,12,13},"v"); }
       } else {
         bool const password{(c.definition.style&32) != 0},multi{(c.definition.style&4) != 0}; auto const value{password ? std::string(c.value.size(),'*') : c.value};
-        if(multi) { p.paragraph({r.x+3,r.y+4,r.width-6,r.height-7},value,colour,c.scroll); }
+        if(multi) {
+          auto const lines{wrapped(value,r.width-6)};
+          for(int j{c.scroll},y{r.y+4}; j < static_cast<int>(lines.size()) && y+10 < r.y+r.height; ++j,y+=13) {
+            auto const line{lines[static_cast<size_t>(j)]};
+            if(focus == static_cast<int>(i) && caret != anchor) {
+              size_t const a{std::max(line[0],static_cast<size_t>(std::min(caret,anchor)))},b{std::min(line[1],static_cast<size_t>(std::max(caret,anchor)))};
+              if(a < b) { int const x{r.x+3+painter::raw_width(std::string_view{value}.substr(line[0],a-line[0]))}; p.fill({x,y,painter::raw_width(std::string_view{value}.substr(a,b-a)),13},navy); }
+            }
+            for(size_t at{line[0]}; at < line[1]; ++at) { int const x{r.x+3+painter::raw_width(std::string_view{value}.substr(line[0],at-line[0]))}; bool const selected{focus == static_cast<int>(i) && static_cast<int>(at) >= std::min(caret,anchor) && static_cast<int>(at) < std::max(caret,anchor)}; p.raw_text(x,y,std::string_view{value}.substr(at,1),selected ? white : colour,r.width-6); }
+            if(focus == static_cast<int>(i) && !(c.definition.style&0x800) && j == cursor_line(lines,caret)) { int const x{r.x+3+painter::raw_width(std::string_view{value}.substr(line[0],static_cast<size_t>(caret)-line[0]))}; p.line(x,y,x,y+11,black); }
+          }
+        }
         else {
-          int const columns{std::max(1,(r.width-6)/6)},start{focus == static_cast<int>(i) ? std::max(0,caret-columns) : 0};
+          int start{}; if(focus == static_cast<int>(i)) { while(start < caret && painter::raw_width(std::string_view{value}.substr(static_cast<size_t>(start),static_cast<size_t>(caret-start))) > r.width-9) { ++start; } }
           if(focus == static_cast<int>(i) && caret != anchor) { p.fill({r.x+3,r.y+3,r.width-6,r.height-6},navy); }
-          p.font.draw(p.target,r.x+3,r.y+(r.height-8)/2,value.substr(static_cast<size_t>(start),static_cast<size_t>(columns)),focus == static_cast<int>(i) && caret != anchor ? white : colour);
-          if(focus == static_cast<int>(i) && c.enabled && !(c.definition.style&0x800)) { int const x{r.x+3+(caret-start)*6}; p.line(x,r.y+3,x,r.y+r.height-4,black); }
+          p.raw_text(r.x+3,r.y+(r.height-11)/2,value.substr(static_cast<size_t>(start)),focus == static_cast<int>(i) && caret != anchor ? white : colour,r.width-6);
+          if(focus == static_cast<int>(i) && c.enabled && !(c.definition.style&0x800)) { int const x{r.x+3+painter::raw_width(std::string_view{value}.substr(static_cast<size_t>(start),static_cast<size_t>(caret-start)))}; p.line(x,r.y+3,x,r.y+r.height-4,black); }
         }
       }
     } else if(type == "#130" && !c.value.starts_with('#')) {
@@ -326,9 +389,21 @@ auto menu_bar::update(input const &e)->int {
   if(e.pressed(GLFW_KEY_ESCAPE)) { close(); return 0; }
   auto const &menu{items[static_cast<size_t>(top)].children};
   auto select{[&](menu_item const &item) { if(!enabled(item.command) || !item.command) { return 0; } int const result{item.command}; close(); return result; }};
+  bool const submenu{row >= 0 && !menu[static_cast<size_t>(row)].children.empty()};
+  if(subrow >= 0 && submenu) {
+    auto const &children{menu[static_cast<size_t>(row)].children};
+    if(e.pressed(GLFW_KEY_LEFT)) { subrow = -1; return 0; }
+    if(e.pressed(GLFW_KEY_DOWN) || e.pressed(GLFW_KEY_UP)) {
+      do { subrow = (subrow+int{e.pressed(GLFW_KEY_DOWN)}-int{e.pressed(GLFW_KEY_UP)}+static_cast<int>(children.size()))%static_cast<int>(children.size()); } while(children[static_cast<size_t>(subrow)].title.empty()); return 0;
+    }
+    if(e.pressed(GLFW_KEY_ENTER)) { return select(children[static_cast<size_t>(subrow)]); }
+    for(auto const &item : children) { if(e.pressed(mnemonic(item.title))) { return select(item); } }
+  }
+  if(submenu && (e.pressed(GLFW_KEY_RIGHT) || e.pressed(GLFW_KEY_ENTER))) { subrow = 0; return 0; }
   if(e.pressed(GLFW_KEY_LEFT) || e.pressed(GLFW_KEY_RIGHT)) { top = (top+int{e.pressed(GLFW_KEY_RIGHT)}-int{e.pressed(GLFW_KEY_LEFT)}+static_cast<int>(items.size()))%static_cast<int>(items.size()); row = subrow = -1; return 0; }
   if(e.pressed(GLFW_KEY_DOWN) || e.pressed(GLFW_KEY_UP)) {
     do { row = (row+int{e.pressed(GLFW_KEY_DOWN)}-int{e.pressed(GLFW_KEY_UP)}+static_cast<int>(menu.size()))%static_cast<int>(menu.size()); } while(menu[static_cast<size_t>(row)].title.empty());
+    subrow = -1; return 0;
   }
   if(row >= 0 && !menu[static_cast<size_t>(row)].children.empty()) {
     auto const &children{menu[static_cast<size_t>(row)].children}; auto const r{submenu_rect()}; int y{r.y+2};
@@ -339,7 +414,7 @@ auto menu_bar::update(input const &e)->int {
   auto const r{popup_rect()}; int y{r.y+2};
   for(size_t i{0}; i < menu.size(); ++i) {
     if(rectangle{r.x,y,r.width,row_height(menu[i])}.contains(e.x,e.y)) { row = static_cast<int>(i); if(e.clicked && menu[i].children.empty()) { return select(menu[i]); } return 0; }
-    if(e.pressed(mnemonic(menu[i].title))) { row = static_cast<int>(i); if(menu[i].children.empty()) { return select(menu[i]); } }
+    if(e.pressed(mnemonic(menu[i].title))) { row = static_cast<int>(i); if(menu[i].children.empty()) { return select(menu[i]); } subrow = 0; return 0; }
     y += row_height(menu[i]);
   }
   if(e.pressed(GLFW_KEY_ENTER) && row >= 0) { return select(menu[static_cast<size_t>(row)]); }

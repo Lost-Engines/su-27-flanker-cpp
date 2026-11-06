@@ -1,0 +1,402 @@
+#include "mission_editor.h"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <fstream>
+#include <utility>
+#include <format>
+#include "editor/aircraft_rules.h"
+#include "editor/defaults.h"
+#include "platform/user_files.h"
+#include "render/models.h"
+#include "simulation/mission_preparation.h"
+
+namespace flanker {
+namespace {
+constexpr std::array<int,9> standard{57600,57601,57603,57607,32719,32724,57643,32720,32855};
+constexpr std::array<int,11> planning{607,608,609,610,611,601,603,602,604,605,606};
+constexpr int map_x{30},map_y{48};
+template<typename T,typename B> void put(B &bytes,size_t const at,T const value) {
+  auto const bits{static_cast<std::make_unsigned_t<T>>(value)}; for(size_t j{0}; j < sizeof(T); ++j) { bytes.at(at+j) = static_cast<uint8_t>(bits>>(j*8)); }
+}
+auto native_key(int const key)->int {
+  if(key >= 0x70 && key <= 0x7b) { return GLFW_KEY_F1+key-0x70; }
+  switch(key) {
+  case 8: return GLFW_KEY_BACKSPACE;
+  case 13: return GLFW_KEY_ENTER;
+  case 45: return GLFW_KEY_INSERT;
+  case 46: return GLFW_KEY_DELETE;
+  case 107: return GLFW_KEY_KP_ADD;
+  case 109: return GLFW_KEY_KP_SUBTRACT;
+  default: return key;
+  }
+}
+}
+auto mission_editor::enabled(int const id) const->bool {
+  switch(id) {
+  case 0: return false;
+  case 57643: return !history.empty();
+  case 32711: return dirty;
+  case 32713: return scenario.header[11] == 0;
+  case 32712: return scenario.header[11] != 0;
+  case 32715: return selection_kind != 0;
+  case 613: return selection_kind == 1 ? route_editable() : selection_kind == 2 && allowed(0x200);
+  case 601: return allowed(0x20);
+  case 602: case 603: case 604: case 605: return allowed(0x40);
+  case 606: return allowed(0x200);
+  case 32722: return !scenario.recording.empty();
+  case 32724: return debrief_available;
+  case 32855: return std::ranges::any_of(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4; });
+  // OS printing and the separately installed video/manual applications have no portable implementation yet.
+  case 57607: case 32843: case 32723: case 32845: case 32853: case 32852: case 32851: case 32850: case 57616: return false;
+  default: return true;
+  }
+}
+void mission_editor::select_player() {
+  selection_kind = 0; aircraft = waypoint_index = 0;
+  for(size_t j{0}; j < scenario.aircraft.size(); ++j) { if(scenario.aircraft[j].skills[0] == 4) { aircraft = j; selection_kind = 1; break; } }
+}
+void mission_editor::open(std::filesystem::path const &file) {
+  auto const loaded{decode_mission(read_file(file))}; scenario = simulation::prepare_live_mission(loaded,data.trigonometry); original = scenario;
+  path = file; panels.clear(); dialog.reset(); dirty = false; history.clear(); aircraft = object = waypoint_index = 0; select_player(); form();
+}
+void mission_editor::save_as(std::filesystem::path const &target) {
+  auto const normal{std::filesystem::weakly_canonical(target)};
+  if(!directory.empty()) {
+    auto const assets{std::filesystem::weakly_canonical(directory)}; auto const relative{normal.lexically_relative(assets)};
+    if(!relative.empty() && *relative.begin() != "..") { throw format_error{"Bundled missions are read-only. Select My missions."}; }
+  }
+  validate(); auto const content{encode_mission(scenario)}; std::filesystem::create_directories(normal.parent_path());
+  auto temporary{normal}; temporary += ".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+  std::ofstream out{temporary,std::ios::binary|std::ios::out|std::ios::noreplace};
+  if(!out) { throw format_error{"Cannot create mission file"}; }
+  out.write(reinterpret_cast<char const *>(content.data()),static_cast<std::streamsize>(content.size())); out.close();
+  if(!out) { std::filesystem::remove(temporary); throw format_error{"Could not save mission"}; }
+  std::error_code error; std::filesystem::rename(temporary,normal,error);
+  if(error) { std::filesystem::remove(temporary); throw format_error{"Could not replace mission: " + error.message()}; }
+  path = normal; original = scenario; dirty = false; notice = "Saved " + path.filename().string();
+}
+void mission_editor::save() {
+  bool const bundled{path.empty() || (!directory.empty() && !std::filesystem::weakly_canonical(path).lexically_relative(std::filesystem::weakly_canonical(directory)).empty() && *std::filesystem::weakly_canonical(path).lexically_relative(std::filesystem::weakly_canonical(directory)).begin() != "..")};
+  if(bundled) { saving = true; overwrite_pending = false; show_dialog(117); } else { save_as(path); }
+}
+void mission_editor::refresh_files(bool const reset) {
+  auto &d{*dialog}; files.clear();
+  if(file_directory.has_parent_path()) { files.push_back({file_directory.parent_path(),{},{}}); }
+  int const filter{d.get(3173).selection};
+  if(std::filesystem::is_directory(file_directory)) {
+    for(auto const &entry : std::filesystem::directory_iterator{file_directory}) {
+      if(entry.is_directory()) { files.push_back({entry.path(),{},{}}); }
+      else if(entry.is_regular_file() && lower_ascii(entry.path().extension().string()) == ".mis") {
+        try {
+          auto m{decode_mission(read_file(entry.path()))};
+          bool const match{filter == 0 || (filter == 1 && !m.recording.empty()) || (filter >= 2 && filter <= 5 && m.header[11] == filter-1)};
+          if(match || saving) { files.push_back({entry.path(),std::move(m),{}}); }
+        } catch(format_error const &) {
+          if(filter == 0 || filter == 6) { try { files.push_back({entry.path(),{},decode_debrief(read_file(entry.path()))}); } catch(format_error const &) {} }
+        }
+      }
+    }
+  }
+  size_t const first{file_directory.has_parent_path() ? 1U : 0U};
+  std::sort(files.begin()+static_cast<ptrdiff_t>(first),files.end(),[](auto const &a,auto const &b) { return bool(a.value || a.debrief) != bool(b.value || b.debrief) ? !(a.value || a.debrief) : lower_ascii(a.path.filename().string()) < lower_ascii(b.path.filename().string()); });
+  auto &list{d.get(3171)}; list.items.clear();
+  for(size_t i{0}; i < files.size(); ++i) { auto const &entry{files[i]}; list.items.push_back(entry.value || entry.debrief ? entry.path.filename().string() : "["+(i == 0 && first ? ".." : entry.path.filename().string())+"]"); }
+  if(reset) { list.selection = 0; list.scroll = 0; }
+  if(!saving) { d.get(3170).value = "*.mis"; } d.get(3170).modified = saving; overwrite_pending = false;
+  d.get(3175).value.clear(); d.get(3176).value.clear();
+}
+void mission_editor::file_preview() {
+  auto &d{*dialog}; int const index{d.get(3171).selection}; if(index < 0 || index >= static_cast<int>(files.size())) { return; }
+  auto const &entry{files[static_cast<size_t>(index)]};
+  d.get(3170).value = entry.value || entry.debrief ? entry.path.filename().string() : entry.path.string(); d.get(3170).modified = false;
+  d.get(3175).value = entry.value ? entry.value->title : entry.debrief ? entry.debrief->title : ""; d.get(3176).value = entry.value ? entry.value->briefing : ""; d.get(3176).scroll = 0; overwrite_pending = false;
+}
+void mission_editor::command(int const id) {
+  if(!id || !enabled(id)) { return; }
+  if(placing_aircraft && id != 32715 && id != 615) { finish_placement(); }
+  if(dialog && modeless(dialog->id)) { park_dialog(); }
+  if((id == 57600 || id == 57601 || id == 57665) && dialog) { return; }
+  if((id == 57600 || id == 57601 || id == 57665) && dirty) { deferred_command = id; show_dialog(120); return; }
+  switch(id) {
+  case 57600:
+    panels.clear(); scenario = {}; scenario.format = "FM15"; scenario.header = editor::default_header(); scenario.records.push_back(editor::default_weather(data.trigonometry)); original = scenario; path.clear(); history.clear(); dirty = false; aircraft = object = waypoint_index = 0; selection_kind = tool = 0; form(); break;
+  case 57601: saving = false; show_dialog(117); break;
+  case 57603: save(); break;
+  case 57604: saving = true; overwrite_pending = false; show_dialog(117); break;
+  case 57665: next = action::quit; break;
+  case 57643: if(!history.empty()) { panels.clear(); scenario = history.back(); history.pop_back(); dirty = true; aircraft = waypoint_index = object = 0; selection_kind = 0; form(); } break;
+  case 32711: panels.clear(); checkpoint(); scenario = original; dirty = false; selection_kind = 0; form(); break;
+  case 32713: show_dialog(119); break;
+  case 32712: show_dialog(122); break;
+  case 32719: show_dialog(102); break;
+  case 32726: show_dialog(112); break;
+  case 32736: show_dialog(125); break;
+  case 32737: show_dialog(107); break;
+  case 32718: show_dialog(104); break;
+  case 32704: show_dialog(199); break;
+  case 32841: settings_before = settings ? std::optional{*settings} : std::nullopt; preferences(129); break;
+  case 32715:
+    if(selection_kind == 1) { show_dialog(101); }
+    else if(selection_kind == 2 && object < objects().size()) { show_dialog(scenario.records[objects()[object]].kind == 12 ? 130 : 108); }
+    break;
+  case 613:
+    panels.clear(); checkpoint(); if(selection_kind == 1) { erase_aircraft(); } else if(selection_kind == 2) { auto const list{objects()}; if(object < list.size()) { scenario.records.erase(scenario.records.begin()+static_cast<ptrdiff_t>(list[object])); } }
+    selection_kind = 0; form(); break;
+  case 32720: case 32721:
+    validate();
+    if(std::ranges::none_of(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4 && !a.route.empty(); })) { message("Start flight","Select an aircraft and set its leader to Me before starting a flight."); break; }
+    next = id == 32721 ? action::record : action::fly; break;
+  case 32722: next = action::replay; break;
+  case 32855: next = action::network; break;
+  case 32724: opened_debrief.reset(); next = action::debrief; break;
+  case 59392: planning_toolbar = !planning_toolbar; break;
+  case 32717: standard_toolbar = !standard_toolbar; break;
+  case 59393: status_bar = !status_bar; break;
+  case 607: tool = tool == 607 ? 0 : 607; break;
+  case 608: previous_eye = eye; eye[1] = std::max(32000,eye[1]/2); cached = false; break;
+  case 609: previous_eye = eye; eye[1] = std::min(16000000,eye[1]*2); cached = false; break;
+  case 610: std::swap(eye,previous_eye); cached = false; break;
+  case 611: previous_eye = eye; eye = {0xee096,0x4f5857,0x14bd67}; cached = false; break;
+  case 601:
+    placement_before = scenario; placement_dirty = dirty; add_aircraft(); placing_aircraft = true; aircraft_placed = false; tool = id; selection_kind = 1;
+    show_dialog(101); show_dialog(113); show_dialog(114); park_dialog(); show_dialog(101); break;
+  case 602: case 603: case 604: case 605: case 606: tool = id; break;
+  case 32716: grid = !grid; break;
+  case 615: show_dialog(103); break;
+  case 57664: show_dialog(100); break;
+
+  default: break;
+  }
+}
+void mission_editor::finish_placement() {
+  if(!placing_aircraft) { return; }
+  if(dialog && modeless(dialog->id)) { park_dialog(); }
+  placing_aircraft = false; tool = 0;
+  if(!aircraft_placed && placement_before) { scenario = *placement_before; dirty = placement_dirty; panels.clear(); selection_kind = 0; }
+  else if(placement_before) { history.push_back(*placement_before); }
+  placement_before.reset(); form();
+}
+auto mission_editor::project(vector3i const p) const->point2s {
+  int64_t const height{std::max(1,eye[1])};
+  return {narrow16(std::clamp<int64_t>(304+int64_t{p[2]-eye[2]}*305/height,-32000,32000)),narrow16(std::clamp<int64_t>(205-int64_t{p[0]-eye[0]}*206*16384/(height*11048),-32000,32000))};
+}
+auto mission_editor::unproject(int const x,int const y) const->vector3i {
+  return {narrow32(int64_t{eye[0]}-(int64_t{y}-205)*eye[1]*11048/(206*16384)),0,narrow32(int64_t{eye[2]}+(int64_t{x}-304)*eye[1]/305)};
+}
+auto mission_editor::update(window const &source)->action { return update(gui::input::read(source)); }
+auto mission_editor::update(gui::input const &e)->action {
+  if(next != action::none) { return std::exchange(next,action::none); }
+  try {
+    if(placing_aircraft && (e.right || e.pressed(GLFW_KEY_ESCAPE))) { if(dialog && modeless(dialog->id)) { park_dialog(); } finish_placement(); return action::none; }
+    if(dialog && modeless(dialog->id) && ((e.clicked && !dialog->area.contains(e.x,e.y)) || (e.ctrl && !e.keys.empty() && !e.pressed(GLFW_KEY_A)) || e.alt)) { park_dialog(); }
+    if(!dialog && e.clicked) {
+      for(auto it{panels.rbegin()}; it != panels.rend(); ++it) { if(it->area.contains(e.x,e.y)) { auto const id{it->id}; auto const area{it->area}; show_dialog(id); dialog->move(area.x,area.y); break; } }
+    }
+    if(dialog) {
+      if(dialog->id == 103 && preview_play) { preview_yaw = std::fmod(e.time*400,16384); }
+      auto const result{dialog->update(e)};
+      if(dialog->id >= 10000 && dialog->id < 20000) {
+        if(result.activated == 10129 || result.activated == 10132 || result.activated == 10115 || result.activated == 10134 || result.activated == 10135) { preferences(result.activated-10000); }
+        else if(result.activated == 1 || result.activated == 2) {
+          if(result.activated == 1 && settings) { save_settings(*settings); } close_dialog(result.activated == 2);
+        } else if(result.changed && settings) {
+          int const id{result.changed};
+          if(preferences_tab == 115) { constexpr std::array<int,4> ids{1004,1001,1002,1003}; for(size_t j{0}; j < ids.size(); ++j) { if(id == ids[j]) { settings->units[j] = dialog->get(id).selection; } } }
+          if(preferences_tab == 134 && id == 1500) { settings->side_colours.at(static_cast<size_t>(dialog->get(1000).selection)) = static_cast<uint8_t>(220+dialog->get(id).selection); }
+          if(preferences_tab == 134 && id == 1000) { dialog->get(1500).selection = settings->side_colours.at(static_cast<size_t>(dialog->get(id).selection))-220; }
+          if(id == 1101) { settings->mirrors = dialog->get(id).checked; }
+          if(id == 3097) { settings->smooth = dialog->get(id).checked; }
+          if(id >= 1070 && id <= 1073) { settings->detail = id == 1070 ? 0 : id == 1073 ? 1 : id == 1071 ? 2 : 3; preferences(129); }
+          if(id >= 1200 && id <= 1202) { settings->sound = id == 1200 ? 0 : id == 1202 ? 1 : 2; preferences(132); }
+        }
+      } else { handle_dialog(result); }
+      return std::exchange(next,action::none);
+    }
+    bool const menu_active{menus.active()}; int const selected_menu{menus.update(e)};
+    if(selected_menu) { command(selected_menu); return std::exchange(next,action::none); }
+    if(menu_active || menus.active()) { return std::exchange(next,action::none); }
+    for(auto const &a : data.editor_ui.shortcuts) {
+      if(e.ctrl == bool(a.flags&8) && e.shift == bool(a.flags&4) && e.alt == bool(a.flags&16) && e.pressed(native_key(a.key))) { command(a.command); return std::exchange(next,action::none); }
+    }
+    if(e.pressed(GLFW_KEY_ESCAPE)) { tool = 0; }
+    if(e.clicked && standard_toolbar && e.y >= 22 && e.y < 46) {
+      int const index{(e.x-4)/25}; if(e.x >= 4 && index < static_cast<int>(standard.size())) { command(standard[static_cast<size_t>(index)]); return std::exchange(next,action::none); }
+    }
+    if(e.clicked && planning_toolbar && e.x >= 2 && e.x < 26 && e.y >= 50) {
+      int const index{(e.y-50)/26}; if(index < static_cast<int>(planning.size())) { command(planning[static_cast<size_t>(index)]); return std::exchange(next,action::none); }
+    }
+    if(!gui::rectangle{map_x,map_y,map.width,map.height}.contains(e.x,e.y)) { pan_from.reset(); return std::exchange(next,action::none); }
+    int const x{e.x-map_x},y{e.y-map_y};
+    if(e.wheel) { previous_eye = eye; eye[1] = static_cast<int32_t>(std::clamp(eye[1]*std::pow(1.3,-e.wheel),32000.0,16000000.0)); cached = false; }
+    if(e.right || (tool == 607 && e.down)) {
+      if(pan_from) { auto const a{unproject((*pan_from)[0],(*pan_from)[1])},b{unproject(x,y)}; eye[0] += a[0]-b[0]; eye[2] += a[2]-b[2]; cached = false; }
+      pan_from = {{x,y}}; return std::exchange(next,action::none);
+    }
+    pan_from.reset();
+    auto const position{unproject(x,y)};
+    if(!e.down) { drag_object = false; }
+    if(drag_object && e.down && !e.clicked) {
+      if(selection_kind == 1 && route_editable()) { auto &w{scenario.aircraft.at(aircraft).route.at(waypoint_index)}; w.position[0] = position[0]; w.position[2] = position[2]; }
+      if(selection_kind == 2 && allowed(0x200)) { auto &r{scenario.records.at(objects().at(object))}; size_t const at{r.kind == 12 ? 1U : 4U}; put(r.payload,at,position[0]); put(r.payload,at+8,position[2]); }
+      refresh_panels(); return std::exchange(next,action::none);
+    }
+    if(!e.clicked) { return std::exchange(next,action::none); }
+    if(placing_aircraft) {
+      auto &a{scenario.aircraft.at(aircraft)};
+      if(!aircraft_placed) { a.route.front().position[0] = position[0]; a.route.front().position[2] = position[2]; aircraft_placed = true; dirty = true; }
+      else if(a.route.size() < 32) { auto w{a.route.back()}; w.position[0] = position[0]; w.position[2] = position[2]; w.command = 0; a.route.push_back(w); waypoint_index = a.route.size()-1; }
+      refresh_panels(); return action::none;
+    }
+    if(tool >= 602 && tool <= 606) {
+      checkpoint(); auto const old_eye{eye}; eye[0] = position[0]; eye[2] = position[2];
+      {
+        object_group = tool == 602 ? 1 : tool == 603 ? 2 : tool == 604 ? 4 : 16;
+        add_object(tool == 606 ? 12 : 2); selection_kind = 2;
+        if(tool != 606) {
+          auto &r{scenario.records.at(objects().at(object))};
+          for(size_t j{1}; j < catalogue.objects.size(); ++j) { auto const &unit{catalogue.objects[j]};
+            if(unit.flags & object_group) { r.payload[3] = object_group == 16 ? 255 : static_cast<uint8_t>(unit.type); put(r.payload,19,static_cast<uint16_t>(j)); break; }
+          }
+        }
+      }
+      eye = old_eye; tool = 0; form(); command(32715); return std::exchange(next,action::none);
+    }
+    if(selection_kind == 1 && e.shift && route_editable()) {
+      auto &a{scenario.aircraft.at(aircraft)}; if(a.route.size() < 32) { checkpoint(); auto point{a.route.at(std::min(waypoint_index,a.route.size()-1))}; point.position[0] = position[0]; point.position[2] = position[2]; point.command = 0; a.route.push_back(point); waypoint_index = a.route.size()-1; } return std::exchange(next,action::none);
+    }
+    if(e.ctrl && selection_kind) {
+      if(selection_kind == 1 && route_editable()) { checkpoint(); auto &point{scenario.aircraft.at(aircraft).route.at(waypoint_index)}; point.position[0] = position[0]; point.position[2] = position[2]; }
+      if(selection_kind == 2 && allowed(0x200)) { checkpoint(); auto &r{scenario.records.at(objects().at(object))}; size_t const at{r.kind == 12 ? 1U : 4U}; put(r.payload,at,position[0]); put(r.payload,at+8,position[2]); } form(); return std::exchange(next,action::none);
+    }
+    int nearest{15}; bool hit{false};
+    for(size_t i{0}; i < scenario.aircraft.size(); ++i) {
+      auto const &a{scenario.aircraft[i]}; if((a.flags&32) || side_hidden.at(std::min<size_t>(4,a.side))[0]) { continue; }
+      for(size_t j{0}; j < a.route.size(); ++j) { auto const p{project(a.route[j].position)}; int const distance{std::abs(p[0]-x)+std::abs(p[1]-y)}; if(distance < nearest) { nearest = distance; aircraft = i; waypoint_index = j; selection_kind = 1; hit = true; } }
+    }
+    auto const list{objects()}; for(size_t j{0}; j < list.size(); ++j) {
+      auto const &r{scenario.records[list[j]]}; if(r.kind != 2 && r.kind != 12) { continue; } if(hidden_object(r)) { continue; }
+      size_t const at{r.kind == 12 ? 1U : 4U}; binary_view const b{r.payload}; auto const p{project({b.read<int32_t>(at),0,b.read<int32_t>(at+8)})}; int const distance{std::abs(p[0]-x)+std::abs(p[1]-y)};
+      if(distance < nearest) { nearest = distance; object = j; selection_kind = 2; hit = true; }
+    }
+    if(!hit) { selection_kind = 0; } else if(e.time-last_click < .4) { command(32715); }
+    if(hit && e.down && !dialog && ((selection_kind == 1 && route_editable()) || (selection_kind == 2 && allowed(0x200)))) { checkpoint(); drag_object = true; }
+    if(!dialog) { refresh_panels(); }
+    last_click = e.time; form();
+  } catch(std::exception const &error) { if(dialog) { dialog->notice = error.what(); } else { message("Flanker",error.what()); } }
+  return std::exchange(next,action::none);
+}
+auto mission_editor::hidden_object(mission_record const &r) const->bool {
+  if(r.kind == 12) { return hidden[5]; }
+  if(r.kind != 2) { return true; } binary_view const b{r.payload};
+  if(b.read<uint16_t>(0)&32) { return true; }
+  auto const &vis{side_hidden.at(std::min<size_t>(4,r.payload[2]))};
+  if(r.payload[3] == 255) { return vis[4]; }
+  for(auto const &unit : catalogue.objects) { if((unit.flags&7) && unit.type == r.payload[3]) { return vis[unit.flags&1 ? 1U : unit.flags&2 ? 2U : 3U]; } }
+  return vis[4];
+}
+void mission_editor::draw_map(framebuffer &target) {
+  if(!cached) {
+    map.clear(8); view_context view; view.flags = 0xb21b; view.scales = {11048,16384,11048}; view.centre = {305,206};
+    auto const camera{camera_transform(view,eye,basis3s{{{0,0,16384},{-16384,0,0},{0,-16384,0}}},{0,12000,-10000})}; terrain.draw(view,camera,map); cached = true;
+  }
+  for(int y{0}; y < map.height; ++y) { target.copy_span(static_cast<size_t>((y+map_y)*640+map_x),map,static_cast<size_t>(y*map.width),static_cast<size_t>(map.width)); }
+  gui::painter p{target};
+  auto marker{[&](point2s point,uint8_t colour,int size) { if(point[0] < 6 || point[0] >= map.width-6 || point[1] < 6 || point[1] >= map.height-6) { return; } p.fill({point[0]+map_x-size,point[1]+map_y-size,size*2+1,size*2+1},colour); }};
+  if(grid) {
+    constexpr int step{3200000};
+    auto const nw{unproject(0,0)},se{unproject(map.width,map.height)};
+    for(int64_t z{int64_t{nw[2]}/step*step}; z <= se[2]; z+=step) { auto q{project({eye[0],0,narrow32(z)})}; if(q[0] >= 0 && q[0] < map.width) { p.line(q[0]+map_x,map_y,q[0]+map_x,map_y+map.height-1,gui::shadow); } }
+    for(int64_t n{int64_t{se[0]}/step*step}; n <= nw[0]; n+=step) { auto q{project({narrow32(n),0,eye[2]})}; if(q[1] >= 0 && q[1] < map.height) { p.line(map_x,q[1]+map_y,map_x+map.width-1,q[1]+map_y,gui::shadow); } }
+  }
+  if(!hidden[6]) { for(auto const &a : airports) { marker(project(a),settings ? settings->side_colours[7] : 233,2); } }
+  { for(size_t i{0}; i < scenario.aircraft.size(); ++i) {
+    auto const &a{scenario.aircraft[i]}; if(placing_aircraft && !aircraft_placed && i == aircraft) { continue; } if((a.flags&32) || side_hidden.at(std::min<size_t>(4,a.side))[0]) { continue; } uint8_t const colour{static_cast<uint8_t>(settings ? settings->side_colours.at(i == aircraft && selection_kind == 1 ? 6U : a.skills[0] == 4 ? 5U : std::min<size_t>(4,a.side)) : 221)};
+    for(size_t j{0}; j < a.route.size(); ++j) {
+      auto const point{project(a.route[j].position)};
+      if(j && selection_kind == 1 && i == aircraft) { auto const from{project(a.route[j-1].position)}; p.line(from[0]+map_x,from[1]+map_y,point[0]+map_x,point[1]+map_y,colour); }
+      if(j == 0 || (selection_kind == 1 && i == aircraft)) { marker(point,colour,j == waypoint_index ? 3 : 1); }
+      if(j == 0 && point[0] >= 10 && point[0] < map.width-10 && point[1] >= 10 && point[1] < map.height-10) {
+        p.line(point[0]+map_x,point[1]+map_y-7,point[0]+map_x,point[1]+map_y+7,gui::black); p.line(point[0]+map_x-6,point[1]+map_y+2,point[0]+map_x+6,point[1]+map_y+2,gui::black);
+      }
+    }
+  } }
+  auto const list{objects()}; for(size_t j{0}; j < list.size(); ++j) {
+    auto const &r{scenario.records[list[j]]}; if(r.kind != 2 && r.kind != 12) { continue; }
+    if(hidden_object(r)) { continue; }
+    size_t const at{r.kind == 12 ? 1U : 4U}; binary_view const b{r.payload};
+    if(r.kind == 2 && r.payload[3] != 255) {
+      for(auto const &unit : catalogue.objects) { if(!(unit.flags&7) || unit.type != r.payload[3]) { continue; }
+        auto const centre{project({b.read<int32_t>(4),0,b.read<int32_t>(12)})}; auto const &vis{side_hidden.at(std::min<size_t>(4,r.payload[2]))};
+        for(int ring{0}; ring < 2; ++ring) { uint32_t const range{ring ? unit.threat : unit.detection}; if(!range || vis[static_cast<size_t>(7+ring)]) { continue; }
+          double const radius{static_cast<double>(range)*32*305/std::max(1,eye[1])}; if(radius > 10000) { continue; }
+          for(int n{0}; n < 180; ++n) { double const a{n*3.141592653589793/90}; int const px{static_cast<int>(centre[0]+radius*std::cos(a))},py{static_cast<int>(centre[1]+radius*std::sin(a))}; if(px >= 0 && px < map.width && py >= 0 && py < map.height) { p.fill({px+map_x,py+map_y,1,1},ring ? 12 : 14); } }
+        } break;
+      }
+    }
+    marker(project({b.read<int32_t>(at),0,b.read<int32_t>(at+8)}),settings ? settings->side_colours.at(j == object && selection_kind == 2 ? 6U : r.kind == 12 ? r.payload[0] ? 9U : 8U : std::min<size_t>(4,r.payload[2])) : 221,3);
+  }
+}
+void mission_editor::draw(framebuffer &target) {
+  target.clear(gui::face); draw_map(target); gui::painter p{target};
+  p.fill({0,20,640,28},gui::face); p.fill({0,48,30,414},gui::face);
+  if(standard_toolbar) { auto const &a{data.editor_ui.bitmaps.at("150")}; for(size_t i{0}; i < standard.size(); ++i) { int const x{4+static_cast<int>(i)*25}; p.button({x,22,24,24},"",enabled(standard[i])); p.image(a,x+4,26,static_cast<int>(i)*16,16); if(!enabled(standard[i])) { for(int y{26}; y < 41; y+=2) { for(int dx{0}; dx < 16; dx+=2) { p.fill({x+4+dx,y,1,1},gui::face); } } } }
+  }
+  if(planning_toolbar) { auto const &a{data.editor_ui.bitmaps.at("161")}; for(size_t i{0}; i < planning.size(); ++i) { int const y{50+static_cast<int>(i)*26}; p.button({2,y,25,25},"",enabled(planning[i]),tool == planning[i]); p.image(a,4,y+2,static_cast<int>(i)*20,20); } }
+  p.fill({0,462,640,18},gui::face); if(status_bar) { p.edge({2,464,636,15},true); p.text(6,468,notice.empty() ? filename()+(dirty ? " *" : "") : notice,gui::black,620); }
+  menus.draw(p);
+  for(auto const &panel : panels) { panel.draw(p); }
+  if(dialog) { dialog->draw(p); if(dialog->id == 103) { draw_preview(target); } if(dialog->id == 199) { draw_joystick(p); } }
+}
+void mission_editor::preferences(int const tab) {
+  preferences_tab = tab; auto definition{data.editor_ui.dialogs.at(tab)};
+  definition.title = "Preferences"; definition.bounds = {0,0,240,135};
+  for(auto &c : definition.controls) { c.bounds.y += 25; }
+  std::array<std::pair<int,std::string>,5> const tabs{{{129,"Details"},{132,"Sound"},{115,"Units"},{134,"Colours"},{135,"Other"}}};
+  for(size_t j{0}; j < tabs.size(); ++j) { definition.controls.push_back({0x50010000,{4+static_cast<int>(j)*47,3,46,16},10000+tabs[j].first,"#128",tabs[j].second}); }
+  definition.controls.push_back({0x50010001,{125,115,50,14},1,"#128","OK"}); definition.controls.push_back({0x50010000,{182,115,50,14},2,"#128","Cancel"});
+  dialog.emplace(std::move(definition)); dialog->id = 10000+tab; bindings.clear(); menus.close();
+  if(!settings) { return; }
+  if(tab == 129) { std::array<int,4> const ids{1070,1073,1071,1072}; for(size_t j{0}; j < ids.size(); ++j) { dialog->get(ids[j]).checked = settings->detail == static_cast<int>(j); } dialog->get(1101).checked = settings->mirrors; }
+  if(tab == 132) { dialog->get(1200).checked = settings->sound == 0; dialog->get(1202).checked = settings->sound == 1; dialog->get(1201).checked = settings->sound == 2; }
+  if(tab == 135) { dialog->get(3097).checked = settings->smooth; dialog->get(3098).enabled = false; dialog->get(1014).enabled = false; }
+  if(tab == 115) {
+    constexpr std::array<int,4> ids{1004,1001,1002,1003};
+    for(size_t j{0}; j < ids.size(); ++j) { auto &c{dialog->get(ids[j])}; c.items = data.editor_ui.lists.at("115").at(ids[j]); c.selection = settings->units[j]; }
+  }
+  if(tab == 134) {
+    dialog->get(1000).items = {"Unknown","Russia","Ukraine","USA","Turkey","My Flanker","Selected","Airfields","Target to attack","Target to defend"};
+    gui::control colour{{0x50010003,{112,32,102,90},1500,"#133",""},"",{}};
+    for(int j{0}; j < 16; ++j) { colour.items.push_back(std::array<std::string,16>{"Pink","Green","Sky blue","Pale yellow","Magenta","Cyan","Pale green","Orange","Sea green","Violet","Blue","Grey","White","Olive yellow","Pale pink","Coral"}[static_cast<size_t>(j)]); }
+    colour.selection = settings->side_colours[0]-220; dialog->controls.push_back(std::move(colour));
+  }
+}
+void mission_editor::populate_preview() {
+  auto &d{*dialog}; d.get(920).items = {"Aircraft","Ship","SAM / AAA","Radar","Weapons","Objects"}; d.get(920).selection = preview_class;
+  auto &names{d.get(1013).items}; names.clear(); preview_models.clear();
+  constexpr std::array<int,6> masks{8,2,1,4,128,128};
+  for(size_t j{1}; j < catalogue.objects.size(); ++j) {
+    auto const &item{catalogue.objects[j]};
+    bool const category{preview_class < 4 || ((item.affiliation&64) && bool(item.affiliation&32) == (preview_class == 4))};
+    if((item.flags&masks.at(static_cast<size_t>(preview_class))) && category && data.registry.contains(static_cast<uint16_t>(j))) { names.push_back(item.name); preview_models.push_back(static_cast<uint16_t>(j)); }
+  }
+  preview_index = 0; d.get(1013).selection = 0; d.get(1013).scroll = 0;
+  d.get(1011).definition.style |= 0x800;
+}
+void mission_editor::draw_preview(framebuffer &target) {
+  auto const &names{dialog->get(1013).items}; if(names.empty()) { return; } preview_index = std::clamp(preview_index,0,static_cast<int>(names.size())-1); auto const model{preview_models.at(static_cast<size_t>(preview_index))}; auto const &name{data.registry.at(model)};
+  dialog->get(1011).value = data.editor_information.contains(model) ? data.editor_information.at(model) : "No information available";
+  // The original preview control sits in the right half of dialog 103.
+  auto const viewport{dialog->rect(dialog->get(1104))};
+  int const x{viewport.x},y{viewport.y},width{viewport.width},height{viewport.height}; if(width <= 0) { return; }
+  framebuffer preview{width,height}; preview.clear(0);
+  model_renderer renderer{data,{}}; renderer.view.centre = {narrow16(width/2+1),narrow16(height/2+1)}; renderer.globals[0] = 1;
+  int const radius{std::max(100,int{data.models.at(name).nodes.at(0).radius})};
+  model_transform transform; transform.basis = {{{16384,0,0},{0,16384,0},{0,0,16384}}};
+  rotate(transform.basis,1,static_cast<int32_t>(preview_yaw),data.trigonometry); rotate(transform.basis,0,static_cast<int32_t>(preview_pitch),data.trigonometry);
+  transform.position = {0,0,static_cast<int32_t>(radius*4/std::clamp(preview_zoom,.1,20.0))};
+  renderer.draw(name,transform,{},0,true); preview.draw(renderer.commands);
+  auto const rgba{preview.rgba(data.palette)}; preview.colour_pixels = rgba; preview.colour_coverage.assign(rgba.size(),1);
+  for(int row{0}; row < height && row+y < 480; ++row) { if(row+y >= 0) { target.copy_span(static_cast<size_t>((row+y)*640+x),preview,static_cast<size_t>(row*width),static_cast<size_t>(width)); } }
+}
+} // namespace flanker

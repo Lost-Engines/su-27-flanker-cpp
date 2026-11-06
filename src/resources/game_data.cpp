@@ -1,10 +1,21 @@
 #include "game_data.h"
+#include <sstream>
 
 namespace flanker {
 game_data::game_data(std::filesystem::path const &directory,bool const legacy_terrain,bool const alternate_terrain)
   : image{directory / "tables/flight.tbl"}, editor_image{directory / "tables/editor.tbl"}, editor_ui{read_file(directory / "editor/ui.bin")},
     model_resources{directory / "models"}, terrain_resources{directory / (legacy_terrain ? "terrain_legacy" : "terrain")},
     cockpit_resources{directory / "cockpit"}, asset_root{directory}, legacy_terrain{legacy_terrain}, alternate_terrain{alternate_terrain} {
+  auto const text{read_file(directory / "editor/tech.dat")};
+  std::istringstream information{std::string{text.begin(),text.end()}}; std::string line; int index{};
+  while(std::getline(information,line)) {
+    if(!line.empty() && line.back() == '\r') { line.pop_back(); }
+    if(line.starts_with('#')) { std::istringstream header{line.substr(1)}; header >> index; }
+    else if(index > 0 && index < 363) {
+      for(char c : line) { editor_information[index] += c == '\t' ? "  " : std::string(1,c); }
+      editor_information[index] += '\n';
+    }
+  }
   for(auto const &[name, data] : model_resources.members()) {
     if(name.ends_with(".ssh")) {
       models.emplace(name.substr(0, name.size() - 4), shape{data, name});

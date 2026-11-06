@@ -1,20 +1,30 @@
 #pragma once
 #include <functional>
-#include "platform/window.h"
-#include "resources/editor_catalog.h"
-#include "resources/font.h"
-#include "render/world.h"
 #include "flight/airports.h"
+#include "resources/debrief.h"
+#include "gui/widgets.h"
+#include "platform/settings.h"
+#include "resources/editor_catalog.h"
+#include "render/world.h"
 
 namespace flanker {
 class mission_editor {
 public:
-  enum class action { none, back, fly };
-  mission_editor(game_data const &data,mission source,bool fresh = false);
-  action update(window const &input);
+  enum class action { none, quit, fly, replay, network, debrief, record };
+  mission_editor(game_data const &data,mission source,bool fresh = false,std::filesystem::path directory = {});
+  auto update(window const &input)->action;
+  auto update(gui::input const &input)->action;
   void draw(framebuffer &target);
-  mission const &value() const { return scenario; }
-  std::array<rgb,256> palette() const;
+  auto value() const->mission const & { return scenario; }
+  auto palette() const->std::array<rgb,256>;
+  void command(int id);
+  void open(std::filesystem::path const &path);
+  void configure(game_settings *settings);
+  auto active_dialog()->gui::dialog * { return dialog ? &*dialog : nullptr; }
+  auto modified() const->bool { return dirty; }
+  auto filename() const->std::string;
+  bool debrief_available{false};
+  std::optional<debrief_log> opened_debrief;
 private:
   struct field {
     std::string label,value;
@@ -22,25 +32,62 @@ private:
     std::function<void(std::string const &)> edit;
     bool enabled{true};
     bool changes_mission{true};
+    std::vector<std::string> options;
+    std::function<void(int)> pick;
+    int selection{};
   };
+  struct binding { int control, page; std::string label; };
+  struct file_entry { std::filesystem::path path; std::optional<mission> value; std::optional<debrief_log> debrief; };
   game_data const &data;
   editor_catalog catalogue;
   std::array<vector3i,6> airports;
   bitmap_font font;
   world_renderer terrain;
-  framebuffer map{400,384};
-  mission scenario;
+  framebuffer map{608,410};
+  mission scenario,original;
   std::vector<mission> history;
   std::vector<field> fields;
-  size_t aircraft{0}, waypoint_index{0}, object{0}, selected{0}, scroll{0};
-  int page{0}, pending_classification{1};
+  size_t aircraft{0},waypoint_index{0},object{0},selected{0},scroll{0};
+  int page{0},pending_classification{1};
   std::string classification_password;
-  vector3i eye{0xee096,0x4f5857,0x14bd67};
-  bool entry_changes{true};
-  bool dirty{false}, cached{false}, confirming{false}, typing{false};
-  std::optional<point2s> pan_from;
-  std::string notice,entry,entry_label;
-  std::function<void(std::string const &)> accept_entry;
+  vector3i eye{0xee096,0x4f5857,0x14bd67},previous_eye{eye};
+  bool dirty{false},cached{false};
+  std::string notice;
+  std::filesystem::path directory,path,file_directory;
+  std::vector<file_entry> files;
+  bool saving{false},overwrite_pending{false};
+  int deferred_command{},tool{},selection_kind{},preferences_tab{129};
+  bool planning_toolbar{true},standard_toolbar{true},status_bar{true};
+  std::array<bool,9> hidden{};
+  std::array<std::array<bool,9>,5> side_hidden{};
+  auto hidden_object(mission_record const &record) const->bool;
+  std::optional<std::array<int,2>> pan_from;
+  std::optional<mission> dialog_before;
+  bool dirty_before{};
+  std::optional<gui::dialog> dialog;
+  std::vector<gui::dialog> panels;
+  static auto modeless(int id)->bool;
+  void park_dialog();
+  void refresh_panels();
+  std::vector<binding> bindings;
+  std::vector<uint16_t> preview_models;
+  int object_group{0},hidden_side{0};
+  bool grid{false},drag_object{false},placing_aircraft{false},aircraft_placed{false};
+  std::optional<mission> placement_before;
+  bool placement_dirty{};
+  void finish_placement();
+  void select_player();
+  std::vector<int> joystick_devices;
+  void joystick_options(bool save);
+  void draw_joystick(gui::painter &paint);
+  gui::menu_bar menus;
+  action next{action::none};
+  game_settings *settings{};
+  std::optional<game_settings> settings_before;
+  double last_click{-1};
+  int preview_index{},preview_class{};
+  double preview_yaw{},preview_pitch{-1000},preview_zoom{1};
+  bool preview_play{true};
   void form();
   void checkpoint();
   void validate();
@@ -48,14 +95,30 @@ private:
   void erase_aircraft();
   void add_object(uint16_t kind);
   void save();
-  bool allowed(uint32_t mask) const;
-  bool route_editable() const;
-  std::vector<size_t> objects() const;
-  point2s project(vector3i position) const;
-  vector3i unproject(int x,int y) const;
+  void save_as(std::filesystem::path const &target);
+  auto allowed(uint32_t mask) const->bool;
+  auto route_editable() const->bool;
+  auto objects() const->std::vector<size_t>;
+  auto project(vector3i position) const->point2s;
+  auto unproject(int x,int y) const->vector3i;
   void button(std::string label,std::function<void()> action,bool enabled = true);
   void number(std::string label,int64_t value,int64_t minimum,int64_t maximum,int64_t step,std::function<void(int64_t)> set,bool enabled = true);
   void choices(std::string label,int value,std::vector<std::string> labels,std::function<void(int)> set,bool enabled = true);
   void text(std::string label,std::string value,size_t limit,std::function<void(std::string const &)> set,bool enabled = true);
+  auto enabled(int command) const->bool;
+  void show_dialog(int id);
+  void bind(int control,int page,std::string const &label);
+  void apply_dialog();
+  void close_dialog(bool cancel);
+  void handle_dialog(gui::dialog_event event);
+  void refresh_files(bool reset = true);
+  void file_preview();
+  void populate_times(uint32_t ticks,std::array<int,4> ids);
+  auto read_times(std::array<int,4> ids) const->uint32_t;
+  void message(std::string const &title,std::string const &text);
+  void draw_map(framebuffer &target);
+  void draw_preview(framebuffer &target);
+  void populate_preview();
+  void preferences(int tab);
 };
 } // namespace flanker

@@ -64,15 +64,17 @@ def resources(image):
                 yield int(kind), name, int(language), read(address, size)
 
 
-def convert(image):
+def convert(image, flight=None):
     out = bytearray(b'SCEGUI01')
     def integer(n):
         out.extend(struct.pack('<I', n & 0xffffffff))
     def text(s):
-        b = s.encode('utf8'); integer(len(b)); out.extend(b)
+        b = s.encode('cp1252', errors='replace'); integer(len(b)); out.extend(b)
     def bounds(r):
         for n in r.unpack('<hhhh'): integer(n)
     selected = [(k,n,b) for k,n,l,b in resources(image) if k in (2,4,5,6,9,240)]
+    if flight is not None:
+        selected.extend((k,"100135",b) for k,n,l,b in resources(flight) if k == 5 and n == "135")
     integer(len(selected))
     for kind, name, data in selected:
         integer(kind); text(name)

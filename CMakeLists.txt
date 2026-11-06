@@ -319,10 +319,10 @@ add_executable(flanker
   src/platform/opengl_scene.cpp src/platform/opengl_scene.h
   src/main.cpp
   src/platform/data_directory.cpp src/platform/data_directory.h
-  src/platform/mission_menu.cpp src/platform/mission_menu.h
   src/platform/network_menu.cpp src/platform/network_menu.h
   src/gui/widgets.cpp src/gui/widgets.h
   src/platform/mission_editor.cpp src/platform/mission_editor.h
+  src/platform/editor_dialogs.cpp src/platform/editor_workspace.cpp
   src/platform/debrief_menu.cpp src/platform/debrief_menu.h
   src/platform/user_files.cpp src/platform/user_files.h
   src/platform/settings.cpp src/platform/settings.h
@@ -348,6 +348,11 @@ if(BUILD_TESTING)
   configure_first_party(flanker_editor_ui_check)
   target_link_libraries(flanker_editor_ui_check PRIVATE flanker_core glfw OpenGL::GL)
   add_test(NAME editor_ui COMMAND flanker_editor_ui_check "${PROJECT_SOURCE_DIR}/assets")
+  add_executable(flanker_editor_workflow_check tools/editor_workflow_check.cpp src/gui/widgets.cpp src/platform/window.cpp src/platform/mission_editor.cpp src/platform/editor_dialogs.cpp src/platform/editor_workspace.cpp src/platform/settings.cpp src/platform/user_files.cpp)
+  configure_first_party(flanker_editor_workflow_check)
+  target_link_libraries(flanker_editor_workflow_check PRIVATE flanker_core glfw OpenGL::GL)
+  add_test(NAME editor_workflow COMMAND flanker_editor_workflow_check "${PROJECT_SOURCE_DIR}/assets")
+  set_tests_properties(editor_workflow PROPERTIES ENVIRONMENT "XDG_DATA_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-editor-data;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-editor-config;APPDATA=${CMAKE_CURRENT_BINARY_DIR}/test-editor-data")
   add_executable(flanker_input_integration_check tools/input_integration_check.cpp src/platform/window.cpp)
   configure_first_party(flanker_input_integration_check)
   target_link_libraries(flanker_input_integration_check PRIVATE flanker_core glfw OpenGL::GL)

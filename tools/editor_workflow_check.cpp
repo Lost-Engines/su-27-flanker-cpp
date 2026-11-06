@@ -1,0 +1,55 @@
+#include <chrono>
+#include <filesystem>
+#include <iostream>
+#include "platform/mission_editor.h"
+#include "platform/user_files.h"
+
+namespace {
+void require(bool const value,char const *const message) { if(!value) { throw std::runtime_error{message}; } }
+}
+auto main(int const argc,char const *const *const argv)->int {
+  try {
+    if(argc < 2 || argc > 3) { throw std::invalid_argument{"expected ASSETS [CAPTURE_DIRECTORY]"}; }
+    flanker::game_data const data{argv[1]}; flanker::mission empty;
+    flanker::mission_editor editor{data,empty,true,argv[1]}; flanker::framebuffer frame; flanker::game_settings settings; editor.configure(&settings);
+    auto capture{[&](char const *name) { if(argc == 3) { std::filesystem::create_directories(argv[2]); editor.draw(frame); frame.save_ppm(std::filesystem::path{argv[2]}/(std::string{name}+".ppm"),editor.palette()); } }};
+    auto accept{[&] { flanker::gui::input e; e.keys = {GLFW_KEY_ENTER}; auto *d{editor.active_dialog()}; d->set_focus(1); editor.update(e); }};
+    auto cancel{[&] { flanker::gui::input e; e.keys = {GLFW_KEY_ESCAPE}; editor.update(e); }};
+    auto edit{[&](int id,std::string const &value) { auto &c{editor.active_dialog()->get(id)}; c.value = value; c.modified = true; }};
+    require(editor.value().aircraft.empty(),"new mission must start empty like SCE"); capture("workspace");
+    editor.command(32719); edit(1011,"Discarded title"); cancel(); require(editor.value().title.empty(),"Cancel changed mission title");
+    editor.command(32719); edit(1011,"Planner workflow"); edit(1012,"A mission authored through the recovered SCE controls."); capture("briefing"); accept(); require(editor.value().title == "Planner workflow","briefing title was not applied");
+    editor.command(601); flanker::gui::input click; click.x = 400; click.y = 430; click.clicked = true; click.time = 1; editor.update(click);
+    require(editor.value().aircraft.size() == 1,"aircraft planning tool did not place a flight"); require(editor.value().aircraft.front().start_tick == 0,"new aircraft must start at the mission clock, not twelve hours later");
+    require(editor.value().aircraft.front().route.size() == 1,"first placement must create only waypoint zero");
+    click.x = 480; click.y = 360; click.time = 1.5; editor.update(click); require(editor.value().aircraft.front().route.size() == 2,"placement click did not append route point");
+    cancel(); editor.command(32715); require(editor.active_dialog()->id == 101,"aircraft properties did not open");
+    auto &leader{editor.active_dialog()->get(905)}; leader.selection = 4; leader.modified = true; auto &wing{editor.active_dialog()->get(902)}; wing.selection = 2; wing.modified = true; capture("aircraft"); cancel();
+    require(editor.value().aircraft.front().wing_size_index == 2,"wing-size combo did not update the mission");
+    editor.command(32715); auto *d{editor.active_dialog()}; auto const payload_button{d->rect(d->get(632))}; click.x = payload_button.x+5; click.y = payload_button.y+5; click.time = 2; editor.update(click);
+    require(editor.active_dialog()->id == 114,"payload button did not open native payload layout"); require(!editor.active_dialog()->get(3145).value.empty(),"empty aircraft weight missing"); capture("payload"); cancel();
+    editor.command(32841); auto press_control{[&](int id) { auto const r{editor.active_dialog()->rect(editor.active_dialog()->get(id))}; flanker::gui::input e; e.clicked = true; e.x = r.x+3; e.y = r.y+3; editor.update(e); }};
+    press_control(10115); editor.active_dialog()->set_focus(1002); flanker::gui::input down; down.keys = {GLFW_KEY_DOWN}; editor.update(down);
+    require(settings.units[2] == 1,"altitude units did not change"); cancel(); require(settings.units[2] == 0,"Cancel did not restore preferences");
+    editor.command(32737); edit(1100,"9999"); accept(); require(editor.active_dialog() && !editor.active_dialog()->notice.empty(),"invalid pressure accepted"); cancel();
+    editor.command(32737); edit(1002,"25"); capture("weather"); accept(); require(!editor.active_dialog(),"weather did not accept valid values");
+    editor.command(32713); d = editor.active_dialog(); d->get(1053).selection = 2; edit(1059,"secret"); accept(); require(editor.value().header[11] == 2,"classification did not apply");
+    editor.command(32719); require(!editor.active_dialog()->get(1011).enabled,"classified briefing is editable"); cancel();
+    editor.command(32712); edit(1059,"wrong"); accept(); require(editor.value().header[11] == 2 && editor.active_dialog(),"incorrect declassification password accepted"); edit(1059,"secret"); accept(); require(editor.value().header[11] == 0,"correct declassification password rejected");
+    auto const saved_name{"workflow-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".mis"};
+    editor.command(57604); edit(3170,saved_name); capture("save"); accept(); require(!editor.active_dialog() && !editor.modified(),"mission save failed");
+    auto const path{flanker::user_data_directory()/"missions"/saved_name}; auto const saved{flanker::decode_mission(flanker::read_file(path))}; require(saved.title == editor.value().title && saved.aircraft.size() == 1,"saved mission did not round-trip");
+    editor.command(57601); capture("open"); cancel();
+    flanker::gui::input launch; launch.ctrl = true; launch.keys = {GLFW_KEY_F}; require(editor.update(launch) == flanker::mission_editor::action::fly,"Ctrl+F did not start selected player flight");
+    editor.command(615); capture("preview");
+    require(editor.active_dialog()->get(1013).items.size() >= 30,"native preview aircraft catalogue missing");
+    editor.draw(frame); require(!editor.active_dialog()->get(1011).value.empty(),"encyclopedia information missing"); cancel();
+    std::filesystem::remove(path);
+    cancel();
+    auto const before{flanker::encode_mission(editor.value())}; editor.command(601); cancel(); require(flanker::encode_mission(editor.value()) == before,"cancelled unplaced aircraft changed the mission");
+    editor.command(32719); edit(1011,"Unsaved close check"); accept(); editor.command(57665);
+    require(editor.active_dialog() && editor.active_dialog()->id == 120,"closing a dirty mission did not offer Save/Discard/Cancel"); cancel(); require(editor.modified(),"cancelled close lost unsaved changes");
+    std::cout << "Original planner workflow passed: blank mission, briefing, aircraft, payload, weather validation, classification, password rejection, save/load and flight launch\n";
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
+  return EXIT_SUCCESS;
+}

@@ -1,16 +1,10 @@
 #include "debrief_menu.h"
 #include <algorithm>
 #include <format>
+#include "platform/user_files.h"
 
 namespace flanker {
-namespace {
-constexpr std::array<std::string_view,3> initiators{"PLAYER","FLIGHT","ALL"};
-constexpr std::array<std::string_view,4> statuses{"ALL","HITS","DESTROYED","EXPIRED"};
-std::string short_text(std::string text,size_t width) { if(text.size() > width) { text.resize(width - 1); text += '~'; } return text; }
-}
-
-debrief_menu::debrief_menu(game_data const &data,debrief_log const &log)
-  : font{data.cockpit_resources.at("font8x8.fnt")}, heading{data.cockpit_resources.at("font8x16.fnt")}, log{log} {
+debrief_menu::debrief_menu(game_data const &data,debrief_log const &log) : dialog{data.editor_ui,116},log{log} {
   auto const &editor{data.editor_image};
   for(size_t j{0}; j < categories.size(); ++j) {
     // The editor indexes these fields separately in its packed 27-byte table.
@@ -23,59 +17,43 @@ debrief_menu::debrief_menu(game_data const &data,debrief_log const &log)
       if(!label.empty()) { names[j] = label; }
     }
   }
-  refresh();
+  dialog.get(1093).value = log.title;
+  dialog.get(1092).value = std::array<std::string,5>{"Non-classified","Training","Pilot","Squadron Leader","General"}.at(std::min<size_t>(4,log.header[11]));
+  dialog.get(1094).selection = 2; dialog.get(32741).enabled = false; refresh();
 }
-void debrief_menu::refresh() { results = associate_debrief(log.events,categories,log.header[10],filter); scroll = 0; }
-std::string debrief_menu::name(debrief_event const &e) const {
-  auto const label{e.model >= 0 && static_cast<size_t>(e.model) < names.size() ? names[static_cast<size_t>(e.model)] : "OBJECT"};
-  return label;
+auto debrief_menu::name(debrief_event const &e) const->std::string {
+  return e.model >= 0 && static_cast<size_t>(e.model) < names.size() ? names[static_cast<size_t>(e.model)] : "";
 }
-bool debrief_menu::update(window const &input) {
-  if(input.pressed(GLFW_KEY_ESCAPE) || input.pressed(GLFW_KEY_ENTER)) { return true; }
-  if(input.pressed(GLFW_KEY_TAB)) { details = !details; scroll = 0; }
-  if(input.pressed(GLFW_KEY_S)) { filter.side = (filter.side + 1) % 6; refresh(); }
-  if(input.pressed(GLFW_KEY_I)) { filter.initiator = (filter.initiator + 1) % 3; refresh(); }
-  if(input.pressed(GLFW_KEY_T)) { filter.status = (filter.status + 1) % 4; refresh(); }
-  int delta{input.pressed(GLFW_KEY_DOWN) - input.pressed(GLFW_KEY_UP)};
-  if(input.pressed(GLFW_KEY_PAGE_DOWN)) { delta += 24; } if(input.pressed(GLFW_KEY_PAGE_UP)) { delta -= 24; }
-  if(input.wheel_delta != 0) { delta += input.wheel_delta > 0 ? -3 : 3; }
-  size_t const count{details ? results.rows.size() : results.participants.size()}, page{details ? 24U : 15U};
-  scroll = static_cast<size_t>(std::clamp(static_cast<int64_t>(scroll) + delta,int64_t{0},static_cast<int64_t>(count > page ? count - page : 0)));
-  if(input.clicked) { if(auto const p = input.pointer(); p && (*p)[1] >= 440) { if((*p)[0] < 420) { details = !details; scroll = 0; } else { return true; } } }
+void debrief_menu::refresh() {
+  results = associate_debrief(log.events,categories,log.header[10],filter);
+  auto &list{dialog.get(1090)}; list.items.assign(results.rows.size(),""); list.scroll = list.selection = 0;
+  constexpr std::array<int,4> columns{0,2,3,1};
+  for(size_t j{0}; j < columns.size(); ++j) { auto const group{static_cast<size_t>(columns[j])*2}; dialog.get(1021+static_cast<int>(j)).value = std::to_string(results.totals[group]); dialog.get(1025+static_cast<int>(j)).value = std::to_string(results.totals[group+1]); }
+}
+auto debrief_menu::update(window const &input)->bool {
+  auto const e{dialog.update(gui::input::read(input))};
+  if(e.activated == 1031 || e.activated == 1 || e.activated == 2) { return true; }
+  if(e.changed == 1089 || e.changed == 1094 || e.changed == 1095) {
+    filter.side = std::array<int,6>{5,1,2,3,4,0}.at(static_cast<size_t>(dialog.get(1089).selection)); filter.initiator = dialog.get(1094).selection; filter.status = dialog.get(1095).selection; refresh();
+  }
+  if(e.activated == 1054) {
+    try { auto const path{save_user_file("debriefs","debrief",".mis",encode_debrief(log))}; dialog.notice = "Saved " + path.filename().string(); }
+    catch(std::exception const &error) { dialog.notice = error.what(); }
+  }
   return false;
 }
 void debrief_menu::draw(framebuffer &target) const {
-  target.clear(19); heading.draw(target,16,12,"MISSION DEBRIEF",15);
-  font.draw(target,16,40,short_text(log.title,76),14);
-  if(details) {
-    font.draw(target,16,64,std::format("S: SIDE {}   I: {}   T: {}",filter.side == 5 ? "ALL" : std::to_string(filter.side),initiators[static_cast<size_t>(filter.initiator)],statuses[static_cast<size_t>(filter.status)]),14);
-    font.draw(target,16,88,"TIME    INITIATOR         WEAPON        TARGET          RESULT",15);
-    for(size_t j{0}; j < 24 && j + scroll < results.rows.size(); ++j) {
-      auto const &row{results.rows[j + scroll]}; auto const &owner{log.events[row.owner]}; auto const &weapon{log.events[*row.weapon]};
-      auto const *victim{row.target ? &log.events[*row.target] : nullptr}; uint32_t const tick{victim ? victim->tick : weapon.tick};
-      auto const result{!victim ? "EXPIRED" : victim->flags & 32 ? "DESTROYED" : victim->flags & 8 ? "HIT" : "CONTACT"};
-      auto const text{std::format("{:02}:{:02}   {:<17} {:<13} {:<15} {}",tick / 960,tick / 16 % 60,short_text(name(owner),17),short_text(name(weapon),13),victim ? short_text(name(*victim),15) : "-",result)};
-      font.draw(target,16,108 + static_cast<int>(j) * 13,text,7);
+  gui::painter p{target}; dialog.draw(p); auto const &list{dialog.get(1090)}; auto const r{dialog.rect(list)};
+  constexpr std::array<int,9> left{6,50,85,122,151,187,224,311,357};
+  constexpr std::array<std::string_view,5> sides{"Unknown","Russia","Ukraine","USA","Turkey"};
+  for(int i{0}; i < (r.height-4)/12 && i+list.scroll < static_cast<int>(results.rows.size()); ++i) {
+    auto const &row{results.rows[static_cast<size_t>(i+list.scroll)]}; auto const &owner{log.events[row.owner]};
+    auto const *weapon{row.weapon ? &log.events[*row.weapon] : nullptr},*victim{row.target ? &log.events[*row.target] : nullptr}; uint32_t const tick{victim ? victim->tick : weapon ? weapon->tick : owner.tick};
+    std::array<std::string,9> const fields{std::format("{}/{:02}:{:02}",tick/1382400+1,tick/57600%24,tick/960%60),name(owner),std::string{sides[std::min<size_t>(4,owner.side)]},weapon ? "Fire" : "",weapon ? name(*weapon) : "",!victim ? "Missed" : victim->flags&32 ? "Destroyed" : "Hit",victim ? name(*victim) : "",victim ? std::string{sides[std::min<size_t>(4,victim->side)]} : "",victim ? std::to_string(victim->actor_class) : ""};
+    for(size_t col{0}; col < fields.size(); ++col) {
+      int const x{dialog.area.x+4+(left[col]*6+2)/4},width{col+1 < fields.size() ? (left[col+1]-left[col])*6/4-3 : 58};
+      p.text(x,r.y+4+i*12,fields[col],i+list.scroll == list.selection ? gui::white : gui::black,width);
     }
-    if(results.rows.empty()) { font.draw(target,16,118,"No weapon results match these filters.",7); }
-  } else {
-    font.draw(target,16,68,"                   DESTROYED     LOST",15);
-    std::array<std::string_view,4> const groups{"Aircraft","Radars","SAM systems","Ships"};
-    for(size_t j{0}; j < groups.size(); ++j) {
-      font.draw(target,16,84 + static_cast<int>(j) * 16,std::format("{:<20} {:>7}  {:>7}",groups[j],results.totals[j * 2],results.totals[j * 2 + 1]),7);
-    }
-    font.draw(target,16,160,"UNIT                 SIDE    GUN      MISSILES    BOMBS",15);
-    font.draw(target,16,174,"                            FIRED/HIT  FIRED/HIT  FIRED/HIT",7);
-    size_t j{0};
-    for(auto const &[id,p] : results.participants) {
-      if(j++ < scroll) { continue; } if(j > scroll + 15) { break; }
-      auto const &event{log.events[p.event]};
-      font.draw(target,16,192 + static_cast<int>(j - scroll - 1) * 14,std::format("{:<20} {:>2}   {:>4}/{:<4} {:>4}/{:<4} {:>4}/{:<4}",short_text(name(event) + " #" + std::to_string(static_cast<uint16_t>(id)),20),event.side,p.counts[0],p.counts[1],p.counts[4],p.counts[5],p.counts[6],p.counts[7]),7);
-    }
-    if(results.participants.empty()) { font.draw(target,16,192,"No units have entered this mission yet.",7); }
   }
-  font.draw(target,16,426,std::format("{} recorded events   {} weapon results",log.events.size(),results.rows.size()),7);
-  font.draw(target,16,448,details ? "TAB: SUMMARY   UP/DOWN: SCROLL" : "TAB: EVENT DETAILS   UP/DOWN: SCROLL",14);
-  font.draw(target,448,448,"ENTER: RETURN",15);
 }
 } // namespace flanker

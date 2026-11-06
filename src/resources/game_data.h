@@ -29,6 +29,7 @@ public:
   data_tables image;
   data_tables editor_image;
   gui::resources editor_ui;
+  std::map<int,std::string> editor_information;
   resource_bank model_resources;
   resource_bank terrain_resources;
   resource_bank cockpit_resources;

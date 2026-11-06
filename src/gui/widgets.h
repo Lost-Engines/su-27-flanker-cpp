@@ -13,23 +13,26 @@ struct input {
   double wheel{}, time{};
   std::vector<int> keys;
   std::vector<unsigned int> characters;
+  std::string paste;
+  std::function<void(std::string const &)> copy;
   auto pressed(int key) const->bool;
   static auto read(window const &source)->input;
 };
 class painter {
 public:
-  painter(framebuffer &target,bitmap_font const &font);
+  explicit painter(framebuffer &target);
   framebuffer &target;
-  bitmap_font const &font;
   void fill(rectangle r,uint8_t colour);
   void line(int x,int y,int x2,int y2,uint8_t colour);
   void edge(rectangle r,bool sunken = false);
   void button(rectangle r,std::string const &text,bool enabled = true,bool pressed = false,bool focus = false);
   void text(int x,int y,std::string const &value,uint8_t colour = black,int max_width = 640);
+  void raw_text(int x,int y,std::string_view value,uint8_t colour,int max_width = 640);
   void paragraph(rectangle r,std::string const &value,uint8_t colour = black,int scroll = 0);
   void image(artwork const &a,int x,int y,int source_x = 0,int width = 0);
   void frame(rectangle r,std::string const &title);
   static auto width(std::string const &text)->int;
+  static auto raw_width(std::string_view text)->int;
 };
 struct control {
   control_definition definition;
@@ -57,6 +60,7 @@ public:
   void move(int x,int y);
   void set_focus(int control_id);
 private:
+  resources const *assets{};
   int dropdown{-1}, caret{}, anchor{};
   double last_click{-1};
   int last_control{-1};

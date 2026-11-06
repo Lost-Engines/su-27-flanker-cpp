@@ -3,6 +3,7 @@
   "edition": "Su-27 Flanker Squadron Commander's Edition 1.5",
   "sources": {
     "FSIM.LBB": "bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a",
+    "TECH.DAT": "4ca68590d0b42512f2c727844d63a18a8c8d5332c5dc0b076804e7df77e8d14a",
     "SU27.EXE": "2a2b35a5c9c543aeb818926e4c4d9dff4deb92efa82d36f2cf31e7509747341f",
     "SHPLIB.LBB": "e516bcc40a2e53ff02dcad2ba1cb91f10f3813b29e7cde9636cc047e68aafc93",
     "MAP.LBB": "8cf70517145d3b7aaa6a4c24763dc6ee6840740db7ec01d27b6d368e94c589ca",
@@ -483,9 +484,23 @@
       "member": "tv.dat"
     },
     {
+      "path": "editor/font-notice.txt",
+      "bytes": 4603,
+      "sha256": "dff553ffea09b5a4b085b5acdb59dd9db9a041b6997267d44c91ac408936686b",
+      "source": "Liberation Sans",
+      "operation": "font attribution; interface glyphs compiled into the executable"
+    },
+    {
+      "path": "editor/tech.dat",
+      "bytes": 43409,
+      "sha256": "4ca68590d0b42512f2c727844d63a18a8c8d5332c5dc0b076804e7df77e8d14a",
+      "source": "TECH.DAT",
+      "operation": "encyclopedia text"
+    },
+    {
       "path": "editor/ui.bin",
-      "bytes": 217680,
-      "sha256": "44c78b10559aa3de92a1bc05ec836dc458a3fc06ffa4a011beddf5dc29aae803",
+      "bytes": 217956,
+      "sha256": "52a3391523ddc12ceb7987b27c1a6bf9009ba61aaced8cec486a9d53421906c8",
       "source": "SU27.EXE",
       "operation": "convert dialogs, menus, accelerators, strings and bitmaps"
     },

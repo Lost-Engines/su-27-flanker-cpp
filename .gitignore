@@ -9,3 +9,5 @@
 /.cache/
 /package/
 /dist/
+
+__pycache__/

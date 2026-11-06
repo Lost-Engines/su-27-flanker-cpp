@@ -37,8 +37,11 @@ auto main(int const argc,char const *const *const argv)->int {
     editor.command(32719); require(!editor.active_dialog()->get(1011).enabled,"classified briefing is editable"); cancel();
     editor.command(32712); edit(1059,"wrong"); accept(); require(editor.value().header[11] == 2 && editor.active_dialog(),"incorrect declassification password accepted"); edit(1059,"secret"); accept(); require(editor.value().header[11] == 0,"correct declassification password rejected");
     auto const saved_name{"workflow-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".mis"};
-    editor.command(57604); edit(3170,saved_name); capture("save"); accept(); require(!editor.active_dialog() && !editor.modified(),"mission save failed");
+    editor.command(57604); edit(3170,saved_name); capture("save"); accept(); if(editor.active_dialog()) { throw std::runtime_error{"mission save failed: " + editor.active_dialog()->notice}; } require(!editor.modified(),"mission remained modified after saving");
     auto const path{flanker::user_data_directory()/"missions"/saved_name}; auto const saved{flanker::decode_mission(flanker::read_file(path))}; require(saved.title == editor.value().title && saved.aircraft.size() == 1,"saved mission did not round-trip");
+    editor.command(32719); edit(1011,"Updated saved mission"); accept(); editor.command(57603);
+    require(!editor.active_dialog() && !editor.modified(),"saving changes to an existing mission failed");
+    require(flanker::decode_mission(flanker::read_file(path)).title == "Updated saved mission","replacement save retained old mission data");
     editor.command(57601); capture("open"); cancel();
     flanker::gui::input launch; launch.ctrl = true; launch.keys = {GLFW_KEY_F}; require(editor.update(launch) == flanker::mission_editor::action::fly,"Ctrl+F did not start selected player flight");
     editor.command(615); capture("preview");

@@ -3,7 +3,6 @@
 #include "platform/user_files.h"
 #include <algorithm>
 #include <cmath>
-#include <chrono>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -78,14 +77,8 @@ void save_settings(game_settings const &s) {
   for(auto x : s.centres) { out << ' ' << x; } out << "\ndead_zone " << s.dead_zone << "\nbuttons";
   for(auto x : s.buttons) { out << ' ' << x; } out << '\n';
   out << "units"; for(auto x : s.units) { out << ' ' << x; } out << "\nside_colours"; for(auto x : s.side_colours) { out << ' ' << unsigned{x}; } out << '\n';
-  auto const stamp{std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count()};
-  auto const path{directory / "settings"}, temporary{directory / ("settings-" + std::to_string(stamp) + ".tmp")};
-  std::ofstream file{temporary,std::ios::out | std::ios::noreplace};
-  if(!file) { throw format_error{"could not create temporary options file"}; }
-  try {
-    file << out.str(); file.close(); if(!file) { throw format_error{"could not save options"}; }
-    std::filesystem::rename(temporary,path);
-  } catch(...) { file.close(); std::error_code ignored; std::filesystem::remove(temporary,ignored); throw; }
+  auto const text{out.str()};
+  save_file(directory / "settings",{reinterpret_cast<uint8_t const *>(text.data()),text.size()});
 }
 std::optional<flight::joystick_sample> sample_joystick(game_settings const &s) {
   if(!s.joystick) { return {}; } int const device{selected_device(s)}; if(device < 0) { return {}; }

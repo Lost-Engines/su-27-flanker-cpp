@@ -1,8 +1,6 @@
 #include "mission_editor.h"
 #include <algorithm>
-#include <chrono>
 #include <cmath>
-#include <fstream>
 #include <utility>
 #include <format>
 #include "editor/aircraft_rules.h"
@@ -66,14 +64,7 @@ void mission_editor::save_as(std::filesystem::path const &target) {
     auto const assets{std::filesystem::weakly_canonical(directory)}; auto const relative{normal.lexically_relative(assets)};
     if(!relative.empty() && *relative.begin() != "..") { throw format_error{"Bundled missions are read-only. Select My missions."}; }
   }
-  validate(); auto const content{encode_mission(scenario)}; std::filesystem::create_directories(normal.parent_path());
-  auto temporary{normal}; temporary += ".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-  std::ofstream out{temporary,std::ios::binary|std::ios::out|std::ios::noreplace};
-  if(!out) { throw format_error{"Cannot create mission file"}; }
-  out.write(reinterpret_cast<char const *>(content.data()),static_cast<std::streamsize>(content.size())); out.close();
-  if(!out) { std::filesystem::remove(temporary); throw format_error{"Could not save mission"}; }
-  std::error_code error; std::filesystem::rename(temporary,normal,error);
-  if(error) { std::filesystem::remove(temporary); throw format_error{"Could not replace mission: " + error.message()}; }
+  validate(); save_file(normal,encode_mission(scenario));
   path = normal; original = scenario; dirty = false; notice = "Saved " + path.filename().string();
 }
 void mission_editor::save() {

@@ -64,13 +64,12 @@ jobs:
 
   build:
     needs: changes
-    name: ${{ matrix.platform }} / ${{ matrix.configuration }}
+    name: ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        configuration: [Release]
         include:
           - platform: linux-x86_64
             runner: ubuntu-24.04
@@ -78,7 +77,6 @@ jobs:
             runner: windows-2025
           - platform: macos-arm64
             runner: macos-15
-        platform: [linux-x86_64, windows-x86_64, macos-arm64]
     defaults:
       run:
         shell: ${{ matrix.platform == 'windows-x86_64' && 'msys2 {0}' || 'bash' }}
@@ -132,39 +130,46 @@ jobs:
         uses: actions/cache@v5
         with:
           path: .cache/ccache
-          key: ccache-${{ matrix.platform }}-${{ matrix.configuration }}-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-${{ github.sha }}
+          key: ccache-${{ matrix.platform }}-debug-release-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-${{ github.sha }}
           restore-keys: |
-            ccache-${{ matrix.platform }}-${{ matrix.configuration }}-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-
-            ccache-${{ matrix.platform }}-${{ matrix.configuration }}-
+            ccache-${{ matrix.platform }}-debug-release-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-
+            ccache-${{ matrix.platform }}-debug-release-
+            ccache-${{ matrix.platform }}-Release-
 
-      - name: Configure
+      - name: Configure Debug tests and Release executable
         run: |
-          extra=()
+          common=(-DBUILD_SHARED_LIBS=OFF -DFLANKER_BUNDLED_GLFW=ON -DFLANKER_STATIC_RUNTIME=ON
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+          debug_extra=()
           if [[ "$RUNNER_OS" == Linux ]]; then
-            extra+=(-DFLANKER_TEST_OPENGL=ON)
+            debug_extra+=(-DFLANKER_TEST_OPENGL=ON)
           fi
           if [[ "$RUNNER_OS" == macOS ]]; then
-            extra+=(-DCMAKE_OSX_ARCHITECTURES=arm64 "-DCMAKE_OBJC_COMPILER=$OBJC")
+            common+=(-DCMAKE_OSX_ARCHITECTURES=arm64 "-DCMAKE_OBJC_COMPILER=$OBJC")
           fi
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} \
-            -DBUILD_TESTING=ON -DBUILD_SHARED_LIBS=OFF -DFLANKER_BUNDLED_GLFW=ON -DFLANKER_STATIC_RUNTIME=ON \
-            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            "${extra[@]}"
-      - name: Build
-        run: cmake --build build
-      - name: Test
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+            "${common[@]}" "${debug_extra[@]}"
+          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            "${common[@]}" \
+            -DFETCHCONTENT_SOURCE_DIR_GLFW="$PWD/build-debug/_deps/glfw-src" \
+            -DFETCHCONTENT_SOURCE_DIR_MINIAUDIO="$PWD/build-debug/_deps/miniaudio-src"
+      - name: Build Debug test executables
+        run: cmake --build build-debug --target flanker_test_binaries --parallel
+      - name: Run Debug tests
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
             mkdir -p "$RUNNER_TEMP/flanker-xdg"
             chmod 700 "$RUNNER_TEMP/flanker-xdg"
             XDG_RUNTIME_DIR="$RUNNER_TEMP/flanker-xdg" XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=1 \
-              xvfb-run -a ctest --test-dir build --output-on-failure --parallel --timeout 180 --output-junit tests.xml
+              xvfb-run -a ctest --test-dir build-debug --output-on-failure --parallel --timeout 180 --output-junit tests.xml
           else
-            ctest --test-dir build --output-on-failure --parallel --timeout 180 --output-junit tests.xml
+            ctest --test-dir build-debug --output-on-failure --parallel --timeout 180 --output-junit tests.xml
           fi
+      - name: Build Release executable
+        run: cmake --build build-release --target flanker --parallel
       - name: Package and check installed executable
         run: |
-          cmake --install build --prefix "$PWD/package/su-27-flanker-cpp" --component Runtime
+          cmake --install build-release --prefix "$PWD/package/su-27-flanker-cpp" --component Runtime
           if [[ "$RUNNER_OS" == Windows ]]; then
             # Verify that the executable needs only Windows system DLLs.
             PATH="$(cygpath "$WINDIR")/System32:$(cygpath "$WINDIR")" package/su-27-flanker-cpp/flanker.exe --check-data
@@ -176,7 +181,7 @@ jobs:
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
-          name: su-27-flanker-cpp-${{ matrix.platform }}-${{ matrix.configuration }}
+          name: su-27-flanker-cpp-${{ matrix.platform }}-Release
           path: dist/*
           if-no-files-found: error
           compression-level: 0
@@ -185,8 +190,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tests-${{ matrix.platform }}-${{ matrix.configuration }}
-          path: build/tests.xml
+          name: tests-${{ matrix.platform }}-Debug
+          path: build-debug/tests.xml
           if-no-files-found: ignore
           retention-days: 7
 
@@ -232,7 +237,7 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "Su-27 Flanker ${GITHUB_SHA:0:7}" \
-              --notes 'Automated Release builds for Linux x86-64, Windows x86-64 and macOS Apple Silicon. Includes the SCE 1.5 game resources: extract and run. All three Release builds passed the bundled-resource, simulation and core tests. See the repository README for controls.'
+              --notes 'Automated Release builds for Linux x86-64, Windows x86-64 and macOS Apple Silicon. Includes the SCE 1.5 game resources: extract and run. Debug tests passed on all three platforms; the installed Release packages passed their bundled-data smoke checks. See the repository README for controls.'
           fi
           gh release upload "$tag" "${packages[@]}" dist/SHA256SUMS --clobber
           gh release edit "$tag" --draft=false --latest

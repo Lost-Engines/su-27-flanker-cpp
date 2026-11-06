@@ -372,6 +372,15 @@ if(BUILD_TESTING)
   add_test(NAME bundled_flight COMMAND flanker_run_mission "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/t_freef.mis" 160)
   add_test(NAME asset_discovery COMMAND flanker --check-data)
   set_tests_properties(asset_discovery PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles")
+  # Build only the executables exercised by CTest, not the original-code
+  # comparison tools whose fixtures live in the analysis repository.
+  add_custom_target(flanker_test_binaries DEPENDS
+    flanker_core_tests flanker_user_files_check flanker_editor_ui_check
+    flanker_editor_workflow_check flanker_input_integration_check
+    flanker_network_socket_check flanker_data_check flanker_run_mission flanker)
+  if(FLANKER_TEST_OPENGL)
+    add_dependencies(flanker_test_binaries flanker_opengl_scene_check)
+  endif()
 endif()
 
 add_executable(flanker_ai_formation_check tools/ai_formation_check.cpp)

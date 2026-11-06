@@ -1,17 +1,18 @@
 # Builds and releases
 
-The GitHub workflow builds and tests Release configurations for Linux x86-64,
-Windows x86-64 and macOS Apple Silicon. All use C++26. Linux uses GCC 14; Windows
+The GitHub workflow runs one job each for Linux x86-64, Windows x86-64 and macOS
+Apple Silicon. Each builds and runs the Debug tests, then builds only the Release
+game executable for packaging. All use C++26. Linux uses GCC 14; Windows
 uses MSYS2 UCRT64; macOS uses Homebrew GCC for C++ and Apple Clang for C and
 Objective-C. All game C++ remains on GCC with C++26 enabled. Apple Clang is
 confined to the platform dependencies that include Apple's SDK headers; there
 is no Apple-Clang C++ fallback or reduced language mode. GLFW and miniaudio are
 pinned by commit and archive hash.
 
-Every build runs the format, arithmetic, network and save-file tests, exercises
-the mission editor, decodes the bundled resources, checks automatic resource
-discovery and runs a short flight. Linux
-also runs the OpenGL compositing test on a temporary virtual display. CI uses
+The Debug stage builds the `flanker_test_binaries` target. It runs the format,
+arithmetic, network and save-file tests, exercises the mission editor, decodes
+the bundled resources, checks automatic resource discovery and runs a short
+flight. Analysis comparison tools are not built in CI. Linux also runs the OpenGL compositing test on a temporary virtual display. CI uses
 the checked-in assets; it does not download installation media or native
 comparison fixtures.
 The larger original-code comparison results are recorded in [validation](validation.md).
@@ -27,8 +28,8 @@ system dependencies.
 
 Successful code, resource or build-configuration pushes to `master` publish the three Release packages, plus
 SHA-256 checksums, under a commit-specific release tag. Packages and test
-reports are retained as short-lived workflow artifacts. Debug builds remain
-available locally for targeted investigations. A slower older build
+reports are retained as short-lived workflow artifacts. Debug executables are
+not packaged. A slower older build
 cannot replace a newer release. Pull requests only build and test. A manual run
 can publish the selected master commit after the same checks pass.
 Once all three packages and their checksums are published, older published
@@ -36,14 +37,24 @@ releases and their downloads are retired. The newest release, drafts and Git
 tags are retained, matching Darker C++ and TFX C++. A failed build or upload
 leaves the previous release available.
 
-To reproduce a portable Linux package locally:
+To run the tests locally:
 
 ```sh
-cmake -S . -B build-package -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CXX_COMPILER=g++ -DFLANKER_BUNDLED_GLFW=ON -DFLANKER_STATIC_RUNTIME=ON -DBUILD_SHARED_LIBS=OFF
-cmake --build build-package
-ctest --test-dir build-package --output-on-failure
-cmake --install build-package --prefix "$PWD/package/su-27-flanker-cpp" --component Runtime
+cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_COMPILER=g++ -DBUILD_TESTING=ON
+cmake --build build-debug --target flanker_test_binaries --parallel
+ctest --test-dir build-debug --output-on-failure --parallel
+```
+
+To build a portable Linux release package:
+
+```sh
+cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=g++ -DFLANKER_BUNDLED_GLFW=ON -DFLANKER_STATIC_RUNTIME=ON \
+  -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF
+cmake --build build-release --target flanker --parallel
+cmake --install build-release --prefix "$PWD/package/su-27-flanker-cpp" --component Runtime
+package/su-27-flanker-cpp/flanker --check-data
 cmake -DPACKAGE_ROOT="$PWD/package" -DOUTPUT_DIR="$PWD/dist" \
   -DPLATFORM=linux-x86_64 -P cmake/package.cmake
 ```

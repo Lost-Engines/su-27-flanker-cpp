@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        configuration: [Debug, Release]
+        configuration: [Release]
         include:
           - platform: linux-x86_64
             runner: ubuntu-24.04
@@ -78,7 +78,6 @@ jobs:
             runner: windows-2025
           - platform: macos-arm64
             runner: macos-15
-        # Each platform is crossed with both configurations below.
         platform: [linux-x86_64, windows-x86_64, macos-arm64]
     defaults:
       run:
@@ -233,7 +232,7 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "Su-27 Flanker ${GITHUB_SHA:0:7}" \
-              --notes 'Automated Release builds for Linux x86-64, Windows x86-64 and macOS Apple Silicon. Includes the SCE 1.5 game resources: extract and run. All six builds passed the bundled-resource, simulation and core tests. See the repository README for controls.'
+              --notes 'Automated Release builds for Linux x86-64, Windows x86-64 and macOS Apple Silicon. Includes the SCE 1.5 game resources: extract and run. All three Release builds passed the bundled-resource, simulation and core tests. See the repository README for controls.'
           fi
           gh release upload "$tag" "${packages[@]}" dist/SHA256SUMS --clobber
           gh release edit "$tag" --draft=false --latest

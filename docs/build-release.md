@@ -1,6 +1,6 @@
 # Builds and releases
 
-The GitHub workflow builds Debug and Release configurations for Linux x86-64,
+The GitHub workflow builds and tests Release configurations for Linux x86-64,
 Windows x86-64 and macOS Apple Silicon. All use C++26. Linux uses GCC 14; Windows
 uses MSYS2 UCRT64; macOS uses Homebrew GCC for C++ and Apple Clang for C and
 Objective-C. All game C++ remains on GCC with C++26 enabled. Apple Clang is
@@ -8,8 +8,9 @@ confined to the platform dependencies that include Apple's SDK headers; there
 is no Apple-Clang C++ fallback or reduced language mode. GLFW and miniaudio are
 pinned by commit and archive hash.
 
-Every build runs the format, arithmetic and network tests, decodes the bundled
-resources, checks automatic resource discovery and runs a short flight. Linux
+Every build runs the format, arithmetic, network and save-file tests, exercises
+the mission editor, decodes the bundled resources, checks automatic resource
+discovery and runs a short flight. Linux
 also runs the OpenGL compositing test on a temporary virtual display. CI uses
 the checked-in assets; it does not download installation media or native
 comparison fixtures.
@@ -25,8 +26,9 @@ statically for these builds; operating-system graphics/audio libraries remain
 system dependencies.
 
 Successful code, resource or build-configuration pushes to `master` publish the three Release packages, plus
-SHA-256 checksums, under a commit-specific release tag. Debug packages and test
-reports are retained as short-lived workflow artifacts. A slower older build
+SHA-256 checksums, under a commit-specific release tag. Packages and test
+reports are retained as short-lived workflow artifacts. Debug builds remain
+available locally for targeted investigations. A slower older build
 cannot replace a newer release. Pull requests only build and test. A manual run
 can publish the selected master commit after the same checks pass.
 Once all three packages and their checksums are published, older published

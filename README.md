@@ -28,10 +28,11 @@ ctest --test-dir build --output-on-failure
 ./build/flanker
 ```
 
-The game opens on the original SCE mission-planning workspace. Choose
-**File → Open Mission** (Ctrl+O), select a mission and read its briefing, then
-choose **Run**. The folder selector includes the SCE bonus missions, your own
-missions, saved situations, recordings and debriefings.
+The game starts with the **Open Mission** dialog, as in the original. Select a
+mission and read its briefing, then choose **Run**. Choose **Cancel** to start
+with an empty mission-planning workspace. The folder selector includes the SCE
+bonus missions, your own missions, saved situations, recordings and debriefings.
+Reopen the dialog with **File → Open Mission** (Ctrl+O).
 
 `--mission FILE` launches directly. The display uses nearest-neighbour integer
 scaling and square pixels. `--scale N` chooses the window scale;

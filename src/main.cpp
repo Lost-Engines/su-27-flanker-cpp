@@ -158,7 +158,12 @@ int main(int const argc, char const *const *const argv) {
     std::unique_ptr<flanker::network_peer> peer;
     bool network_runtime{false}, network_audio_attempted{false}, network_ended{false}; double join_request_time{-10};
     std::unique_ptr<flanker::mission_editor> editor;
-    if(flight_mode) { editor = std::make_unique<flanker::mission_editor>(data,mission,!direct_mission,directory); editor->configure(&settings); if(direct_mission) { editor->open(mission_path); } }
+    if(flight_mode) {
+      editor = std::make_unique<flanker::mission_editor>(data,mission,!direct_mission,directory);
+      editor->configure(&settings);
+      if(direct_mission) { editor->open(mission_path); }
+      else { editor->command(57601); }
+    }
     bool browsing{flight_mode && !direct_mission};
     std::string flight_notice;
     flanker::vector3i camera_position{-1380720, 16000, -1310720};

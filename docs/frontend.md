@@ -1,6 +1,8 @@
 # Mission-planning interface
 
-The launch screen now follows Squadron Commander's Edition 1.5's map workspace.
+Startup opens the Open Mission dialog over Squadron Commander's Edition 1.5's
+map workspace. Cancelling leaves an empty workspace for mission authoring;
+`--mission` and `--replay` continue to launch the supplied file directly.
 The original menu tree, command IDs, keyboard accelerators, dialog positions,
 control labels and bitmap artwork drive portable controls. This replaces the
 previous mission-browser cards and field-list editor. The DOS and Windows

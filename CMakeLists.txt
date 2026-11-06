@@ -47,6 +47,7 @@ add_library(flanker_core
   src/network/reliability.cpp src/network/reliability.h
   src/simulation/detail/presentation.cpp src/simulation/detail/presentation.h
   src/resources/detail/terrain_partition.cpp src/resources/detail/terrain_partition.h
+  src/gui/resources.cpp src/gui/resources.h
   src/resources/editor_catalog.cpp src/resources/editor_catalog.h
   src/editor/aircraft_rules.cpp src/editor/aircraft_rules.h
   src/editor/mission_rules.cpp src/editor/mission_rules.h
@@ -320,6 +321,7 @@ add_executable(flanker
   src/platform/data_directory.cpp src/platform/data_directory.h
   src/platform/mission_menu.cpp src/platform/mission_menu.h
   src/platform/network_menu.cpp src/platform/network_menu.h
+  src/gui/widgets.cpp src/gui/widgets.h
   src/platform/mission_editor.cpp src/platform/mission_editor.h
   src/platform/debrief_menu.cpp src/platform/debrief_menu.h
   src/platform/user_files.cpp src/platform/user_files.h
@@ -342,6 +344,10 @@ if(BUILD_TESTING)
   configure_first_party(flanker_core_tests)
   target_link_libraries(flanker_core_tests PRIVATE flanker_core)
   add_test(NAME core COMMAND flanker_core_tests)
+  add_executable(flanker_editor_ui_check tools/editor_ui_check.cpp src/gui/widgets.cpp src/platform/window.cpp)
+  configure_first_party(flanker_editor_ui_check)
+  target_link_libraries(flanker_editor_ui_check PRIVATE flanker_core glfw OpenGL::GL)
+  add_test(NAME editor_ui COMMAND flanker_editor_ui_check "${PROJECT_SOURCE_DIR}/assets")
   add_executable(flanker_input_integration_check tools/input_integration_check.cpp src/platform/window.cpp)
   configure_first_party(flanker_input_integration_check)
   target_link_libraries(flanker_input_integration_check PRIVATE flanker_core glfw OpenGL::GL)

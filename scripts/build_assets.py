@@ -6,6 +6,7 @@ normal builds, so neither Python nor an original installation is needed to play.
 """
 from __future__ import annotations
 import argparse
+from editor_resources import convert as editor_resources
 import binascii
 import hashlib
 import json
@@ -156,6 +157,7 @@ def collect(source: Path) -> dict[str, bytes]:
         add(f'cockpit/{name.lower()}', sources[name], name, 'copy')
     for name, output in [('FSIM.LBB', 'flight'), ('SU27.EXE', 'editor')]:
         add(f'tables/{output}.tbl', tables(sources[name]), name, 'extract .rdata and .data; preserve zero-filled extent')
+    add('editor/ui.bin', editor_resources(sources['SU27.EXE']), 'SU27.EXE', 'convert dialogs, menus, accelerators, strings and bitmaps')
     code = read_address(sources['FSIM.LBB'], 0x434e50, 0x15ee)
     colours = bytes(code[offset] if offset else 0 for offset in MAP_COLOUR_OFFSETS)
     if len(colours) != 76 * 3:

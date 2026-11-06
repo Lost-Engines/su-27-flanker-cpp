@@ -2,7 +2,7 @@
 
 namespace flanker {
 game_data::game_data(std::filesystem::path const &directory,bool const legacy_terrain,bool const alternate_terrain)
-  : image{directory / "tables/flight.tbl"}, editor_image{directory / "tables/editor.tbl"},
+  : image{directory / "tables/flight.tbl"}, editor_image{directory / "tables/editor.tbl"}, editor_ui{read_file(directory / "editor/ui.bin")},
     model_resources{directory / "models"}, terrain_resources{directory / (legacy_terrain ? "terrain_legacy" : "terrain")},
     cockpit_resources{directory / "cockpit"}, asset_root{directory}, legacy_terrain{legacy_terrain}, alternate_terrain{alternate_terrain} {
   for(auto const &[name, data] : model_resources.members()) {

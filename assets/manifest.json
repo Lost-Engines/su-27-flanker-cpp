@@ -483,6 +483,13 @@
       "member": "tv.dat"
     },
     {
+      "path": "editor/ui.bin",
+      "bytes": 217680,
+      "sha256": "44c78b10559aa3de92a1bc05ec836dc458a3fc06ffa4a011beddf5dc29aae803",
+      "source": "SU27.EXE",
+      "operation": "convert dialogs, menus, accelerators, strings and bitmaps"
+    },
+    {
       "path": "mission/air1.mis",
       "bytes": 496,
       "sha256": "60d643c851cbec1b520bdc621802d5b795c202bf4f349f5da451a85073abf133",

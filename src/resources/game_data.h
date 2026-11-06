@@ -4,6 +4,7 @@
 #include <map>
 #include <string>
 #include "math/fixed.h"
+#include "gui/resources.h"
 #include "resources/resource_bank.h"
 #include "resources/data_tables.h"
 #include "resources/image.h"
@@ -27,6 +28,7 @@ public:
   };
   data_tables image;
   data_tables editor_image;
+  gui::resources editor_ui;
   resource_bank model_resources;
   resource_bank terrain_resources;
   resource_bank cockpit_resources;

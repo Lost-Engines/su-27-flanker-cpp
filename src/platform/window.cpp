@@ -24,7 +24,7 @@ std::optional<uint8_t> flight_key_code(int const key) {
   case GLFW_KEY_KP_1: return 0x4f; case GLFW_KEY_KP_2: return 0x50; case GLFW_KEY_KP_3: return 0x51; case GLFW_KEY_KP_0: return 0x52; case GLFW_KEY_KP_DECIMAL: return 0x53;
   case GLFW_KEY_F11: return 0x57; case GLFW_KEY_F12: return 0x58; case GLFW_KEY_KP_ENTER: return 0x66;
   case GLFW_KEY_HOME: return 0x67; case GLFW_KEY_UP: return 0x68; case GLFW_KEY_PAGE_UP: return 0x69; case GLFW_KEY_RIGHT_CONTROL: return 0x6a;
-  case GLFW_KEY_RIGHT: return 0x6b; case GLFW_KEY_LEFT: return 0x6d; case GLFW_KEY_END: return 0x6f; case GLFW_KEY_DOWN: return 0x70;
+  case GLFW_KEY_LEFT: return 0x6b; case GLFW_KEY_RIGHT: return 0x6d; case GLFW_KEY_END: return 0x6f; case GLFW_KEY_DOWN: return 0x70;
   case GLFW_KEY_PAGE_DOWN: return 0x71; case GLFW_KEY_INSERT: return 0x72; case GLFW_KEY_DELETE: return 0x73; case GLFW_KEY_KP_DIVIDE: return 0x74; case GLFW_KEY_RIGHT_ALT: return 0x75;
   default: return {};
   }

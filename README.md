@@ -93,6 +93,7 @@ the old Windows dialogs.
 | Ctrl+A | Increase time acceleration |
 | Ctrl+S | Cycle all sound, effects only and silence |
 | Ctrl+C | Recalibrate the selected joystick centres |
+| Ctrl+J | Show/hide the stick and rudder position display |
 | Ctrl+Q | Mission exit controls |
 
 Keyboard pitch retains its position after release, following the original.
@@ -193,9 +194,10 @@ CTest also checks the resource bundle and runs a short flight. See
 [resource preparation](docs/assets.md) for the development conversion workflow.
 The OpenGL scene uses the recovered screen-space submissions on a modern colour
 target; historical driver pixels are not claimed to be identical.
-The original editor layout, IPX transport and separate legacy graphics wrapper
-are not reproduced. Physical joystick and original Windows-peer interoperability
-still need testing.
+The mission browser, editor and options screens currently use custom layouts;
+recreating the original SCE interface remains unfinished. IPX transport and the
+separate legacy graphics wrapper are not reproduced. Physical joystick and
+original Windows-peer interoperability still need testing.
 
 [Lost Engines](https://lostengines.com/) ·
 [Source](https://github.com/Lost-Engines/su-27-flanker-cpp)

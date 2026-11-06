@@ -6,8 +6,8 @@ namespace flanker::instruments {
 namespace {
 class overlay {
 public:
-  overlay(state const &e,uint8_t index) : e{e}, ink{static_cast<uint8_t>(index + e.get<uint8_t>(0x47e35c))} {}
-  state const &e;
+  overlay(address_space const &e,uint8_t index) : e{e}, ink{static_cast<uint8_t>(index + e.get<uint8_t>(0x47e35c))} {}
+  address_space const &e;
   uint8_t ink;
   point origin{};
   std::vector<command> result;
@@ -19,6 +19,23 @@ public:
   void line(point a,point b,int width = -1) { add(command_kind::line,{a,b}).style = width; }
   void text(point p,std::string text) { auto &c{add(command_kind::text,{p})}; c.text = std::move(text); c.font = e.get<uint32_t>(0x47e354); }
 };
+}
+
+// Original 0x401930 visibility and 0x4019ed drawing: the final mixed controls,
+// including keyboard, joystick, trim and autopilot, rather than raw device axes.
+std::vector<command> control_position(address_space const &e) {
+  auto const flags{e.get<uint8_t>(0x47baac)};
+  if(!(flags & 8) || (flags & 64)) { return {}; }
+  overlay d{e,10};
+  d.line({200,14},{240,14});
+  d.line({220,-6},{220,56});
+  d.line({200,64},{240,64});
+  int const x{narrow16(220 - divide(e.get<int16_t>(0x481b72) * 20,4096))};
+  int const y{narrow16(14 - divide(e.get<int16_t>(0x481b70) * 42,4096))};
+  d.add(command_kind::bitmap,{{x,y}}).offset = 0x47bae0;
+  int const rudder{narrow16(220 - divide(e.get<int16_t>(0x481b74) * 20,4096))};
+  d.line({rudder,59},{rudder,69});
+  return d.result;
 }
 
 std::vector<command> view_direction(state const &e,int const y,int const width) {

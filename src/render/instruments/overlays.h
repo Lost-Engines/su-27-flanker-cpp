@@ -2,6 +2,7 @@
 #include "render/instruments/hud.h"
 
 namespace flanker::instruments {
+std::vector<command> control_position(address_space const &values);
 std::vector<command> view_direction(state const &values,int y = 6,int width = 120);
 struct text_definition { point position; uint32_t formatter; uint8_t colour_slot; int16_t previous_length{0}; };
 std::pair<std::vector<command>,int16_t> text_field(state const &values,text_definition const &definition);

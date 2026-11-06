@@ -43,6 +43,7 @@ int main(int const argc, char const *const *const argv) {
       else if(kind == 8) { commands = instruments::view_direction(e,args.read<int16_t>(14),args.read<int16_t>(16)); }
       else if(kind == 9) { commands = instruments::text_field(e,{{args.read<int16_t>(4),args.read<int16_t>(6)},args.read<uint32_t>(8),args.read<uint8_t>(12),args.read<int16_t>(13)}).first; }
       else if(kind == 10) { commands = instruments::bar(e,{{args.read<int16_t>(4),args.read<int16_t>(6)},{args.read<int16_t>(12),args.read<int16_t>(14)},args.read<uint32_t>(16),args.read<int16_t>(20),args.read<int16_t>(22),args.read<int16_t>(24),args.read<uint8_t>(31),args.read<uint8_t>(30),args.read<uint8_t>(32)}); }
+      else if(kind == 11) { commands = instruments::control_position(e); }
       else { throw format_error{"unknown instrument operation"}; }
       writer w; w.put<uint32_t>(static_cast<uint32_t>(commands.size()));
       for(auto const &c : commands) {

@@ -1939,3 +1939,35 @@ The analysis report records 4,257 checks with no mismatches. Original unit
 teardown and dead-radar battery iteration are included; AI line of sight remains
 a supplied input in those focused cases. No simulation correction was required
 by either pass. Large native traces remain local and are excluded from CI.
+
+
+## Desktop arrows and Ctrl+J control display
+
+The desktop adapter had exchanged Left and Right even though the internal
+scancode handler matched the original. Native Windows translation at `0x4041d0`
+and `0x4042a0` confirms extended Left `0x14b` maps to `0x6b`/`0xeb`, while
+Right `0x14d` maps to `0x6d`/`0xed`. The adapter now uses those mappings.
+
+Ctrl+J already toggled bit 8 at `0x47baac`, but the frame renderer omitted its
+control-position overlay. The recovered queue gate (`0x401930`) and drawing
+routine (`0x4019ed`) are now connected in cockpit and external flight views.
+The display uses final mixed pitch, roll and rudder at `0x481b70..0x481b74`,
+including trim and automatic control, rather than raw joystick readings. It
+retains the original green lines, circular stick marker and special-view
+suppression flag.
+
+The analysis workspace's `verify_cpp_control_display.py` executes the original
+routines and matches 1,024 cases and 2,560 drawing commands, including visibility,
+colour offsets, signed division and extreme input values. The original Windows
+left/right press and release translations are executed in the same comparison.
+
+CTest's `flight_input_integration` passes desktop key codes through the real
+mission handler and simulation. It checks aircraft bank direction, agreement
+with joystick direction, release-to-trim, both Ctrl+J toggles, live mixed-control
+markers and output pixels in cockpit, outside and chase views. These checks
+cover the integration gap left by the earlier isolated key-handler fixtures.
+
+An isolated X11 window check also sends actual desktop key events to `flanker`:
+Left and Right produce opposite, correct banks, and Ctrl+J reveals and hides
+the live control display. Captures verify the overlay pixels change on toggle
+and return to their previous values when hidden. All seven CTest checks pass.

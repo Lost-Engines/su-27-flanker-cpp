@@ -115,9 +115,8 @@ void opengl_scene::draw(framebuffer &target,std::span<draw_command const> comman
         } break;
       case drawing_kind::ground_detail:
         if(!c.ground_marks.empty()) {
-          auto const first{c.ground_marks.front()}; int const x{first[1]+target.origin[0]},y{first[2]+target.origin[1]};
-          if(x<0 || x>=target.width || y<0 || y>=target.height) { throw format_error{"ground mark outside viewport"}; }
-          auto const under{target.pixels[static_cast<size_t>(y*target.width+x)]}; uint8_t const index{static_cast<uint8_t>(under==220 || under==226 ? 7 : 0)};
+          auto const first{c.ground_marks.front()};
+          uint8_t const index{target.ground_detail_colour({first[1],first[2]})};
           for(auto p : c.ground_marks) { if(p[0]<1) { glBegin(GL_POINTS); pixel(p[1]+target.origin[0],p[2]+target.origin[1],index); glEnd(); } else { bitmap(c.ground_bitmaps[static_cast<size_t>(p[0]&7)],{p[1],p[2]},index); } }
         } break;
       default: break;

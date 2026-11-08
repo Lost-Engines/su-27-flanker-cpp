@@ -281,6 +281,15 @@ void framebuffer::image(indexed_image const &source, std::array<int, 2> const po
   }
 }
 
+uint8_t framebuffer::ground_detail_colour(point2s const position) const {
+  int const x{narrow16(position[0]+origin[0])},y{narrow16(position[1]+origin[1])};
+  // Native get-pixel (0x45c31d) clips before reading. On rejection its
+  // low return byte is the translated X coordinate, still used for tint.
+  auto const underneath{x < 0 || x >= width || y < 0 || y >= height
+    ? static_cast<uint8_t>(x) : pixels[static_cast<size_t>(y*width+x)]};
+  return static_cast<uint8_t>(underneath == 220 || underneath == 226 ? 7 : 0);
+}
+
 void framebuffer::draw(std::span<draw_command const> const commands) {
   for(auto const &command : commands) {
     switch(command.kind) {
@@ -304,12 +313,7 @@ void framebuffer::draw(std::span<draw_command const> const commands) {
     case drawing_kind::ground_detail:
       if(!command.ground_marks.empty()) {
         auto const &first{command.ground_marks.front()};
-        int const x{narrow16(first[1] + origin[0])}, y{narrow16(first[2] + origin[1])};
-        // Native get-pixel (0x45c31d) clips before reading. On rejection its
-        // low return byte is the translated X coordinate, still used for tint.
-        auto const underneath{x < 0 || x >= width || y < 0 || y >= height
-          ? static_cast<uint8_t>(x) : pixels[static_cast<size_t>(y * width + x)]};
-        uint8_t const colour{static_cast<uint8_t>(underneath == 220 || underneath == 226 ? 7 : 0)};
+        uint8_t const colour{ground_detail_colour({first[1],first[2]})};
         for(auto const &mark : command.ground_marks) {
           if(mark[0] < 1) {
             point({mark[1], mark[2]}, colour);

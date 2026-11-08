@@ -37,6 +37,30 @@ int main(int argc,char const *const *argv) {
       check(copy.rgba(copy.scene_palette)==frame.rgba(frame.scene_palette),"mirror/TV copy lost true colours");
       if(frame.width==640) { display.present(frame.rgba(frame.scene_palette)); } check(glGetError()==GL_NO_ERROR,"renderer did not restore presentation state");
     }
+    // Ground-detail batches may begin outside the viewport while later marks
+    // remain visible. Smooth must use the same clipped sample as Flat.
+    size_t ground_cases{0};
+    for(auto size : {point2s{640,480},point2s{128,96},point2s{3840,2160}}) {
+      int const w{size[0]},h{size[1]},ox{w/2},oy{h/2};
+      for(auto first : {point2s{narrow16(-ox-1),0},point2s{narrow16(w-ox),0},
+                        point2s{0,narrow16(-oy-1)},point2s{0,narrow16(h-oy)},
+                        point2s{narrow16(220-ox),narrow16(-oy-1)},point2s{narrow16(226-ox),narrow16(h-oy)},point2s{0,0}}) {
+        for(uint8_t background : {uint8_t{8},uint8_t{220},uint8_t{226}}) {
+          framebuffer reference{w,h},smooth{w,h};
+          for(size_t i{0}; i<256; ++i) { reference.scene_palette[i] = {static_cast<uint8_t>(i),static_cast<uint8_t>(255-i),static_cast<uint8_t>(i*71)}; }
+          smooth.scene_palette = reference.scene_palette; reference.clear(background); smooth.clear(background);
+          draw_command marks; marks.kind = drawing_kind::ground_detail;
+          marks.ground_bitmaps[1] = {3,0,3,0,1,0,1,0,1,0,0xe0,0xa0,0xe0};
+          marks.ground_marks = {{0,first[0],first[1]},{0,0,0},
+            {1,narrow16(-ox),narrow16(-oy)},{1,narrow16(w-ox-1),narrow16(-oy)},
+            {1,narrow16(-ox),narrow16(h-oy-1)},{1,narrow16(w-ox-1),narrow16(h-oy-1)}};
+          reference.draw(std::span{&marks,size_t{1}}); renderer.draw(smooth,std::span{&marks,size_t{1}});
+          check(smooth.rgba(smooth.scene_palette)==reference.rgba(reference.scene_palette),"Smooth ground-detail edge pixels differ from Flat");
+          ++ground_cases;
+        }
+      }
+    }
+    std::cout << ground_cases << " ground-detail edge cases match Flat rendering\n";
     if(argc>1) {
       game_data const data{argv[1],false,true}; auto const directory{std::filesystem::path{argv[1]}};
       std::filesystem::path missions;
@@ -45,10 +69,15 @@ int main(int argc,char const *const *argv) {
       simulation::mission_runtime run{data,decode_mission(read_file(find_file(missions,"t_freef.mis")))};
       for(int j{0}; j<256; ++j) { run.step(); } run.take_events();
       struct observed_scene final : scene_backend {
-        opengl_scene &renderer; size_t subviews{0};
+        opengl_scene &renderer; size_t subviews{0},clipped_ground_batches{0};
         explicit observed_scene(opengl_scene &renderer) : renderer{renderer} {}
         void draw(framebuffer &frame,std::span<draw_command const> commands) override {
-          if(frame.width<640) { ++subviews; } renderer.draw(frame,commands);
+          if(frame.width<640) { ++subviews; }
+          for(auto const &c : commands) { if(!c.ground_marks.empty()) {
+            auto const first{c.ground_marks.front()}; int const x{first[1]+frame.origin[0]},y{first[2]+frame.origin[1]};
+            if(x<0 || x>=frame.width || y<0 || y>=frame.height) { ++clipped_ground_batches; }
+          } }
+          renderer.draw(frame,commands);
         }
       } backend{renderer};
       framebuffer frame; frame.backend = &backend; frame.scene_palette = data.palette;
@@ -67,6 +96,16 @@ int main(int argc,char const *const *argv) {
         }
         for(int head : {64,-240}) { cockpit.draw(frame,p,e.get(0x462b70),0,head,&e,&scene); display.present(frame.rgba(flight.palette())); }
       }
+      // A paused aircraft near the airfield: orbit with keypad 4 and 6 while
+      // keeping simulation time fixed, as in the reported flight crash.
+      auto orbit{p}; orbit.position = {-78400,1024,-38400};
+      flight_view orbit_view{data}; orbit_view.select(flight_camera::outside);
+      auto const clipped_before{backend.clipped_ground_batches};
+      for(int key : {0x4b,0x4d}) { for(int angle{0}; angle<32; ++angle) {
+        orbit_view.key(key,0x3c); orbit_view.draw(frame,orbit,0);
+      } }
+      check(backend.clipped_ground_batches>clipped_before,"camera orbit did not exercise off-screen ground sampling");
+      std::cout << "64 paused orbit views passed with " << backend.clipped_ground_batches-clipped_before << " clipped ground samples\n";
       check(backend.subviews>3,"mirror and TV scenes were not rendered");
       std::cout << "18 integrated views, " << backend.subviews << " mirror/TV scene calls passed\n";
     }

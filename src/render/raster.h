@@ -28,6 +28,7 @@ public:
   std::array<rgb,256> scene_palette{};
   std::vector<uint32_t> colour_pixels;
   bytes colour_coverage;
+  uint8_t ground_detail_colour(point2s position) const;
   void draw(std::span<draw_command const> commands);
   void polygon(draw_command const &command);
   void line(point2s a, point2s b, uint8_t colour);

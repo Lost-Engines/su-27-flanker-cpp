@@ -65,6 +65,8 @@ private:
   double last_click{-1};
   int last_control{-1};
   std::optional<std::array<int,2>> dragging;
+  struct scroll_drag { int control, offset; };
+  std::optional<scroll_drag> scrolling;
   void focus_control(int index);
   auto activate(int index)->dialog_event;
 };

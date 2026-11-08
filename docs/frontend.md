@@ -40,7 +40,9 @@ normal desktop or writes into the reference installation.
 
 `editor_ui` checks the 34 editor dialogs, the flight interrupt dialog, 114
 bitmaps and 30 accelerators. It exercises text replacement, accept/cancel,
-disabled controls and keyboard navigation through nested menus.
+disabled controls and keyboard navigation through nested menus. File-list checks
+cover the visible scrollbar thumb, dragging, arrow and page scrolling, wheel and
+keyboard movement, and lists that fit without scrolling.
 `editor_workflow` authors and saves a mission using the recovered controls,
 including route placement, wing size, player selection, payloads, weather
 validation, preference cancellation, classification and password rejection.

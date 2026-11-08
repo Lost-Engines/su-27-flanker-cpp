@@ -42,6 +42,22 @@ auto wrapped(std::string const &text,int const width)->std::vector<text_line> {
 auto cursor_line(std::vector<text_line> const &lines,int const caret)->int {
   int row{}; for(size_t i{1}; i < lines.size(); ++i) { if(lines[i][0] <= static_cast<size_t>(std::max(0,caret))) { row = static_cast<int>(i); } } return row;
 }
+auto list_rows(rectangle const r)->int { return std::max(1,(r.height-4)/12); }
+struct list_scrollbar {
+  rectangle area,up,down,track,thumb;
+  int maximum,travel;
+};
+auto list_bar(control const &c,rectangle const r)->list_scrollbar {
+  int const rows{list_rows(r)},count{static_cast<int>(c.items.size())};
+  rectangle const area{r.x+r.width-14,r.y+2,12,std::max(0,r.height-4)};
+  int const arrow{std::min(13,area.height/2)};
+  rectangle const track{area.x,area.y+arrow,area.width,area.height-2*arrow};
+  int const size{std::min(track.height,std::max(8,static_cast<int>(int64_t{track.height}*rows/std::max(1,count))))};
+  int const maximum{std::max(0,count-rows)},travel{track.height-size};
+  int const offset{maximum ? static_cast<int>(int64_t{std::clamp(c.scroll,0,maximum)}*travel/maximum) : 0};
+  return {area,{area.x,area.y,area.width,arrow},{area.x,area.y+area.height-arrow,area.width,arrow},
+          track,{track.x,track.y+offset,track.width,size},maximum,travel};
+}
 auto row_height(menu_item const &item)->int { return item.title.empty() ? 7 : 19; }
 auto menu_height(std::vector<menu_item> const &items)->int {
   int h{4}; for(auto const &item : items) { h += row_height(item); } return h;
@@ -181,7 +197,15 @@ auto dialog::activate(int const index)->dialog_event {
   return {c.definition.id,0};
 }
 auto dialog::update(input const &e)->dialog_event {
-  if(!e.down) { dragging.reset(); }
+  if(!e.down) { dragging.reset(); scrolling.reset(); }
+  if(scrolling) {
+    auto &c{controls.at(static_cast<size_t>(scrolling->control))}; auto const bar{list_bar(c,rect(c))};
+    if(interactive(c) && bar.travel > 0) {
+      int const offset{std::clamp(e.y-scrolling->offset-bar.track.y,0,bar.travel)};
+      c.scroll = static_cast<int>((int64_t{offset}*bar.maximum+bar.travel/2)/bar.travel);
+    }
+    return {};
+  }
   if(dragging && e.down) { move(e.x-(*dragging)[0],e.y-(*dragging)[1]); return {}; }
   if(dropdown >= 0) {
     auto &c{controls[static_cast<size_t>(dropdown)]}; auto r{rect(c)};
@@ -226,9 +250,9 @@ auto dialog::update(input const &e)->dialog_event {
   for(size_t i{0}; i < controls.size(); ++i) {
     auto &c{controls[i]}; auto const r{rect(c)};
     if(!c.visible || !r.contains(e.x,e.y)) { continue; }
-    if(e.wheel && (c.definition.type == "#131" || (c.definition.type == "#129" && (c.definition.style&4)))) {
+    if(c.enabled && e.wheel && (c.definition.type == "#131" || (c.definition.type == "#129" && (c.definition.style&4)))) {
       c.scroll = std::max(0,c.scroll-static_cast<int>(e.wheel)*3);
-      if(c.definition.type == "#131") { c.scroll = std::min(c.scroll,std::max(0,static_cast<int>(c.items.size())-(r.height-4)/12)); }
+      if(c.definition.type == "#131") { c.scroll = std::min(c.scroll,std::max(0,static_cast<int>(c.items.size())-list_rows(r))); }
     }
     if(!e.clicked || !interactive(c)) { continue; }
     focus_control(static_cast<int>(i));
@@ -242,8 +266,14 @@ auto dialog::update(input const &e)->dialog_event {
     if(c.definition.type == "#128") { return activate(focus); }
     if(c.definition.type == "#133" && !c.items.empty()) { dropdown = focus; c.scroll = std::max(0,c.selection-9); return {}; }
     if(c.definition.type == "#131" && !c.items.empty()) {
-      int const rows{std::max(1,(r.height-4)/12)};
-      if(e.x >= r.x+r.width-13) { c.scroll = std::clamp(c.scroll+(e.y < r.y+r.height/2 ? -rows : rows),0,std::max(0,static_cast<int>(c.items.size())-rows)); return {}; }
+      auto const bar{list_bar(c,r)};
+      if(bar.maximum && bar.area.contains(e.x,e.y)) {
+        if(bar.up.contains(e.x,e.y)) { c.scroll = std::max(0,c.scroll-1); }
+        else if(bar.down.contains(e.x,e.y)) { c.scroll = std::min(bar.maximum,c.scroll+1); }
+        else if(bar.thumb.contains(e.x,e.y)) { scrolling = scroll_drag{focus,e.y-bar.thumb.y}; }
+        else { c.scroll = std::clamp(c.scroll+(e.y < bar.thumb.y ? -list_rows(r) : list_rows(r)),0,bar.maximum); }
+        last_control = -1; last_click = -1; return {};
+      }
       c.selection = std::clamp(c.scroll+(e.y-r.y-2)/12,0,static_cast<int>(c.items.size())-1);
       bool const twice{last_control == focus && e.time-last_click < .4}; last_click = e.time; last_control = focus;
       c.modified = true; return {twice ? 1 : 0,c.definition.id};
@@ -288,7 +318,7 @@ auto dialog::update(input const &e)->dialog_event {
     if(e.pressed(GLFW_KEY_DOWN) || e.pressed(GLFW_KEY_UP) || e.pressed(GLFW_KEY_PAGE_DOWN) || e.pressed(GLFW_KEY_PAGE_UP)) {
       int const rows{std::max(1,(rect(c).height-4)/12)};
       c.selection = std::clamp(c.selection+int{e.pressed(GLFW_KEY_DOWN)}-int{e.pressed(GLFW_KEY_UP)}+rows*(int{e.pressed(GLFW_KEY_PAGE_DOWN)}-int{e.pressed(GLFW_KEY_PAGE_UP)}),0,std::max(0,static_cast<int>(c.items.size())-1));
-      c.scroll = std::clamp(c.scroll,std::max(0,c.selection-rows+1),c.selection); c.modified = true; return {0,c.definition.id};
+      c.scroll = std::clamp(c.scroll,std::max(0,c.selection-rows+1),std::min(c.selection,std::max(0,static_cast<int>(c.items.size())-rows))); c.modified = true; return {0,c.definition.id};
     }
     if(e.pressed(GLFW_KEY_SPACE) && c.definition.type == "#133" && !c.items.empty()) { dropdown = focus; return {}; }
   }
@@ -330,7 +360,11 @@ void dialog::draw(painter &p) const {
           int const at{j+c.scroll}; if(at == c.selection) { p.fill({r.x+2,r.y+2+j*12,r.width-16,12},navy); }
           p.text(r.x+4,r.y+4+j*12,c.items[static_cast<size_t>(at)],at == c.selection ? white : colour,r.width-20);
         }
-        if(static_cast<int>(c.items.size()) > rows) { p.fill({r.x+r.width-14,r.y+2,12,r.height-4},face); p.button({r.x+r.width-14,r.y+2,12,13},"^"); p.button({r.x+r.width-14,r.y+r.height-15,12,13},"v"); }
+        if(static_cast<int>(c.items.size()) > rows) {
+          auto const bar{list_bar(c,r)};
+          p.fill(bar.track,light); p.button(bar.up,"^",c.enabled); p.button(bar.down,"v",c.enabled);
+          if(bar.thumb.height > 0) { p.button(bar.thumb,"",c.enabled); }
+        }
       } else {
         bool const password{(c.definition.style&32) != 0},multi{(c.definition.style&4) != 0}; auto const value{password ? std::string(c.value.size(),'*') : c.value};
         if(multi) {

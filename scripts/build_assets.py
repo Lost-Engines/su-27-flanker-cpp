@@ -166,8 +166,6 @@ def collect(source: Path) -> dict[str, bytes]:
         raise ValueError('unexpected map palette size')
     add('tables/map_palette.rgb', colours, 'FSIM.LBB', 'extract RGB immediates; entries 160 through 235')
 
-    add('editor/font-notice.txt', (Path(__file__).resolve().parents[1] / 'third_party/dialog_font/NOTICE.txt').read_bytes(), 'Liberation Sans', 'font attribution; interface glyphs compiled into the executable')
-
     missions = 0
     for group, prefix in [('MISSION', 'mission'), ('New missions', 'mission/bonus')]:
         for path in sorted((source / group).rglob('*')):

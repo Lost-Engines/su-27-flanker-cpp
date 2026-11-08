@@ -205,7 +205,7 @@ void mission_editor::form() {
       word("1000m direction (degrees)",34,0,359,15);
       for(size_t j{0}; j < 3; ++j) {
         auto const at{8+j*2}; std::array<std::string,3> const names{"Mountain turbulence (m/s)","2000m turbulence (m/s)","8000m turbulence (m/s)"};
-        std::vector<std::string> strengths; for(int n{0}; n <= std::array<int,3>{30,20,15}[j]; ++n) { strengths.push_back(std::to_string(n/2)+(n%2 ? ".5" : ".0")); }
+        std::vector<std::string> strengths; for(int n{0}; n <= std::array<int,3>{30,20,15}[j]; ++n) { strengths.push_back(std::to_string(n/2)+(n%2 ? ".5" : "")); }
         choices(names[j],raw.read<int16_t>(at),strengths,[&r,at](int v) { put(r.payload,at,static_cast<int16_t>(v)); },allowed(4));
       }
       button("Weather defaults",[this,&r] { r = editor::default_weather(data.trigonometry); },allowed(4));

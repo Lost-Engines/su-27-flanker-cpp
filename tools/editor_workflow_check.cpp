@@ -17,6 +17,11 @@ auto main(int const argc,char const *const *const argv)->int {
     auto cancel{[&] { flanker::gui::input e; e.keys = {GLFW_KEY_ESCAPE}; editor.update(e); }};
     auto edit{[&](int id,std::string const &value) { auto &c{editor.active_dialog()->get(id)}; c.value = value; c.modified = true; }};
     require(editor.value().aircraft.empty(),"new mission must start empty like SCE"); capture("workspace");
+    flanker::gui::input toolbar; toolbar.clicked = true; toolbar.x = 14; toolbar.y = 75;
+    editor.update(toolbar); require(editor.active_dialog() && editor.active_dialog()->id == 117,"DOS toolbox Open button has the wrong hit area"); capture("startup"); cancel();
+    toolbar.x = 40; toolbar.y = 48;
+    require(editor.update(toolbar) == flanker::mission_editor::action::none,"empty mission launched from the disabled toolbox button");
+
     editor.command(32719); edit(1011,"Discarded title"); cancel(); require(editor.value().title.empty(),"Cancel changed mission title");
     editor.command(32719); edit(1011,"Planner workflow"); edit(1012,"A mission authored through the recovered SCE controls."); capture("briefing"); accept(); require(editor.value().title == "Planner workflow","briefing title was not applied");
     editor.command(601); flanker::gui::input click; click.x = 400; click.y = 430; click.clicked = true; click.time = 1; editor.update(click);

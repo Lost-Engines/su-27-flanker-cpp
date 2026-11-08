@@ -43,7 +43,7 @@ private:
   std::array<vector3i,6> airports;
   bitmap_font font;
   world_renderer terrain;
-  framebuffer map{608,410};
+  framebuffer map{640,464};
   mission scenario,original;
   std::vector<mission> history;
   std::vector<field> fields;

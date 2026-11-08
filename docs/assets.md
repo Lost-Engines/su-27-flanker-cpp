@@ -91,9 +91,10 @@ bitmap artwork and accelerator records (`SCEGUI01`). The converter is
 `scripts/editor_resources.py`; no Windows resource APIs are needed at runtime.
 `editor/tech.dat` is the original encyclopedia text, indexed by model number.
 
-The original dialogs request the operating system's MS Sans Serif. Our portable
-controls use a small proportional bitmap derived from Liberation Sans. Its
-font-only attribution accompanies the assets in `editor/font-notice.txt`.
-`scripts/build_dialog_font.py` regenerates the checked-in glyph table from
-`third_party/dialog_font/source.ttf`; this development step requires Pillow.
-Normal builds and asset conversion do not require Pillow or system fonts.
+The Windows dialog templates name MS Sans Serif, but the DOS editor draws
+with `FONT6X8.FNT`, also present in the definitive SCE cockpit archive. Our
+frontend uses that original font. `scripts/build_dialog_font.py` embeds
+`assets/cockpit/font6x8.fnt` in the checked-in glyph table; regeneration uses
+only Python's standard library. Normal builds need neither Python nor system
+fonts. The former Liberation Sans substitute and its associated files have
+been removed.

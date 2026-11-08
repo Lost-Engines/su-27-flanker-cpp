@@ -7,13 +7,26 @@
 #include "editor/defaults.h"
 #include "platform/user_files.h"
 #include "render/models.h"
+#include "render/geometry.h"
 #include "simulation/mission_preparation.h"
 
 namespace flanker {
 namespace {
-constexpr std::array<int,9> standard{57600,57601,57603,57607,32719,32724,57643,32720,32855};
-constexpr std::array<int,11> planning{607,608,609,610,611,601,603,602,604,605,606};
-constexpr int map_x{30},map_y{48};
+// DOS toolbox: nine rows, with the file/flight actions above the planning tools.
+struct tool_button { int command,strip,index; bool standard; };
+constexpr std::array<tool_button,18> toolbox{{
+  {57600,150,0,true},{32720,150,7,true},
+  {57601,150,1,true},{32719,150,4,true},
+  {57603,150,2,true},{32724,150,5,true},
+  {601,161,5,false},{57643,150,6,true},
+  {603,161,6,false},{607,161,0,false},
+  {602,161,7,false},{608,161,1,false},
+  {604,161,8,false},{609,161,2,false},
+  {605,161,9,false},{610,161,3,false},
+  {606,161,10,false},{611,161,4,false},
+}};
+auto tool_rect(size_t const index)->gui::rectangle { return {1+static_cast<int>(index%2)*27,35+static_cast<int>(index/2)*27,26,26}; }
+constexpr int map_x{0},map_y{16};
 template<typename T,typename B> void put(B &bytes,size_t const at,T const value) {
   auto const bits{static_cast<std::make_unsigned_t<T>>(value)}; for(size_t j{0}; j < sizeof(T); ++j) { bytes.at(at+j) = static_cast<uint8_t>(bits>>(j*8)); }
 }
@@ -44,7 +57,7 @@ auto mission_editor::enabled(int const id) const->bool {
   case 606: return allowed(0x200);
   case 32722: return !scenario.recording.empty();
   case 32724: return debrief_available;
-  case 32855: return std::ranges::any_of(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4; });
+  case 32720: case 32855: return std::ranges::any_of(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4; });
   // OS printing and the separately installed video/manual applications have no portable implementation yet.
   case 57607: case 32843: case 32723: case 32845: case 32853: case 32852: case 32851: case 32850: case 57616: return false;
   default: return true;
@@ -170,10 +183,10 @@ void mission_editor::finish_placement() {
 }
 auto mission_editor::project(vector3i const p) const->point2s {
   int64_t const height{std::max(1,eye[1])};
-  return {narrow16(std::clamp<int64_t>(304+int64_t{p[2]-eye[2]}*305/height,-32000,32000)),narrow16(std::clamp<int64_t>(205-int64_t{p[0]-eye[0]}*206*16384/(height*11048),-32000,32000))};
+  return {narrow16(std::clamp<int64_t>(319+int64_t{p[2]-eye[2]}*321/height,-32000,32000)),narrow16(std::clamp<int64_t>(231-int64_t{p[0]-eye[0]}*233*16384/(height*11878),-32000,32000))};
 }
 auto mission_editor::unproject(int const x,int const y) const->vector3i {
-  return {narrow32(int64_t{eye[0]}-(int64_t{y}-205)*eye[1]*11048/(206*16384)),0,narrow32(int64_t{eye[2]}+(int64_t{x}-304)*eye[1]/305)};
+  return {narrow32(int64_t{eye[0]}-(int64_t{y}-231)*eye[1]*11878/(233*16384)),0,narrow32(int64_t{eye[2]}+(int64_t{x}-319)*eye[1]/321)};
 }
 auto mission_editor::update(window const &source)->action { return update(gui::input::read(source)); }
 auto mission_editor::update(gui::input const &e)->action {
@@ -211,12 +224,12 @@ auto mission_editor::update(gui::input const &e)->action {
       if(e.ctrl == bool(a.flags&8) && e.shift == bool(a.flags&4) && e.alt == bool(a.flags&16) && e.pressed(native_key(a.key))) { command(a.command); return std::exchange(next,action::none); }
     }
     if(e.pressed(GLFW_KEY_ESCAPE)) { tool = 0; }
-    if(e.clicked && standard_toolbar && e.y >= 22 && e.y < 46) {
-      int const index{(e.x-4)/25}; if(e.x >= 4 && index < static_cast<int>(standard.size())) { command(standard[static_cast<size_t>(index)]); return std::exchange(next,action::none); }
-    }
-    if(e.clicked && planning_toolbar && e.x >= 2 && e.x < 26 && e.y >= 50) {
-      int const index{(e.y-50)/26}; if(index < static_cast<int>(planning.size())) { command(planning[static_cast<size_t>(index)]); return std::exchange(next,action::none); }
-    }
+    if(e.clicked && (standard_toolbar || planning_toolbar) && gui::rectangle{40,19,12,11}.contains(e.x,e.y)) { standard_toolbar = planning_toolbar = false; return action::none; }
+    if(e.clicked) { for(size_t i{0}; i < toolbox.size(); ++i) {
+      auto const &button{toolbox[i]};
+      if((button.standard ? standard_toolbar : planning_toolbar) && tool_rect(i).contains(e.x,e.y)) { command(button.command); return std::exchange(next,action::none); }
+    } }
+    if((standard_toolbar || planning_toolbar) && gui::rectangle{0,16,55,262}.contains(e.x,e.y)) { return action::none; }
     if(!gui::rectangle{map_x,map_y,map.width,map.height}.contains(e.x,e.y)) { pan_from.reset(); return std::exchange(next,action::none); }
     int const x{e.x-map_x},y{e.y-map_y};
     if(e.wheel) { previous_eye = eye; eye[1] = static_cast<int32_t>(std::clamp(eye[1]*std::pow(1.3,-e.wheel),32000.0,16000000.0)); cached = false; }
@@ -288,7 +301,7 @@ auto mission_editor::hidden_object(mission_record const &r) const->bool {
 }
 void mission_editor::draw_map(framebuffer &target) {
   if(!cached) {
-    map.clear(8); view_context view; view.flags = 0xb21b; view.scales = {11048,16384,11048}; view.centre = {305,206};
+    map.clear(8); view_context view; view.flags = 0xb21b; set_projection(view,{640,464},{10000,7250,10000});
     auto const camera{camera_transform(view,eye,basis3s{{{0,0,16384},{-16384,0,0},{0,-16384,0}}},{0,12000,-10000})}; terrain.draw(view,camera,map); cached = true;
   }
   for(int y{0}; y < map.height; ++y) { target.copy_span(static_cast<size_t>((y+map_y)*640+map_x),map,static_cast<size_t>(y*map.width),static_cast<size_t>(map.width)); }
@@ -320,7 +333,7 @@ void mission_editor::draw_map(framebuffer &target) {
       for(auto const &unit : catalogue.objects) { if(!(unit.flags&7) || unit.type != r.payload[3]) { continue; }
         auto const centre{project({b.read<int32_t>(4),0,b.read<int32_t>(12)})}; auto const &vis{side_hidden.at(std::min<size_t>(4,r.payload[2]))};
         for(int ring{0}; ring < 2; ++ring) { uint32_t const range{ring ? unit.threat : unit.detection}; if(!range || vis[static_cast<size_t>(7+ring)]) { continue; }
-          double const radius{static_cast<double>(range)*32*305/std::max(1,eye[1])}; if(radius > 10000) { continue; }
+          double const radius{static_cast<double>(range)*32*321/std::max(1,eye[1])}; if(radius > 10000) { continue; }
           for(int n{0}; n < 180; ++n) { double const a{n*3.141592653589793/90}; int const px{static_cast<int>(centre[0]+radius*std::cos(a))},py{static_cast<int>(centre[1]+radius*std::sin(a))}; if(px >= 0 && px < map.width && py >= 0 && py < map.height) { p.fill({px+map_x,py+map_y,1,1},ring ? 12 : 14); } }
         } break;
       }
@@ -330,12 +343,19 @@ void mission_editor::draw_map(framebuffer &target) {
 }
 void mission_editor::draw(framebuffer &target) {
   target.clear(gui::face); draw_map(target); gui::painter p{target};
-  p.fill({0,20,640,28},gui::face); p.fill({0,48,30,414},gui::face);
-  if(standard_toolbar) { auto const &a{data.editor_ui.bitmaps.at("150")}; for(size_t i{0}; i < standard.size(); ++i) { int const x{4+static_cast<int>(i)*25}; p.button({x,22,24,24},"",enabled(standard[i])); p.image(a,x+4,26,static_cast<int>(i)*16,16); if(!enabled(standard[i])) { for(int y{26}; y < 41; y+=2) { for(int dx{0}; dx < 16; dx+=2) { p.fill({x+4+dx,y,1,1},gui::face); } } } }
+  if(standard_toolbar || planning_toolbar) {
+    p.frame({0,16,55,262},"");
+    for(size_t i{0}; i < toolbox.size(); ++i) {
+      auto const &button{toolbox[i]}; if(!(button.standard ? standard_toolbar : planning_toolbar)) { continue; }
+      auto const r{tool_rect(i)}; bool const can{enabled(button.command)}; int const width{button.strip == 150 ? 16 : 20};
+      auto const &a{data.editor_ui.bitmaps.at(std::to_string(button.strip))};
+      p.button(r,"",can,tool == button.command);
+      p.stencil(a,r.x+(r.width-width)/2,r.y+(r.height-a.height)/2,button.index*width,width,can);
+    }
   }
-  if(planning_toolbar) { auto const &a{data.editor_ui.bitmaps.at("161")}; for(size_t i{0}; i < planning.size(); ++i) { int const y{50+static_cast<int>(i)*26}; p.button({2,y,25,25},"",enabled(planning[i]),tool == planning[i]); p.image(a,4,y+2,static_cast<int>(i)*20,20); } }
-  p.fill({0,462,640,18},gui::face); if(status_bar) { p.edge({2,464,636,15},true); p.text(6,468,notice.empty() ? filename()+(dirty ? " *" : "") : notice,gui::black,620); }
   menus.draw(p);
+  auto const title{"["+filename()+(dirty ? " *" : "")+"]"}; p.text(std::max(420,604-gui::painter::width(title)),4,title,gui::black,216);
+  if(status_bar && !notice.empty()) { p.fill({0,466,640,14},gui::face); p.edge({0,466,640,14},true); p.text(3,469,notice,gui::black,632); }
   for(auto const &panel : panels) { panel.draw(p); }
   if(dialog) { dialog->draw(p); if(dialog->id == 103) { draw_preview(target); } if(dialog->id == 199) { draw_joystick(p); } }
 }

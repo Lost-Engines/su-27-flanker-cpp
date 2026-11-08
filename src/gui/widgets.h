@@ -30,7 +30,10 @@ public:
   void raw_text(int x,int y,std::string_view value,uint8_t colour,int max_width = 640);
   void paragraph(rectangle r,std::string const &value,uint8_t colour = black,int scroll = 0);
   void image(artwork const &a,int x,int y,int source_x = 0,int width = 0);
+  void stencil(artwork const &a,int x,int y,int source_x,int width,bool enabled);
   void frame(rectangle r,std::string const &title);
+  void close_button(rectangle r);
+  void arrow(rectangle r,int direction,bool enabled = true);
   static auto width(std::string const &text)->int;
   static auto raw_width(std::string_view text)->int;
 };

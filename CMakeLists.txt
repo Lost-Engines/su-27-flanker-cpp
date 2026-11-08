@@ -344,6 +344,10 @@ if(BUILD_TESTING)
   configure_first_party(flanker_core_tests)
   target_link_libraries(flanker_core_tests PRIVATE flanker_core)
   add_test(NAME core COMMAND flanker_core_tests)
+  add_executable(flanker_horizon_check tools/horizon_check.cpp)
+  configure_first_party(flanker_horizon_check)
+  target_link_libraries(flanker_horizon_check PRIVATE flanker_core)
+  add_test(NAME flight_horizon COMMAND flanker_horizon_check "${PROJECT_SOURCE_DIR}/assets")
   add_executable(flanker_user_files_check tools/user_files_check.cpp src/platform/user_files.cpp)
   configure_first_party(flanker_user_files_check)
   target_link_libraries(flanker_user_files_check PRIVATE flanker_core)
@@ -375,7 +379,7 @@ if(BUILD_TESTING)
   # Build only the executables exercised by CTest, not the original-code
   # comparison tools whose fixtures live in the analysis repository.
   add_custom_target(flanker_test_binaries DEPENDS
-    flanker_core_tests flanker_user_files_check flanker_editor_ui_check
+    flanker_core_tests flanker_horizon_check flanker_user_files_check flanker_editor_ui_check
     flanker_editor_workflow_check flanker_input_integration_check
     flanker_network_socket_check flanker_data_check flanker_run_mission flanker)
   if(FLANKER_TEST_OPENGL)

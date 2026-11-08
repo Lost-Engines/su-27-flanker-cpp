@@ -23,8 +23,9 @@ struct view_context {
   vector3i terrain_focus{};
   basis3s camera_basis{identity_basis()};
   int16_t detail_shift{5};
-  vector3s scales{12288, 16384, 16384};
-  point2s centre{320, 240};
+  // Default 90-degree view: scales and frustum describe the same projection.
+  vector3s scales{12288, 16384, 12288};
+  point2s centre{321, 241};
   point2s viewport_size{640, 480};
   vector3s frustum{16384, 12288, 16384}; // Right, bottom and depth.
   int16_t ambient{12000};

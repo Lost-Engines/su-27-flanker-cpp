@@ -9,8 +9,8 @@
 #include "math/attitude.h"
 
 int main(int const argc, char const *const *const argv) {
-  if(argc < 8 || argc > 16) {
-    std::cerr << "usage: flanker_render_world ASSETS X Y Z PITCH ROLL OUTPUT.ppm [--sky] [--ground] [--environment CASE] [--sun] [--actors]\n";
+  if(argc < 8 || argc > 17) {
+    std::cerr << "usage: flanker_render_world ASSETS X Y Z PITCH ROLL OUTPUT.ppm [--sky] [--ground] [--environment CASE] [--sun] [--actors] [--flight]\n";
     return 2;
   }
   try {
@@ -23,6 +23,7 @@ int main(int const argc, char const *const *const argv) {
     bool sky{false}; int environment{-1}; bool sun{false}; bool with_actors{false};
     for(int i{8}; i < argc; ++i) {
       sky |= std::string{argv[i]} == "--sky" || std::string{argv[i]} == "--ground";
+      if(std::string{argv[i]} == "--flight") { flanker::set_projection(view,{640,480},{10000,7500,17320}); }
       if(std::string{argv[i]} == "--ground") { view.flags |= 0x200; }
       if(std::string{argv[i]} == "--environment" && i + 1 < argc) { environment = std::stoi(argv[++i]); sky = true; }
       if(std::string{argv[i]} == "--sun") { sun = true; }

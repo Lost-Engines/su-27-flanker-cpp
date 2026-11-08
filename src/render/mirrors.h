@@ -5,7 +5,7 @@ namespace flanker {
 
 class mirror_geometry {
 public:
-  mirror_geometry(std::span<uint8_t const> resource,sine_table const &sines,std::array<int,2> aspect = {4,3});
+  mirror_geometry(std::span<uint8_t const> resource,sine_table const &sines,std::array<int,2> aspect = {100,100});
   model_transform camera(model_transform const &aircraft,view_context &view,vector3s light) const;
   void blit(framebuffer &target,framebuffer const &source,std::array<int,2> origin,std::array<int,4> clip = {0,0,639,479}) const;
   bool visible(framebuffer const &target,std::array<int,2> origin) const;

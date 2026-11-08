@@ -24,6 +24,9 @@ private:
   std::array<uint8_t, 16> families;
 };
 
+// Symmetric form of the original 0x402d20 / 0x402e70 viewport setup.
+void set_projection(view_context &view, point2s viewport, vector3s frustum);
+
 prepared_model prepare(model_transform const &model, view_context const &view, int16_t coordinate_shift);
 void fast_projection(prepared_model &model, view_context const &view);
 int16_t outcode(int16_t x, int16_t y, int16_t z);

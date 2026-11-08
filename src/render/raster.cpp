@@ -304,11 +304,11 @@ void framebuffer::draw(std::span<draw_command const> const commands) {
     case drawing_kind::ground_detail:
       if(!command.ground_marks.empty()) {
         auto const &first{command.ground_marks.front()};
-        int const x{first[1] + origin[0]}, y{first[2] + origin[1]};
-        if(x < 0 || x >= width || y < 0 || y >= height) {
-          throw format_error{"ground mark outside viewport"};
-        }
-        auto const underneath{pixels[static_cast<size_t>(y * width + x)]};
+        int const x{narrow16(first[1] + origin[0])}, y{narrow16(first[2] + origin[1])};
+        // Native get-pixel (0x45c31d) clips before reading. On rejection its
+        // low return byte is the translated X coordinate, still used for tint.
+        auto const underneath{x < 0 || x >= width || y < 0 || y >= height
+          ? static_cast<uint8_t>(x) : pixels[static_cast<size_t>(y * width + x)]};
         uint8_t const colour{static_cast<uint8_t>(underneath == 220 || underneath == 226 ? 7 : 0)};
         for(auto const &mark : command.ground_marks) {
           if(mark[0] < 1) {

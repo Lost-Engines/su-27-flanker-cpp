@@ -1972,3 +1972,23 @@ An isolated X11 window check also sends actual desktop key events to `flanker`:
 Left and Right produce opposite, correct banks, and Ctrl+J reveals and hides
 the live control display. Captures verify the overlay pixels change on toggle
 and return to their previous values when hidden. All seven CTest checks pass.
+
+## Flight projection and screen-edge regression
+
+The earlier arranged world/cockpit comparisons shared an incorrect primary-view
+setup. They did not verify the live startup projection. Low-altitude playtesting
+exposed the resulting sky/terrain mismatch. Live captures from the original SCE
+1.5 executable now establish the cockpit, outside and chase projection and its
+square pixel aspect. The application uses that setup for both sky and geometry;
+instruments, mirrors and TV also use square pixels.
+
+`flight_horizon` checks 27 complete native frame hashes at three heights,
+including a low airfield approach with positive/negative pitch and bank. It uses
+the live flight-view projection. The original constructor and flight activation
+produced the reference setup, rather than accepting C++ projection constants.
+It also checks 16 native ground-detail edge cases, including a first point
+outside the viewport, which formerly ended the game with an exception.
+
+The separate analysis suite reran 174 assembled cockpit frames and 27 outdoor
+frames with corrected setup; all indexed pixels match. These are controlled
+comparisons, not a claim of complete interactive visual parity.

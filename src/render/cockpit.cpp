@@ -34,7 +34,8 @@ cockpit_renderer::cockpit_renderer(game_data const &data)
   brightness(16384);
   values.blocks.emplace(0x30010000, bytes(32 * 18)); values.blocks.emplace(0x30020000, bytes(40));
   values.blocks.emplace(0x48149e, bytes{176,0}); // HUD origin set by the original widget constructor.
-  values.put<int16_t>(0x47e29a, 4); values.put<int16_t>(0x47e29c, 3);
+  // Pixel aspect, not the 4:3 dimensions of the screen (native 640x480: 100/100).
+  values.put<int16_t>(0x47e29a, 100); values.put<int16_t>(0x47e29c, 100);
   values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
   // Original TV view constructor and 0x43ca16 lighting setup.
   values.set_basis(0x483091,identity_basis()); values.set_basis(0x483018,identity_basis());

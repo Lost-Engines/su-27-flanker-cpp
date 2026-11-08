@@ -43,7 +43,7 @@ int main(int argc,char **argv) {
       auto const &cells{simulation::mission_probe::state(run).scenery.cells}; word(out,static_cast<uint32_t>(cells.size()));
       for(auto const &[cell,address] : cells) { word(out,cell[0]); word(out,cell[1]); word(out,address); }
       framebuffer frame; frame.clear(8);
-      view_context view; vector3s const light{0,12000,-10000};
+      view_context view; set_projection(view,{640,480},{10000,7500,17320}); vector3s const light{0,12000,-10000};
       auto scene{run.scene()};
       if(flags & 1) {
         auto const aircraft{e.basis(0x481d81)};

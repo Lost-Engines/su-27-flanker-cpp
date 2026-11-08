@@ -184,6 +184,15 @@ void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission
   draw_scene(target,mission.telemetry(),mission.world().get(0x462b70),mission.substep(),&mission);
 }
 
+view_context flight_view::projection() const {
+  view_context view;
+  // 0x425402: 60-degree flight view, with square pixels in the 640x480 mode.
+  // Sky bands and terrain must use this same frustum and derived scale.
+  set_projection(view,{640,480},{10000,7500,17320});
+  view.flags = static_cast<uint16_t>(0x3200 | lighting.view_flags); view.ambient = lighting.ambient; view.diffuse = lighting.diffuse;
+  return view;
+}
+
 void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::mission_runtime *mission) {
   cameras.tower_position = mission ? std::function<std::optional<vector3i>(vector3i const &)>{[mission](vector3i const &p) { return mission->tower_position(p); }} : nullptr;
   update_camera(p,tick,sub_tick,mission ? &mission->world() : nullptr);
@@ -214,7 +223,7 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
   if(mission && camera_mode == flight_camera::cockpit) {
     mission->presentation_state().set_basis(0x51af71,basis); mission->presentation_state().set_vector(0x51af83,position);
   }
-  view_context view; view.flags = static_cast<uint16_t>(0x3200 | lighting.view_flags); view.ambient = lighting.ambient; view.diffuse = lighting.diffuse;
+  auto view{projection()};
   std::vector<actor_view> actors;
   if(camera_mode != flight_camera::cockpit) {
     position = cameras.vector<int32_t>(0x51aed0 + 0xb3); basis = cameras.basis(0x51aed0 + 0xa1);

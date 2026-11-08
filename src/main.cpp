@@ -232,7 +232,7 @@ int main(int const argc, char const *const *const argv) {
     if(!display.poll()) {
       if(editor) {
         glfwSetWindowShouldClose(display.get(),GLFW_FALSE);
-        if(!browsing) { disconnect(); audio.reset(); options.reset(); debrief.reset(); network_options.reset(); browsing = true; exit_menu = false; display.capture(false); }
+        disconnect(); audio.reset(); options.reset(); debrief.reset(); network_options.reset(); browsing = true; exit_menu = false; display.capture(false);
         editor->command(57665);
       }
       else { break; }

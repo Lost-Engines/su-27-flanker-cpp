@@ -17,6 +17,8 @@ auto main(int const argc,char const *const *const argv)->int {
     auto cancel{[&] { flanker::gui::input e; e.keys = {GLFW_KEY_ESCAPE}; editor.update(e); }};
     auto edit{[&](int id,std::string const &value) { auto &c{editor.active_dialog()->get(id)}; c.value = value; c.modified = true; }};
     require(editor.value().aircraft.empty(),"new mission must start empty like SCE"); capture("workspace");
+    editor.command(57601); editor.command(57665);
+    require(editor.update(flanker::gui::input{}) == flanker::mission_editor::action::quit,"application close was swallowed by the startup file dialog");
     flanker::gui::input toolbar; toolbar.clicked = true; toolbar.x = 14; toolbar.y = 75;
     editor.update(toolbar); require(editor.active_dialog() && editor.active_dialog()->id == 117,"DOS toolbox Open button has the wrong hit area"); capture("startup"); cancel();
     toolbar.x = 40; toolbar.y = 48;
@@ -57,6 +59,20 @@ auto main(int const argc,char const *const *const argv)->int {
     auto const before{flanker::encode_mission(editor.value())}; editor.command(601); cancel(); require(flanker::encode_mission(editor.value()) == before,"cancelled unplaced aircraft changed the mission");
     editor.command(32719); edit(1011,"Unsaved close check"); accept(); editor.command(57665);
     require(editor.active_dialog() && editor.active_dialog()->id == 120,"closing a dirty mission did not offer Save/Discard/Cancel"); cancel(); require(editor.modified(),"cancelled close lost unsaved changes");
+    editor.command(32737); editor.command(57665);
+    require(editor.active_dialog() && editor.active_dialog()->id == 120,"application close through a modal dialog bypassed unsaved changes");
+    editor.command(57665);
+    require(editor.active_dialog() && editor.active_dialog()->id == 120 && editor.modified(),"repeated close discarded unsaved changes");
+    cancel(); require(editor.value().title == "Unsaved close check","cancelled application close changed the mission");
+    editor.command(57665);
+    auto const save_button{editor.active_dialog()->rect(editor.active_dialog()->get(1054))};
+    flanker::gui::input save_close; save_close.clicked = true; save_close.x = save_button.x+3; save_close.y = save_button.y+3;
+    require(editor.update(save_close) == flanker::mission_editor::action::quit,"Save did not complete the application close");
+    require(flanker::decode_mission(flanker::read_file(path)).title == "Unsaved close check","close did not save the modified mission");
+    std::filesystem::remove(path);
+    editor.command(32719); edit(1011,"Discard close check"); accept(); editor.command(57665);
+    flanker::gui::input discard; discard.keys = {GLFW_KEY_ENTER}; editor.active_dialog()->set_focus(1);
+    require(editor.update(discard) == flanker::mission_editor::action::quit,"Discard did not complete the application close");
     std::cout << "Original planner workflow passed: blank mission, briefing, aircraft, payload, weather validation, classification, password rejection, save/load and flight launch\n";
   } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
   return EXIT_SUCCESS;

@@ -61,7 +61,12 @@ window::window(int const scale) {
     throw std::runtime_error{"cannot create the Flanker window"};
   }
   glfwSetWindowUserPointer(handle.get(), this);
-  glfwSetKeyCallback(handle.get(), [](GLFWwindow *const target, int const key, int, int const action, int) {
+  glfwSetKeyCallback(handle.get(), [](GLFWwindow *const target, int const key, int, int const action, int const mods) {
+    // Compositors usually handle this, but some pass Alt+F4 to the client.
+    if(key == GLFW_KEY_F4 && (mods & GLFW_MOD_ALT)) {
+      if(action == GLFW_PRESS) { glfwSetWindowShouldClose(target,GLFW_TRUE); }
+      return;
+    }
     if(key >= 0 && key <= GLFW_KEY_LAST) {
       auto &self{*static_cast<window *>(glfwGetWindowUserPointer(target))};
       self.keys.push_back({key,action});

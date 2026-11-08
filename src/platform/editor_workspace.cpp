@@ -118,6 +118,12 @@ void mission_editor::file_preview() {
 }
 void mission_editor::command(int const id) {
   if(!id || !enabled(id)) { return; }
+  if(id == 57665 && dialog && !modeless(dialog->id)) {
+    // A desktop close applies to the application, including its startup Open
+    // dialog. Cancel the child dialog, then retain the mission's save prompt.
+    if(dialog->id == 120) { return; }
+    close_dialog(true); deferred_command = 0;
+  }
   if(placing_aircraft && id != 32715 && id != 615) { finish_placement(); }
   if(dialog && modeless(dialog->id)) { park_dialog(); }
   if((id == 57600 || id == 57601 || id == 57665) && dialog) { return; }

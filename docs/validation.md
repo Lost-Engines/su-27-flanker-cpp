@@ -1125,6 +1125,14 @@ virtual-display test uses a simulated device to exercise selection, calibration,
 saving, cancellation, reload, and flight without the remembered device. It
 checks the portable adapter and UI, not a physical joystick or its driver.
 
+The joystick setup selector lists connected controllers only and previews the
+remembered controller, or the first connected one, as soon as it opens. The
+original Use checkbox enables joystick flight independently. A local check with
+simulated GLFW devices verifies the rendered gauges before enabling flight,
+controller switching, cancellation, save/reload, reordered connection indices,
+identical controllers, and fallback when the remembered device is absent. With
+no connected devices, setup shows the DOS "Joystick not present" message.
+
 The portable options file is separate from original SU27.INI and JOYWIN.INI;
 original installations are never changed. Writes use an exclusively created
 temporary file and atomic rename. Sound, mirrors and input changes take effect

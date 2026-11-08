@@ -158,10 +158,25 @@ void mission_editor::show_dialog(int const id) {
     d.move(360,265);
   } else if(id == 103) { populate_preview(); }
   else if(id == 199 && settings) {
-    settings_before = *settings; auto &devices{d.get(1065)}; devices.items = {"Keyboard"}; devices.selection = 0; joystick_devices = {-1};
-    for(int j{0}; j <= GLFW_JOYSTICK_LAST; ++j) { if(glfwJoystickPresent(j)) { devices.items.push_back(glfwGetJoystickName(j)); joystick_devices.push_back(j); if(settings->device_index == j) { devices.selection = static_cast<int>(joystick_devices.size())-1; } } }
+    settings_before = *settings; auto &devices{d.get(1065)}; devices.items.clear(); joystick_devices.clear();
+    int remembered{-1};
+    for(int j{GLFW_JOYSTICK_1}; j <= GLFW_JOYSTICK_LAST; ++j) {
+      if(!glfwJoystickPresent(j)) { continue; }
+      auto const *name{glfwGetJoystickName(j)}, *guid{glfwGetJoystickGUID(j)};
+      if(!name || !guid) { continue; }
+      devices.items.emplace_back(name); joystick_devices.push_back(j);
+      if(settings->device_guid == guid && settings->device_name == name && (remembered < 0 || settings->device_index == j)) {
+        remembered = static_cast<int>(joystick_devices.size())-1;
+      }
+    }
+    if(joystick_devices.empty()) {
+      message("Joystick not present","Joystick is not detected in the system.\nFirst, install your joystick, then calibrate it from within Flanker."); return;
+    }
+    devices.selection = std::max(0,remembered);
     d.get(3070).checked = settings->joystick; d.get(3071).checked = settings->axes[3] >= 0; d.get(3072).checked = settings->axes[2] >= 0;
     d.controls.push_back({{0x50010000,{217,123,91,14},9000,"#128","Axes and buttons..."},"Axes and buttons...",{}});
+    // Preview the selected hardware immediately; the Use checkbox controls flight.
+    joystick_options(false);
   } else if(id == 117) {
     d.definition.title = saving ? "Save As" : "Open"; d.get(561).visible = !saving;
     d.get(3177).items = {"Missions","New missions","My missions","Saved situations","Recordings","Debriefings"}; d.get(3177).selection = saving ? 2 : 0;

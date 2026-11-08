@@ -45,8 +45,9 @@ the default; Smooth interpolates model, terrain and sky colours.
 Rendering changes apply to the next flight.
 
 Keyboard is the default flight control. **File → Program Setup → Joystick**
-selects a controller and shows its live position. Use **Axes and buttons** to
-assign a modern controller, then centre the stick and press **Centre**.
+selects a connected controller and shows its live position. Tick **Joystick**
+under **Use** to fly with it. Use **Axes and buttons** to assign a modern
+controller, then centre the stick and press **Centre**.
 Rudder and thrust can remain on the keyboard. If the selected device is
 unplugged, flight falls back to the keyboard.
 

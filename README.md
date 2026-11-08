@@ -40,7 +40,8 @@ scaling and square pixels. `--scale N` chooses the window scale;
 
 **File → Program Setup → Preferences** controls sound, mirrors, ground detail,
 rendering mode and the editor's units and colours. Flat software rendering is
-the default; Smooth interpolates model, terrain and sky colours.
+the default; Smooth interpolates model, terrain and sky colours. Rear-view
+mirrors are enabled by default.
 `--renderer flat` or `--renderer smooth` overrides the saved choice for a launch.
 Rendering changes apply to the next flight.
 

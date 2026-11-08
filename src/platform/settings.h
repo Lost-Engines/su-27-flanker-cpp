@@ -7,7 +7,7 @@
 
 namespace flanker {
 struct game_settings {
-  bool joystick{false}, mirrors{false}, smooth{false};
+  bool joystick{false}, mirrors{true}, smooth{false};
   int sound{0}, detail{3}, device_index{-1}, dead_zone{2};
   std::string device_guid,device_name;
   std::array<int,4> units{1,0,0,0}; // Speed, weight, altitude, distance (editor only).

@@ -2000,3 +2000,26 @@ outside the viewport, which formerly ended the game with an exception.
 The separate analysis suite reran 174 assembled cockpit frames and 27 outdoor
 frames with corrected setup; all indexed pixels match. These are controlled
 comparisons, not a claim of complete interactive visual parity.
+
+### Preview, external instruments and crash inspection
+
+The Preview dialog now follows the original SU27.EXE preview orbit and palette,
+starts stopped, and sorts the catalogue as the native list box does. DOSBox
+captures confirmed the initial A-50 view and the original SU27.PCX loading screen.
+The loading image is converted to indexed IMG when building the asset bundle.
+
+External views now draw the FSIM 0x44b744 information strip, including the camera
+subject's speed, heading, altitude, climb and affiliation. Crash feedback also
+switches the keyboard controller, as 0x44be17 does, before retiring the player.
+F1 subsequently selects Outside. Escape returns to the editor after a crash.
+The Windows edition's absence of an automatic DOS return prompt is retained.
+
+`flight_view_flow` now drives an actual ground collision, checks the initial
+crash subject, then exercises numpad orbit through and beyond the native camera
+hold period. This exposed a missing startup call to 0x41c8c0: every airport's
+approach record must be initialized before runway explosion damage can use it.
+All six records are now prepared during runtime initialization.
+
+Validation: all twelve CTest checks pass under GCC, including the new crash
+sequence. The curated bundle reproduces all 1,994 files from SCE 1.5. A private
+Xvfb game run also checks external flight, a ground impact, orbit and Escape.

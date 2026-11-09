@@ -380,7 +380,7 @@ if(BUILD_TESTING)
   # comparison tools whose fixtures live in the analysis repository.
   add_custom_target(flanker_test_binaries DEPENDS
     flanker_core_tests flanker_horizon_check flanker_user_files_check flanker_editor_ui_check
-    flanker_editor_workflow_check flanker_input_integration_check
+    flanker_editor_workflow_check flanker_input_integration_check flanker_view_flow_check
     flanker_network_socket_check flanker_data_check flanker_run_mission flanker)
   if(FLANKER_TEST_OPENGL)
     add_dependencies(flanker_test_binaries flanker_opengl_scene_check)
@@ -699,3 +699,7 @@ configure_first_party(flanker_opengl_marks_check)
 target_link_libraries(flanker_opengl_marks_check PRIVATE flanker_core)
 
 include(cmake/install.cmake)
+
+if(BUILD_TESTING)
+  add_test(NAME flight_view_flow COMMAND flanker_view_flow_check "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/t_freef.mis")
+endif()

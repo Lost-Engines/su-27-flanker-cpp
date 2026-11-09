@@ -2,6 +2,7 @@
   "format": 1,
   "edition": "Su-27 Flanker Squadron Commander's Edition 1.5",
   "sources": {
+    "SU27.PCX": "0d129f33a795d983319e09a080eef6081a5eb38324287ac2f0a05b3951b85ba7",
     "FSIM.LBB": "bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a",
     "TECH.DAT": "4ca68590d0b42512f2c727844d63a18a8c8d5332c5dc0b076804e7df77e8d14a",
     "SU27.EXE": "2a2b35a5c9c543aeb818926e4c4d9dff4deb92efa82d36f2cf31e7509747341f",
@@ -279,6 +280,13 @@
       "source": "FS.LBB",
       "operation": "extract member",
       "member": "htan.img"
+    },
+    {
+      "path": "cockpit/loading.img",
+      "bytes": 308236,
+      "sha256": "3201d3c38f5ff16acccffc341bef8adf1d66ab55fbc107cf43135baea0cd415c",
+      "source": "SU27.PCX",
+      "operation": "decode PCX into indexed IMG"
     },
     {
       "path": "cockpit/mirror1.bin",

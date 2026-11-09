@@ -87,8 +87,8 @@ private:
   std::optional<game_settings> settings_before;
   double last_click{-1};
   int preview_index{},preview_class{};
-  double preview_yaw{},preview_pitch{-1000},preview_zoom{1};
-  bool preview_play{true};
+  double preview_yaw{-7736},preview_pitch{-455},preview_zoom{1},preview_time{};
+  bool preview_play{false};
   void form();
   void checkpoint();
   void validate();

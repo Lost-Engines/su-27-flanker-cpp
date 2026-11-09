@@ -162,7 +162,10 @@ int32_t mission_runtime::implementation::player_call(player_request const kind,s
   case wingman_message: ai(static_cast<uint32_t>(argument(0))).message(argument(1)); break;
   case wingman_payload: return ai(static_cast<uint32_t>(argument(0))).select_payload(static_cast<uint32_t>(argument(1)));
   case camera_key: record(runtime_event::kind::camera_input,{2,e.get(0x465970),argument(0),e.get(0x462da0)}); break;
-  case crash_feedback: record(runtime_event::kind::feedback,{}); break;
+  case crash_feedback:
+    // 0x44be17 changes the active controller as well as the displayed view.
+    e.put<uint32_t>(0x46596c,0x484dc0); keys.switch_camera();
+    record(runtime_event::kind::feedback,{}); break;
   case flight_completed: group_complete(player_address); break;
   case crash_effect: explode(player_address,player_address,0x4663c8); break;
   case detach_engine_effect: throw format_error{"engine trail released through the wrong interface"};

@@ -52,6 +52,7 @@ public:
   int32_t ticks() const; // Elapsed ticks; telemetry().mission_time is the absolute mission clock.
   uint8_t substep() const;
   bool player_present() const;
+  bool player_crashed() const;
   detail::world_state const &world() const;
   detail::world_state &presentation_state(); // Original instrument drawing also updates targeting state.
   std::vector<runtime_event> take_events();

@@ -8,6 +8,7 @@
 #include "platform/user_files.h"
 #include "render/models.h"
 #include "render/geometry.h"
+#include "math/attitude.h"
 #include "simulation/mission_preparation.h"
 
 namespace flanker {
@@ -237,7 +238,10 @@ auto mission_editor::update(gui::input const &e)->action {
       for(auto it{panels.rbegin()}; it != panels.rend(); ++it) { if(it->area.contains(e.x,e.y)) { auto const id{it->id}; auto const area{it->area}; show_dialog(id); dialog->move(area.x,area.y); break; } }
     }
     if(dialog) {
-      if(dialog->id == 103 && preview_play) { preview_yaw = std::fmod(e.time*400,16384); }
+      if(dialog->id == 103) {
+        if(preview_play && preview_time) { preview_yaw = std::fmod(preview_yaw+std::clamp(e.time-preview_time,0.0,.1)*400,16384); }
+        preview_time = e.time;
+      }
       auto const result{dialog->update(e)};
       if(dialog->id >= 10000 && dialog->id < 20000) {
         if(result.activated == 10129 || result.activated == 10132 || result.activated == 10115 || result.activated == 10134 || result.activated == 10135) { preferences(result.activated-10000); }
@@ -421,6 +425,11 @@ void mission_editor::draw(framebuffer &target) {
   auto const title{"["+filename()+(dirty ? " *" : "")+"]"}; p.text(std::max(420,604-gui::painter::width(title)),4,title,gui::black,216);
   if(status_bar && !notice.empty()) { p.fill({0,466,640,14},gui::face); p.edge({0,466,640,14},true); p.text(3,469,notice,gui::black,632); }
   for(auto const &panel : panels) { panel.draw(p); }
+  if(dialog && dialog->id == 103 && !preview_models.empty()) {
+    preview_index = std::clamp(preview_index,0,static_cast<int>(preview_models.size())-1);
+    auto const model{preview_models.at(static_cast<size_t>(preview_index))};
+    dialog->get(1011).value = data.editor_information.contains(model) ? data.editor_information.at(model) : "No information available";
+  }
   if(dialog) { dialog->draw(p); if(dialog->id == 103) { draw_preview(target); } if(dialog->id == 199) { draw_joystick(p); } }
 }
 void mission_editor::preferences(int const tab) {
@@ -455,23 +464,38 @@ void mission_editor::populate_preview() {
     bool const category{preview_class < 4 || ((item.affiliation&64) && bool(item.affiliation&32) == (preview_class == 4))};
     if((item.flags&masks.at(static_cast<size_t>(preview_class))) && category && data.registry.contains(static_cast<uint16_t>(j))) { names.push_back(item.name); preview_models.push_back(static_cast<uint16_t>(j)); }
   }
+  // The native list box has LBS_SORT: insertion order is not display order.
+  std::ranges::stable_sort(preview_models,[&](uint16_t a,uint16_t b) { return lower_ascii(catalogue.objects[a].name) < lower_ascii(catalogue.objects[b].name); });
+  names.clear(); for(auto model : preview_models) { names.push_back(catalogue.objects[model].name); }
+  d.get(1015).enabled = preview_play; d.get(1016).enabled = !preview_play;
   preview_index = 0; d.get(1013).selection = 0; d.get(1013).scroll = 0;
   d.get(1011).definition.style |= 0x800;
 }
 void mission_editor::draw_preview(framebuffer &target) {
   auto const &names{dialog->get(1013).items}; if(names.empty()) { return; } preview_index = std::clamp(preview_index,0,static_cast<int>(names.size())-1); auto const model{preview_models.at(static_cast<size_t>(preview_index))}; auto const &name{data.registry.at(model)};
-  dialog->get(1011).value = data.editor_information.contains(model) ? data.editor_information.at(model) : "No information available";
   // The original preview control sits in the right half of dialog 103.
   auto const viewport{dialog->rect(dialog->get(1104))};
   int const x{viewport.x},y{viewport.y},width{viewport.width},height{viewport.height}; if(width <= 0) { return; }
-  framebuffer preview{width,height}; preview.clear(0);
-  model_renderer renderer{data,{}}; renderer.view.centre = {narrow16(width/2+1),narrow16(height/2+1)}; renderer.globals[0] = 1;
-  int const radius{std::max(100,int{data.models.at(name).nodes.at(0).radius})};
-  model_transform transform; transform.basis = {{{16384,0,0},{0,16384,0},{0,0,16384}}};
-  rotate(transform.basis,1,static_cast<int32_t>(preview_yaw),data.trigonometry); rotate(transform.basis,0,static_cast<int32_t>(preview_pitch),data.trigonometry);
-  transform.position = {0,0,static_cast<int32_t>(radius*4/std::clamp(preview_zoom,.1,20.0))};
+  // SU27.EXE 0x425aa5 / 0x42571a: orbit a world-space object with
+  // world Y up, screen Y down and the original 60-degree preview frustum.
+  auto const affiliation{catalogue.objects[model].affiliation};
+  uint8_t const background{static_cast<uint8_t>(affiliation & 8 ? 170 : affiliation & 1 ? 218 : affiliation & 2 ? 162 : affiliation & 4 ? 218 : affiliation & 32 ? 170 : 218)};
+  framebuffer preview{width,height}; preview.clear(background);
+  view_context view; set_projection(view,{narrow16(width),narrow16(height)},{1000,narrow16(1000*height/width),1730});
+  view.flags = 0x3001; view.ambient = 0x3000; view.diffuse = 0x2000;
+  int const yaw{static_cast<int>(preview_yaw)+4},pitch{static_cast<int>(preview_pitch)+10};
+  int const cp{-sine(pitch+4096,data.trigonometry)};
+  vector3s direction{narrow16(sine(yaw+4096,data.trigonometry)*cp >> 14),narrow16(-sine(pitch,data.trigonometry)),narrow16(sine(yaw,data.trigonometry)*cp >> 14)};
+  int const size{binary_view{data.editor_image.read(0x453a4eU + model*27U,4)}.read<int32_t>(0)};
+  int const distance{static_cast<int>(std::max(1,size)*64/std::clamp(preview_zoom,.1,1.25))};
+  vector3i eye{0,data.metadata[model].field_02*8,0};
+  for(size_t j{0}; j<3; ++j) { eye[j] += narrow32(int64_t{distance}*direction[j] >> 14); direction[j] = narrow16(-direction[j]); }
+  auto const right{normalise14(cross14(vector3s{0,-16384,0},direction)).first};
+  auto const up{cross14(direction,right)};
+  auto transform{camera_transform(view,eye,{right,up,direction},{0,11585,11585})};
+  model_renderer renderer{data,view}; renderer.globals[0] = 1; renderer.flags = 1;
   renderer.draw(name,transform,{},0,true); preview.draw(renderer.commands);
-  auto const rgba{preview.rgba(data.palette)}; preview.colour_pixels = rgba; preview.colour_coverage.assign(rgba.size(),1);
+  auto const rgba{preview.rgba(palette())}; preview.colour_pixels = rgba; preview.colour_coverage.assign(rgba.size(),1);
   for(int row{0}; row < height && row+y < 480; ++row) { if(row+y >= 0) { target.copy_span(static_cast<size_t>((row+y)*640+x),preview,static_cast<size_t>(row*width),static_cast<size_t>(width)); } }
 }
 } // namespace flanker

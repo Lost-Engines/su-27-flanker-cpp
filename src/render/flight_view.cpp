@@ -4,12 +4,14 @@
 #include "render/detail/map_palette.h"
 #include <algorithm>
 #include <set>
+#include <format>
+#include "math/attitude.h"
 #include "render/actor_animation.h"
 #include "render/instruments/overlays.h"
 
 namespace flanker {
 
-flight_view::flight_view(game_data const &data) : data{data}, world{data}, map{data}, clock{data}, animation{data}, cameras{data}, cockpit{data}, time_of_day{data}, colours{data.palette} {
+flight_view::flight_view(game_data const &data) : data{data}, world{data}, map{data}, clock{data}, animation{data}, cameras{data}, catalogue{data.editor_image}, status_font{data.cockpit_resources.at("font8x16.fnt")}, cockpit{data}, time_of_day{data}, colours{data.palette} {
   world.sun_enabled = true;
   auto &c{cameras};
   c.blocks.emplace(0x462000, data.image.read(0x462000, 0x4000));
@@ -78,6 +80,7 @@ bool flight_view::outside_camera() const { return camera_mode == flight_camera::
 bool flight_view::chase_camera() const { return camera_mode == flight_camera::chase || camera_mode == flight_camera::stores_chase; }
 
 void flight_view::event(simulation::runtime_event const &event) {
+  if(event.type == simulation::runtime_event::kind::feedback) { select(flight_camera::outside); crash_camera = true; return; }
   if(event.type != simulation::runtime_event::kind::camera_input) { return; }
   auto const &v{event.values}; selection_modifiers = static_cast<uint32_t>(v[3]);
   if(v[0] == 3) { if(camera_mode == flight_camera::cockpit) { centre(v[2] == 0x52); } return; }
@@ -156,7 +159,15 @@ void flight_view::update_camera(flight::player_telemetry const &p, int32_t const
   if(camera_mode == flight_camera::tower) {
     if(cycle_subject || (camera_changed && c.get<int16_t>(address + 20) < 0)) { c.tower_location(address); c.put<int16_t>(address + 20, 0); }
   } else if(address) {
-    if(camera_changed) { c.initialise(address, command); }
+    if(crash_camera) {
+      // 0x44be17 sends command 3 while the player is still live, before the
+      // actor sweep retires it. Retain that subject instead of cycling away.
+      auto const followed{c.get<uint32_t>(0x51ae7c)};
+      auto const flags{c.get<uint32_t>(followed+0x87)};
+      c.put<uint32_t>(followed+0x87,flags | 0x8000);
+      command(3); c.put<uint32_t>(followed+0x87,flags); crash_camera = false;
+    }
+    else if(camera_changed) { c.initialise(address, command); }
     else if(cycle_subject) { c.next(address, command); }
   }
   for(auto const &[code, modifiers] : camera_keys) { c.put<uint32_t>(0x462da0, modifiers); command(code); }
@@ -172,6 +183,8 @@ void flight_view::draw(framebuffer &target, flight::player_telemetry const &p, i
 
 void flight_view::draw(framebuffer &target, simulation::mission_runtime &mission) {
   mission.prepare_frame();
+  auto const requested{mission.world().get<uint32_t>(0x465970)};
+  if(requested == 0x484dc0 && camera_mode == flight_camera::cockpit) { select(flight_camera::outside); }
   if(camera_mode == flight_camera::tactical_map) { map.draw(target,mission); colours = detail::map_palette(data); light_initialised = false; return; }
   if(camera_mode == flight_camera::launch_clock || !mission.player_present()) {
     target.clear(0); colours = detail::map_palette(data);
@@ -191,6 +204,42 @@ view_context flight_view::projection() const {
   set_projection(view,{640,480},{10000,7500,17320});
   view.flags = static_cast<uint16_t>(0x3200 | lighting.view_flags); view.ambient = lighting.ambient; view.diffuse = lighting.diffuse;
   return view;
+}
+
+void flight_view::status_strip(framebuffer &target,int32_t const tick) const {
+  // FSIM 0x44b744: one 8x16 line below the external view, in palette 7/0.
+  auto const mode{camera_mode};
+  if(mode == flight_camera::cockpit || mode == flight_camera::tactical_map || mode == flight_camera::launch_clock) { return; }
+  std::string_view label;
+  switch(mode) {
+  case flight_camera::outside: label = "Outside"; break;
+  case flight_camera::tower: label = "Tower"; break;
+  case flight_camera::ground: label = "Ground"; break;
+  case flight_camera::stores: label = "Outside+"; break;
+  case flight_camera::chase: label = "Chase"; break;
+  case flight_camera::stores_chase: label = "Chase+"; break;
+  case flight_camera::ships: label = "Ship"; break;
+  default: break;
+  }
+  auto const &c{cameras}; auto const subject{c.get<uint32_t>(mode == flight_camera::tower ? 0x51ae7c : controller()+8)};
+  std::string name,side; int speed{},heading{},altitude{},climb{};
+  if(subject && (c.get<uint32_t>(subject+0x87) & 0x8000)) {
+    auto const model{c.get<uint16_t>(subject+0x7f)};
+    if(model < catalogue.objects.size()) { name = catalogue.objects[model].name; }
+    side = subject == subject_address ? "Me" : c.get<uint8_t>(subject+18) == c.get<uint8_t>(0x4643fc) ? "Friend" : "Enemy";
+    auto const motion{c.get(subject+0x91)};
+    angle_table atans; for(uint32_t j{0}; j<atans.size(); ++j) { atans[j] = c.get<uint16_t>(0x462658+j*2); }
+    auto const vector{c.vector(subject+(motion ? 0x95 : 0x13))};
+    heading = ((-angle_atan2(-vector[2],vector[0],atans) & 16383)*45)/2048;
+    speed = static_cast<int>((static_cast<uint32_t>(motion*9)&65535)/50)*10;
+    altitude = c.get(subject+0x29)/320*10; climb = c.get<int16_t>(subject+0x97) >> 1;
+  }
+  int const seconds{(tick >> 4)%60},minutes{(tick >> 4)/60%60},hours{(tick >> 4)/3600%24};
+  auto const text{std::format("{:<8.8} {:<10.10} {:<6.6}  Spd: {:<5} Hdg: {:<4} Alt: {:<5} Clm: {:<4} {:02}:{:02}:{:02}",label,name,side,speed,heading,altitude,climb,hours,minutes,seconds)};
+  int const y{target.height-17};
+  target.fill(static_cast<size_t>(y*target.width),static_cast<size_t>(target.width),0);
+  target.fill(static_cast<size_t>((y+1)*target.width),static_cast<size_t>(16*target.width),7);
+  status_font.draw(target,10,y+1,text,0);
 }
 
 void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const &p, int32_t const tick, unsigned const sub_tick, simulation::mission_runtime *mission) {
@@ -253,6 +302,7 @@ void flight_view::draw_scene(framebuffer &target, flight::player_telemetry const
   effects.frame(lighting, camera_mode == flight_camera::cockpit ? (p.g_load ? p.g_load : 1) : 2, world.glare, update_light, [&](game_palette const &palette) { colours = display_palette(palette); }, [] {});
   target.tint_colours(std::max(0,int{effects.previous_glare}),{255,255,0});
   if(effects.previous_g) { target.tint_colours(std::abs(int{effects.previous_g}),effects.previous_g>0 ? std::array<int32_t,3>{0,0,0} : std::array<int32_t,3>{255,0,0}); }
+  status_strip(target,p.mission_time);
 }
 
 } // namespace flanker

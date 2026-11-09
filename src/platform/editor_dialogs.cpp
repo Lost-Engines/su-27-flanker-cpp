@@ -368,7 +368,8 @@ void mission_editor::handle_dialog(gui::dialog_event const e) {
     if(e.activated == 1009) { preview_yaw -= 512; } if(e.activated == 1010) { preview_yaw += 512; }
     if(e.activated == 1012) { preview_pitch -= 256; } if(e.activated == 1014) { preview_pitch += 256; }
     if(e.activated == 1016) { preview_play = true; } if(e.activated == 1015) { preview_play = false; }
-    if(e.activated == 1018) { preview_zoom *= 1.25; } if(e.activated == 1017) { preview_zoom /= 1.25; }
+    dialog->get(1015).enabled = preview_play; dialog->get(1016).enabled = !preview_play;
+    if(e.activated == 1018) { preview_zoom = std::min(1.25,preview_zoom*1.25); } if(e.activated == 1017) { preview_zoom = std::max(.1,preview_zoom/1.25); }
   }
   if(e.activated == 1 || e.activated == 2) {
     bool const modeless{id == 101 || id == 108 || id == 113 || id == 114 || id == 130 || id == 133 || id == 104};

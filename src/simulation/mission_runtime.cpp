@@ -72,6 +72,9 @@ void mission_runtime::implementation::initialise() {
     e.put<uint8_t>(p + 15,data.model_resources.at(name + ".ssh").at(7));
     for(uint32_t j{0}; j < 3; ++j) { e.put<int16_t>(std::array<uint32_t,3>{0x480330,0x4808e0,0x480608}[j] + model * 2U,m.extents[j]); }
   }
+  // 0x419810 calls 0x41c8c0 before loading a mission. Damage to a runway
+  // uses its approach record even when no aircraft has requested an approach.
+  for(auto const &airport : airports.entries) { flight::detail::prepare_approach(e,airport.identifier,data.trigonometry); }
   // Static initialiser 0x450230 stores the wire ID in each weapon definition.
   for(uint16_t id{1}; id < 69; ++id) { e.put<uint8_t>(weapons.at(id).address,id); }
   construct_aircraft(e,player_address,0x4663e0); e.put<uint32_t>(player_address,0x45e0e8);
@@ -238,7 +241,17 @@ void mission_runtime::key(uint32_t const raw) {
     s.keys.event(code); s.read_input();
   }
 }
-void mission_runtime::prepare_frame(int16_t const milliseconds) { detail::prepare_presentation(state->e,milliseconds); }
+bool mission_runtime::player_crashed() const { return player_present() && !(state->e.get<uint32_t>(detail::player_aircraft::address + 0x87) & 0x8000); }
+void mission_runtime::prepare_frame(int16_t const milliseconds) {
+  auto &e{state->e};
+  // 0x44bd8a: once the followed pilot/aircraft is gone, F1 becomes Outside.
+  auto const followed{e.get<uint32_t>(0x51ae7c)};
+  if(followed && !(e.get<uint32_t>(followed + 0x87) & 0x8000)) {
+    e.put<uint32_t>(0x465978,0x484dc0);
+    if(e.get<uint32_t>(0x46596c) == 0x51ae94) { e.put<uint32_t>(0x46596c,0x484dc0); state->keys.switch_camera(); }
+  }
+  detail::prepare_presentation(e,milliseconds);
+}
 void mission_runtime::prepare_cockpit() {
   if(state->e.get<uint8_t>(0x4631b4) & 7 || state->e.get<uint32_t>(0x481420)) { state->head.follow(); }
 }

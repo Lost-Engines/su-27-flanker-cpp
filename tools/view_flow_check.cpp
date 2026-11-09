@@ -9,11 +9,11 @@ int main(int argc,char **argv) {
   using namespace flanker;
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_view_flow_check ASSETS MISSION"}; }
-    game_data data{argv[1]}; auto source{decode_mission(read_file(argv[2]))}; source.header[14] &= ~2U;
+    game_data data{argv[1]}; auto source{decode_mission(read_file(argv[2]))}; source.header[14] &= uint8_t{253};
     bool found{false};
-    for(auto &a : source.aircraft) { if(a.skills[0] == 4) { a.flags &= ~64U; a.start_tick = 64; found = true; } }
+    for(auto &a : source.aircraft) { if(a.skills[0] == 4) { a.flags &= uint16_t{65471}; a.start_tick = 64; found = true; } }
     if(!found) { throw format_error{"test mission needs a player flight"}; }
-    auto other{source.aircraft.front()}; other.start_tick = 0; other.skills = {1,1,1,1}; other.wing_size_index = 0; other.flags &= ~64U;
+    auto other{source.aircraft.front()}; other.start_tick = 0; other.skills = {1,1,1,1}; other.wing_size_index = 0; other.flags &= uint16_t{65471};
     for(auto &w : other.route) { w.position[0] += 20000; } source.aircraft.push_back(other);
     simulation::mission_runtime run{data,source}; flight_view view{data}; framebuffer frame;
     auto const check{[](bool value,char const *message) { if(!value) { throw format_error{message}; } }};
@@ -38,6 +38,23 @@ int main(int argc,char **argv) {
     for(auto const &field : fields.entries) { if(auto const eye = run.tower_position(field.centre)) { check((*eye)[1] > 0,"tower eye is below ground"); ++towers; } }
     check(towers != 0,"no nearby airport towers were found"); key(0x3d); view.draw(frame,run);
     key(0x57); view.draw(frame,run); key(0x3b); view.draw(frame,run); check(!run.fast_forward(),"leaving F11 retained fast-forward");
-    std::cout << "Delayed launch, F11, Ctrl+F10, map-to-aircraft selection, F9 and " << towers << " airport tower queries passed\n";
+    // A real ground collision must reach the external input controller and
+    // retain an orbitable subject through and after the native death timer.
+    e.put(0x481f58,-1280); e.put(0x481f64,-10240); e.put(0x481d79,-320); e.put(0x481f82,-320); e.put(0x481fee,-2560); e.put<uint16_t>(0x481e57,0);
+    for(int j{0}; j<16 && !run.player_crashed(); ++j) { run.step(); events(); }
+    check(run.player_crashed(),"ground collision did not retire the player");
+    view.draw(frame,run);
+    check(view.selected() == flight_camera::outside && e.get<uint32_t>(0x465970) == 0x484dc0,"crash left renderer and keyboard in different views");
+    auto const &camera{flight_view_probe::state(view)};
+    check(camera.get<uint32_t>(0x484dc8) == 0x481d50,"crash camera lost the player before its hold period");
+    for(int j{0}; j<4; ++j) {
+      auto const yaw{camera.get<int16_t>(0x484dce)};
+      key(0x4b); view.draw(frame,run);
+      check(camera.get<int16_t>(0x484dce) == narrow16(yaw+128),"keypad orbit stopped working after a crash");
+      for(int k{0}; k<128*7; ++k) { run.step(); events(); }
+      view.draw(frame,run);
+    }
+    key(0x3b); view.draw(frame,run); check(view.selected() == flight_camera::outside,"F1 returned to a destroyed cockpit");
+    std::cout << "Delayed launch, F11, Ctrl+F10, map-to-aircraft selection, F9 and " << towers << " airport tower queries, ground crash, camera handoff and post-crash orbit passed\n";
   } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
 }

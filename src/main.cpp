@@ -208,6 +208,9 @@ int main(int const argc, char const *const *const argv) {
     disconnect(); audio.reset(); configure_rendering(false); peer = std::move(connection); network_ended = false; browsing = false; join_request_time = -10; flight_notice.clear();
   }};
   auto const launch{[&](bool replaying) {
+    auto const loading{flanker::decode_image(data.cockpit_resources.at("loading.img"))};
+    flanker::framebuffer splash; splash.pixels = loading.pixels;
+    display.present(splash.rgba(loading.palette));
     disconnect();
     audio.reset(); flight.reset(); runtime.reset(); network_ended = false; browsing = false;
     configure_rendering(replaying && mission.format == "FM10");
@@ -303,6 +306,9 @@ int main(int const argc, char const *const *const argv) {
       if(debrief->update(display)) { debrief.reset(); if(debrief_from_planner) { browsing = true; debrief_from_planner = false; } accumulated = 0; previous = glfwGetTime(); continue; }
       editor->draw(frame); debrief->draw(frame); display.title("Su-27 Flanker C++ — Mission debrief");
     } else if(flight_mode) {
+      if(runtime->player_crashed() && display.pressed(GLFW_KEY_ESCAPE)) {
+        disconnect(); browsing = true; exit_menu = false; audio.reset(); display.capture(false); continue;
+      }
       if(exit_menu) {
         interrupt_dialog.get(1026).enabled = !runtime->replaying() && !peer && !network_ended;
         interrupt_dialog.get(1015).enabled = runtime->can_recover() && !peer;

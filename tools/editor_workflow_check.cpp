@@ -117,6 +117,13 @@ auto main(int const argc,char const *const *const argv)->int {
     editor.command(57601); capture("open"); cancel();
     flanker::gui::input launch; launch.ctrl = true; launch.keys = {GLFW_KEY_F}; require(editor.update(launch) == flanker::mission_editor::action::fly,"Ctrl+F did not start selected player flight");
     editor.command(615); capture("preview");
+    auto const &preview_names{editor.active_dialog()->get(1013).items};
+    require(preview_names.size() >= 5 && preview_names[0] == "A-50" && preview_names[1] == "F-15" && preview_names[2] == "F-16" && preview_names[3] == "Il-76" && preview_names[4] == "MiG-23","preview list differs from the native sorted catalogue");
+    editor.draw(frame); auto const stopped{frame.rgba(editor.palette())};
+    flanker::gui::input later; later.time = 100; editor.update(later); editor.draw(frame);
+    require(frame.rgba(editor.palette()) == stopped,"preview rotates before Play is selected");
+    auto const preview_rect{editor.active_dialog()->rect(editor.active_dialog()->get(1104))};
+    require(frame.pixels.at(static_cast<size_t>((preview_rect.y+1)*640+preview_rect.x+1)) == 170,"aircraft preview does not use the original sky palette");
     require(editor.active_dialog()->get(1013).items.size() >= 30,"native preview aircraft catalogue missing");
     editor.draw(frame); require(!editor.active_dialog()->get(1011).value.empty(),"encyclopedia information missing"); cancel();
     std::filesystem::remove(path);

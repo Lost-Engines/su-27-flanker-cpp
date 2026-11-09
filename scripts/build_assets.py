@@ -15,7 +15,8 @@ import struct
 import tempfile
 from pathlib import Path
 
-SOURCE_HASHES = {'FSIM.LBB': 'bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a',
+SOURCE_HASHES = {'SU27.PCX': '0d129f33a795d983319e09a080eef6081a5eb38324287ac2f0a05b3951b85ba7',
+ 'FSIM.LBB': 'bb4725ce7e5a9a170a430bb5e9d46b3f7764bd412ec414fe1053957c6446d01a',
  'TECH.DAT': '4ca68590d0b42512f2c727844d63a18a8c8d5332c5dc0b076804e7df77e8d14a',
  'SU27.EXE': '2a2b35a5c9c543aeb818926e4c4d9dff4deb92efa82d36f2cf31e7509747341f',
  'SHPLIB.LBB': 'e516bcc40a2e53ff02dcad2ba1cb91f10f3813b29e7cde9636cc047e68aafc93',
@@ -132,6 +133,37 @@ def read_address(data: bytes, address: int, length: int) -> bytes:
     raise ValueError(f'unmapped source address: {address:x}')
 
 
+def loading_image(data: bytes) -> bytes:
+    """Convert the original indexed PCX title screen to the game's raw IMG format."""
+    if len(data) < 897 or data[:4] != bytes([10, 5, 1, 8]) or data[65] != 1 or data[-769] != 12:
+        raise ValueError('expected the original 8-bit PCX loading screen')
+    left, top, right, bottom = struct.unpack_from('<4H', data, 4)
+    width, height = right-left+1, bottom-top+1
+    stride = struct.unpack_from('<H', data, 66)[0]
+    if (width, height) != (640, 480) or stride < width:
+        raise ValueError('unexpected loading-screen dimensions')
+    pixels, at = bytearray(), 128
+    for _ in range(height):
+        row = bytearray()
+        while len(row) < stride:
+            if at >= len(data)-769:
+                raise ValueError('truncated PCX pixels')
+            value = data[at]; at += 1
+            count = 1
+            if value & 192 == 192:
+                count = value & 63
+                if not count or at >= len(data)-769:
+                    raise ValueError('invalid PCX run')
+                value = data[at]; at += 1
+            row.extend(bytes([value])*count)
+        if len(row) != stride:
+            raise ValueError('PCX run crosses a row')
+        pixels.extend(row[:width])
+    palette = data[-768:]
+    return (struct.pack('<6H', 0x149, width, height, 0, 0, 256)
+            + b''.join(bytes([i])+palette[i*3:i*3+3] for i in range(256)) + pixels)
+
+
 def collect(source: Path) -> dict[str, bytes]:
     files, records = {}, []
 
@@ -153,6 +185,7 @@ def collect(source: Path) -> dict[str, bytes]:
                             ('MAP0.LBB', 'terrain_legacy'), ('FS.LBB', 'cockpit')]:
         for member, content in members(sources[name]):
             add(f'{directory}/{member}', content, name, 'extract member', member=member)
+    add('cockpit/loading.img', loading_image(sources['SU27.PCX']), 'SU27.PCX', 'decode PCX into indexed IMG')
     for i in range(5):
         name = f'SW{i:02}.IMG'
         add(f'cockpit/{name.lower()}', sources[name], name, 'copy')

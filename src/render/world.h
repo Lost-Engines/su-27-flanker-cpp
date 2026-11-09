@@ -42,10 +42,10 @@ private:
   };
   void actor(actor_view const &actor, view_context const &view, model_transform const &camera);
   void sky(view_context const &view);
-  void ground_detail(prepared_model const &context, view_context const &view);
+  void ground_detail(prepared_model context, view_context const &view);
   void node(terrain_node const &node, prepared_model const &context, model_renderer &renderer);
   void flat(terrain_node const &node, prepared_model const &context, view_context const &view);
-  void mesh(terrain_node const &node, prepared_model const &context, view_context const &view);
+  void mesh(terrain_node const &node, prepared_model context, view_context const &view);
   void scenery(terrain_node const &node, prepared_model const &context, view_context const &view);
   void marks(std::vector<point2s> points, int16_t depth, uint8_t colour, uint32_t bitmap);
   void polygon(std::vector<point2s> points, int16_t depth, uint8_t mode, uint8_t colour, uint8_t background, uint8_t edge, uint16_t pattern);

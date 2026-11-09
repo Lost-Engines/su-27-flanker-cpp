@@ -75,7 +75,7 @@ std::pair<vector3s, int> classify_sphere(prepared_model const &model, view_conte
   return {p, narrow32((scaled >> 16) + (scaled >> 14) + 1) < p[2] ? 0 : 31};
 }
 
-std::vector<point2s> projected_polygon(prepared_model const &context, view_context const &view, std::span<vector3s const> const points) {
+std::vector<point2s> projected_polygon(prepared_model context, view_context const &view, std::span<vector3s const> const points) {
   auto const projected{project_vertices(context, points)};
   if(context.fast) {
     std::vector<point2s> output;
@@ -388,7 +388,7 @@ void world_renderer::flat(terrain_node const &node, prepared_model const &contex
   }
 }
 
-void world_renderer::mesh(terrain_node const &node, prepared_model const &context, view_context const &view) {
+void world_renderer::mesh(terrain_node const &node, prepared_model context, view_context const &view) {
   if(!(view.flags & 0x1000)) { return; }
   auto depth{narrow16(model_distance(context, node.centre, view.detail_shift))};
   if(depth > 18000) { return; }
@@ -515,7 +515,7 @@ void world_renderer::node(terrain_node const &item, prepared_model const &contex
   }
 }
 
-void world_renderer::ground_detail(prepared_model const &context, view_context const &view) {
+void world_renderer::ground_detail(prepared_model context, view_context const &view) {
   if(context.fast) { return; }
   vector3i p;
   for(size_t i{0}; i < 3; ++i) { p[i] = narrow16(context.source.position[i] >> 8); }

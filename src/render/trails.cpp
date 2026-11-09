@@ -14,7 +14,7 @@ trail_drawing render_trail(smoke_trail &a, view_context const &view, model_trans
   if(!a.active || a.first == a.last) { return result; }
   if(a.first < 0 || a.first >= 40 || a.last < 0 || a.last >= 40) { throw format_error{"invalid smoke history index"}; }
   model_transform model{camera.basis, transform_position(camera, a.position), 31};
-  auto const context{prepare(model, view, 3)};
+  auto context{prepare(model, view, 3)};
   if(context.scaled_shift >= 5) { return result; }
   uint16_t material{a.material};
   switch(material) { case 15: case 7: material = 0xf0f; break; case 12: material = 0xe04; break; case 9: material = 0xe01; break; case 8: material = 0xb0f; break; default: break; }

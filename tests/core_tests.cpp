@@ -12,6 +12,7 @@
 #include "network/session_protocol.h"
 #include "network/transport.h"
 #include "render/clip.h"
+#include "render/geometry.h"
 #include "render/raster.h"
 #include "io/crc16.h"
 #include "resources/data_tables.h"
@@ -104,6 +105,27 @@ void network_tests() {
 }
 
 void rendering_tests() {
+  // A late unsafe vertex must restart the whole fast batch before clipping.
+  flanker::view_context view;
+  view.scales = {16384,16384,16384}; view.centre = {1920,1080};
+  for(int16_t const depth : {-10,0,1,2}) {
+    std::array<flanker::vector3s,3> const points{{{-10,-10,100},{10,10,100},{200,0,depth}}};
+    auto ordinary{flanker::prepare({},view,0)}, fast{ordinary};
+    auto const expected{flanker::project_vertices(ordinary,points)};
+    flanker::fast_projection(fast,view);
+    auto const actual{flanker::project_vertices(fast,points)};
+    check(!fast.fast && actual == expected,"unsafe fast projection restarts in clip space");
+    auto const clipped{flanker::clip_project(actual,view.centre,true)};
+    check(!clipped.empty(),"near-camera polygon retains its visible section");
+    for(auto const &point : clipped) {
+      check(std::abs(int{point[0]}) <= view.centre[0] && std::abs(int{point[1]}) <= view.centre[1],"near-camera polygon stays inside viewport");
+    }
+  }
+  auto safe{flanker::prepare({},view,0)};
+  flanker::fast_projection(safe,view);
+  std::array<flanker::vector3s,1> const distant{{{10,-10,100}}};
+  auto const projected{flanker::project_vertices(safe,distant)};
+  check(safe.fast && projected == std::vector<flanker::clip_point>{{192,-108,0,0}},"safe fast projection keeps native arithmetic");
   /// Golden near-plane cases include the final bridge after the last source vertex.
   std::array<flanker::clip_point, 3> const first{{{0, 0, -5, 31}, {10, 0, 20, 0}, {0, 10, 20, 0}}};
   std::vector<flanker::point2s> const first_expected{{0, 240}, {320, 240}, {320, 0}, {160, 0}, {0, 120}};

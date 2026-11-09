@@ -2023,3 +2023,19 @@ All six records are now prepared during runtime initialization.
 Validation: all twelve CTest checks pass under GCC, including the new crash
 sequence. The curated bundle reproduces all 1,994 files from SCE 1.5. A private
 Xvfb game run also checks external flight, a ground impact, orbit and Escape.
+
+### Close-scenery projection
+
+A close view of `otbojnik` reproduced `original fast projection overflow` at
+640x480. The fast path's distance check can admit vertices behind the near plane
+or with screen coordinates outside its signed 16-bit range. Projection now
+restarts the complete vertex batch in homogeneous coordinates in either case,
+and the caller clips its polygons before drawing. Safe fast projections retain
+their original arithmetic.
+
+`near_projection` exercises 6,720 blast-deflector, fence and Su-25 poses at
+640x480 and 3840x2160 with 90-, 60- and 30-degree fields of view, including
+30 near-plane raster draws. Core regressions cover zero/negative depth, screen
+coordinate overflow, a late invalid vertex after valid vertices, and retention
+of the visible polygon. All thirteen CTest checks pass, including the unchanged
+27 native horizon frame hashes and the crash-camera sequence.

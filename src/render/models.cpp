@@ -205,7 +205,7 @@ void model_renderer::shadow(std::string const &name, model_transform const &tran
     projected_context.position[i] = narrow32((sum >> 14) + view.shadow_position[i]);
   }
   projected_context.projection_mode = -1;
-  auto const prepared{prepare(projected_context, view, node.coordinate_shift)};
+  auto prepared{prepare(projected_context, view, node.coordinate_shift)};
   auto const projected{project_vertices(prepared, std::span{node.vertices}.first(std::min(size_t{shadow.vertices}, node.vertices.size())))};
   for(auto const index : shadow.surfaces) {
     auto const &surface{node.surfaces.at(index)};

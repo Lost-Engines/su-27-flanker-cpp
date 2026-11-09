@@ -30,7 +30,8 @@ void set_projection(view_context &view, point2s viewport, vector3s frustum);
 prepared_model prepare(model_transform const &model, view_context const &view, int16_t coordinate_shift);
 void fast_projection(prepared_model &model, view_context const &view);
 int16_t outcode(int16_t x, int16_t y, int16_t z);
-std::vector<clip_point> project_vertices(prepared_model const &model, std::span<vector3s const> points);
+// May disable model.fast for the entire batch; callers must then clip its polygons.
+std::vector<clip_point> project_vertices(prepared_model &model, std::span<vector3s const> points);
 int32_t facing(prepared_model const &model, vector3s const &point, vector3s const &normal);
 int32_t model_distance(prepared_model const &model, vector3s const &point, int16_t detail_shift);
 

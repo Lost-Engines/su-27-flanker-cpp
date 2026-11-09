@@ -27,17 +27,19 @@ auto wrapped(std::string const &text,int const width)->std::vector<text_line> {
   std::vector<text_line> lines; size_t start{};
   while(start < text.size()) {
     size_t end{start},space{std::string::npos}; int pixels{};
-    while(end < text.size() && text[end] != '\n') {
+    while(end < text.size() && text[end] != '\r' && text[end] != '\n') {
       int const advance{glyph_width};
       if(pixels+advance > width && end > start) { break; }
       pixels+=advance; if(text[end] == ' ') { space = end; } ++end;
     }
     size_t next{end};
-    if(end < text.size() && text[end] == '\n') { ++next; }
+    if(end < text.size() && (text[end] == '\r' || text[end] == '\n')) {
+      ++next; if(text[end] == '\r' && next < text.size() && text[next] == '\n') { ++next; }
+    }
     else if(end < text.size() && space != std::string::npos && space > start) { end = space; next = space+1; }
     lines.push_back({start,end}); start = next;
   }
-  if(lines.empty() || text.ends_with('\n')) { lines.push_back({text.size(),text.size()}); } return lines;
+  if(lines.empty() || text.ends_with('\n') || text.ends_with('\r')) { lines.push_back({text.size(),text.size()}); } return lines;
 }
 auto cursor_line(std::vector<text_line> const &lines,int const caret)->int {
   int row{}; for(size_t i{1}; i < lines.size(); ++i) { if(lines[i][0] <= static_cast<size_t>(std::max(0,caret))) { row = static_cast<int>(i); } } return row;

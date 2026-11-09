@@ -2,9 +2,40 @@
 #include <iostream>
 #include "gui/widgets.h"
 #include "resources/game_data.h"
+#include "resources/mission.h"
 
 namespace {
 void require(bool const value,char const *const message) { if(!value) { throw std::runtime_error{message}; } }
+void line_ending_checks(flanker::gui::resources const &resources,std::string briefing,std::filesystem::path const &captures) {
+  using namespace flanker::gui;
+  auto const original{briefing};
+  std::erase(briefing,'\r'); // AIR1's original text uses CRLF throughout.
+  for(auto const &lf : {std::string{"ABCD\n\nEFGH IJKL\nMNOP\n"},briefing}) {
+    for(auto ending : {"\r\n","\r"}) {
+      std::string text;
+      for(char ch : lf) { if(ch == '\n') { text += ending; } else { text += ch; } }
+      for(int scroll : {0,2,8}) {
+        flanker::framebuffer reference,actual; painter a{reference},b{actual};
+        for(int width : {24,63}) {
+          reference.clear(0); actual.clear(0);
+          a.paragraph({10,10,width,200},lf,black,scroll); b.paragraph({10,10,width,200},text,black,scroll);
+          require(actual.pixels == reference.pixels,"paragraph line endings changed wrapping or drew control glyphs");
+        }
+        dialog open{resources,117}; open.get(3175).value = "Airmanship";
+        auto &description{open.get(3176)}; description.scroll = scroll;
+        description.value = lf; reference.clear(0); open.draw(a);
+        description.value = text; actual.clear(0); open.draw(b);
+        require(actual.pixels == reference.pixels,"mission description line endings changed its rendered pixels");
+        require(description.value == text,"drawing a description changed its stored text");
+      }
+    }
+  }
+  if(!captures.empty()) {
+    dialog open{resources,117}; open.get(3170).value = "air1.mis"; open.get(3175).value = "Airmanship"; open.get(3176).value = original;
+    flanker::framebuffer frame; painter p{frame}; open.draw(p); std::filesystem::create_directories(captures);
+    frame.save_ppm(captures/"airmanship-briefing.ppm",palette({}));
+  }
+}
 void dos_visual_checks(flanker::gui::resources const &resources,std::filesystem::path const &captures) {
   using namespace flanker::gui;
   flanker::framebuffer frame; painter p{frame};
@@ -95,6 +126,7 @@ auto main(int const argc,char const *const *const argv)->int {
   try {
     if(argc < 2 || argc > 3) { throw std::invalid_argument{"expected bundled assets [capture directory]"}; }
     flanker::game_data const data{argv[1]}; auto const &r{data.editor_ui};
+    line_ending_checks(r,flanker::decode_mission(flanker::read_file(std::filesystem::path{argv[1]}/"mission/air1.mis")).briefing,argc == 3 ? std::filesystem::path{argv[2]} : std::filesystem::path{});
     scrollbar_checks(r);
     dos_visual_checks(r,argc == 3 ? std::filesystem::path{argv[2]} : std::filesystem::path{});
     require(r.dialogs.size() == 35 && r.bitmaps.size() == 114 && r.menu.size() == 6,"incomplete SCE frontend resources");

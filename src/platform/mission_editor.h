@@ -50,7 +50,7 @@ private:
   size_t aircraft{0},waypoint_index{0},object{0},selected{0},scroll{0};
   int page{0},pending_classification{1};
   std::string classification_password;
-  vector3i eye{0xee096,0x4f5857,0x14bd67},previous_eye{eye};
+  vector3i eye{0,16000000,0},previous_eye{eye};
   bool dirty{false},cached{false};
   std::string notice;
   std::filesystem::path directory,path,file_directory;
@@ -58,10 +58,11 @@ private:
   bool saving{false},overwrite_pending{false};
   int deferred_command{},tool{},selection_kind{},preferences_tab{129};
   bool planning_toolbar{true},standard_toolbar{true},status_bar{true};
-  std::array<bool,9> hidden{};
+  std::array<bool,9> hidden{false,false,false,false,false,false,true,false,false};
   std::array<std::array<bool,9>,5> side_hidden{};
   auto hidden_object(mission_record const &record) const->bool;
   std::optional<std::array<int,2>> pan_from;
+  std::optional<std::array<int,2>> map_cursor,drag_from;
   std::optional<mission> dialog_before;
   bool dirty_before{};
   std::optional<gui::dialog> dialog;

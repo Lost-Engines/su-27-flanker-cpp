@@ -19,6 +19,7 @@ public:
   void draw(view_context view, model_transform const &camera, framebuffer &target, bool sky = true, std::span<actor_view const> actors = {}, std::span<smoke_trail> trails = {}, world_scene *scene = nullptr, uint32_t hidden_actor = 0);
   void material_selector(uint32_t address);
   bool terrain_only{false};
+  bool editor_map{false};
   cloud_layer clouds;
   bool sun_enabled{false};
   int32_t sun_strength{0};

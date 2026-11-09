@@ -1,5 +1,6 @@
 #include "world.h"
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdlib>
 #include <numeric>
@@ -94,8 +95,8 @@ class terrain_traversal {
 public:
   using draw_function = std::function<void(terrain_node const &, prepared_model const &)>;
 
-  terrain_traversal(game_data const &data, view_context const &view, model_transform const &base, std::array<uint16_t, 7> const &radii, draw_function draw, std::function<void(prepared_model const &)> ground, world_scene const *scene)
-    : data{data}, view{view}, base{base}, radii{radii}, emit{std::move(draw)}, ground{std::move(ground)}, scene{scene} {
+  terrain_traversal(game_data const &data, view_context const &view, model_transform const &base, std::array<uint16_t, 7> const &radii, draw_function draw, std::function<void(prepared_model const &)> ground, world_scene const *scene, bool const editor_map)
+    : data{data}, view{view}, base{base}, radii{radii}, emit{std::move(draw)}, ground{std::move(ground)}, scene{scene}, editor_map{editor_map} {
     model.basis = {base.basis[2], base.basis[0], base.basis[1]};
     model.projection_mode = 0;
     for(size_t i{0}; i < 3; ++i) {
@@ -128,6 +129,9 @@ public:
     for(size_t i{0}; i < limits.size(); ++i) {
       limits[i] = (limits[i] + (5816 >> i)) & 65535;
     }
+    // The mission editor has its own wider-range traversal (SU27.EXE
+    // 0x44130b), rather than the flight renderer's distance limits.
+    if(editor_map) { limits[0] = 65535; limits[1] = 2560; }
     east = narrow16(east - count * 16); north = narrow16(north - count * 16);
     auto origin{transform_position(base, {shift_left(narrow16(north + 8), 17), 0, shift_left(narrow16(east + 8), 17)})};
     int const width{count * 2 + 1};
@@ -186,7 +190,7 @@ private:
     if(!clipping) {
       fast_projection(context, view);
     }
-    if(shift == 7 && context.scaled_shift - context.coordinate_shift > 8) {
+    if(!editor_map && shift == 7 && context.scaled_shift - context.coordinate_shift > 8) {
       return;
     }
     emit(*node, context);
@@ -194,12 +198,17 @@ private:
 
   void visit(size_t const level, int16_t east, int16_t north, vector3i const &position, int clipping, terrain_tile const *tile) {
     model.position = position;
-    vector3s p;
-    for(size_t i{0}; i < 3; ++i) {
-      p[i] = narrow16(position[i] >> 8);
+    // 0x440bdb scales distant editor tiles before narrowing to 16 bits.
+    // At the full-map camera height, the flight path's fixed >>8 wraps Z.
+    int extra_shift{};
+    if(editor_map) {
+      uint32_t magnitude{}; for(auto const v : position) { magnitude = std::max(magnitude,static_cast<uint32_t>(std::abs(int64_t{v}))); }
+      extra_shift = std::max(0,static_cast<int>(std::bit_width(magnitude))-23);
     }
+    vector3s p;
+    for(size_t i{0}; i < 3; ++i) { p[i] = narrow16(position[i] >> (8+extra_shift)); }
     if(clipping != 0) {
-      clipping = sphere(p, radii[level]);
+      clipping = sphere(p, radii[level] >> extra_shift);
       if(clipping < 0) {
         return;
       }
@@ -221,7 +230,9 @@ private:
         }
       }
     }
-    if(limits[level] < (approximate_distance({p[0], p[1], p[2] - focus_distance}) & 65535)) {
+    int distance{approximate_distance({p[0], p[1], p[2] - focus_distance}) & 65535};
+    if(editor_map && level < 5) { distance >>= 3; }
+    if(limits[level] < distance) {
       return;
     }
     if(level == 0) {
@@ -286,6 +297,7 @@ private:
   vector3i east_step{}, north_step{}, ground_offset{};
   std::array<int32_t, 7> limits{};
   int16_t focus_distance{0};
+  bool editor_map;
 };
 
 } // namespace
@@ -642,7 +654,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   }
   if(scene && !terrain_only) { for(auto const &a : scene->actors) { if(a.address != hidden_actor) { actor(a,renderer.view,camera); } } }
   for(auto const &a : actors) { actor(a, renderer.view, camera); }
-  terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); },scene};
+  terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); },scene,editor_map};
   traversal.run();
   materials colours{data.image}; colours.base = palette_base; colours.mapping = mapping; colours.shade_gains = shade_gains;
   auto const raw_indices{data.image.read(0x4628c0, 8)}; std::array<uint16_t, 4> indices;

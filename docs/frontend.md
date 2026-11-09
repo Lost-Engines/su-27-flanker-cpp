@@ -64,6 +64,29 @@ It checks cancelled placement and unsaved-close protection as well as launch.
 The existing native route, weather-default and classification comparisons remain
 separate from these interface checks.
 
+The `T_FTOFF.MIS` workspace is also compared against DOS 1.1. Four RGB
+reference hashes cover takeoff, landing and the two turning-point markers;
+99 land/sea samples check the extent of the map. Interaction checks cover
+cursor coordinates replacing the menu bar, waypoint selection without changing
+the mission, dragging, a single Undo restoring the drag, and empty clicks
+clearing selection while leaving routes visible. Waypoint titles use the
+original zero-based numbering and aircraft name. Aircraft properties remain
+available through the Properties command.
+
+The original map reset is `(0, 16000000, 0)` (`SU27.EXE` 0x42e941), with the
+frustum from 0x41b6b7 and projection scales from 0x43ca42. The planner uses its
+own terrain traversal: 0x440bdb scales distant coordinates before narrowing to
+16 bits, and 0x44130b sets wider distance limits. Using the flight traversal
+here would discard distant map tiles. Geographic coordinates follow 0x4190e7;
+waypoint masks and their composition follow 0x40c9ee–0x40ccad.
+The map palette follows DOS's six-bit VGA DAC conversion.
+
+The entire map is not pixel-identical: small coastline raster differences
+remain beyond the checked marker regions and map samples. The SCE waypoint
+layout retains its day field and initial-waypoint Lock button, which DOS 1.1
+lacks.
+
+
 The original Win32 accelerator records are eight bytes, including a padding
 word. The earlier analysis reader incorrectly used six; both the converter and
 analysis index now use the correct stride.

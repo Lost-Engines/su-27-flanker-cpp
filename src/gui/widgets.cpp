@@ -473,7 +473,10 @@ void dialog::draw(painter &p) const {
       }
     } else if(type == "#130" && !c.value.starts_with('#')) {
       int x{r.x}; if((c.definition.style&3) == 2) { x = r.x+r.width-painter::width(c.value); } else if((c.definition.style&3) == 1) { x += (r.width-painter::width(c.value))/2; }
-      p.paragraph({x,r.y+2,r.width,r.height},clean(c.value),colour);
+      // Right/centre aligned resource labels are single lines. Wrapping an
+      // overwide label after aligning its full width clipped e.g. "Wing size".
+      if((c.definition.style&3) != 0) { p.text(x,r.y+2,c.value,colour,std::max(r.width,painter::width(c.value))); }
+      else { p.paragraph({x,r.y+2,r.width,r.height},clean(c.value),colour); }
     }
   }
   if(!notice.empty()) { p.fill({area.x+5,area.y+area.height-13,area.width-10,10},face); p.text(area.x+8,area.y+area.height-12,notice,black,area.width-16); }

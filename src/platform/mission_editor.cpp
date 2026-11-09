@@ -28,12 +28,19 @@ mission_editor::mission_editor(game_data const &data,mission source,bool const f
   flight::airports const airfields{data.image};
   for(size_t j{0}; j < 6; ++j) { airports[j] = airfields.entries[j].centre; }
   if(fresh) { scenario = {}; scenario.format = "FM15"; scenario.header = editor::default_header(); scenario.records.push_back(editor::default_weather(data.trigonometry)); }
+  terrain.editor_map = true;
   original = scenario;
   menus.enabled = [this](int id) { return enabled(id); };
   menus.checked = [this](int id) { return id == 59392 ? planning_toolbar : id == 32717 ? standard_toolbar : id == 59393 ? status_bar : false; };
   form();
 }
-auto mission_editor::palette() const->std::array<rgb,256> { return gui::palette(detail::map_palette(data)); }
+auto mission_editor::palette() const->std::array<rgb,256> {
+  auto colours{detail::map_palette(data)};
+  // The DOS planner loads these into six-bit VGA DAC registers.
+  auto dac{[](uint8_t const v) { return static_cast<uint8_t>(((v >> 2)*255+31)/63); }};
+  for(auto &c : colours) { c = {dac(c.red),dac(c.green),dac(c.blue)}; }
+  return gui::palette(colours);
+}
 void mission_editor::configure(game_settings *value) { settings = value; }
 auto mission_editor::filename() const->std::string { return path.empty() ? "Untitled" : path.filename().string(); }
 bool mission_editor::allowed(uint32_t const mask) const { return (editor::permissions(scenario.header[11]) & mask) != 0; }

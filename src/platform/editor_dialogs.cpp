@@ -55,6 +55,16 @@ void mission_editor::show_dialog(int const id) {
   bindings.clear(); dialog.emplace(data.editor_ui,id); menus.close(); dialog_before = scenario; dirty_before = dirty;
   auto &d{*dialog};
   if(id == 101) {
+    // DOS MAPEWIN.RES gives the left column more label space than SCE's
+    // proportional-font template. Keep its bounds with our DOS bitmap font.
+    for(auto &c : d.controls) {
+      auto &b{c.definition.bounds};
+      if(c.definition.type == "#130" && b.x == 5) { bool const wing{b.y == 40}; b.x = wing ? 6 : 9; b.width = wing ? 38 : 35; }
+    }
+    for(int const key : {900,901,902,903}) { d.get(key).definition.bounds.x = 46; }
+    // Retain SCE's day field alongside the three DOS clock fields.
+    std::array<int,4> const clock_fields{1002,904,909,910};
+    for(size_t i{0}; i < clock_fields.size(); ++i) { d.get(clock_fields[i]).definition.bounds.x = 46+static_cast<int>(i)*16; }
     for(auto const &[control,label] : std::initializer_list<std::pair<int,std::string>>{{900,"Side"},{901,"Aircraft"},{902,"Wing size"},{903,"Sortie"},{905,"Leader"},{906,"Wingman 1"},{907,"Wingman 2"},{908,"Wingman 3"},{1014,"Random factor"}}) { bind(control,0,label); }
     if(scenario.aircraft.empty()) { return; }
     auto const &a{scenario.aircraft[aircraft]}; populate_times(a.start_tick+binary_view{scenario.header}.read<uint32_t>(2),{1002,904,909,910});
@@ -81,7 +91,7 @@ void mission_editor::show_dialog(int const id) {
     double const factor{speed == 0 ? .5 : speed <= 2 ? 1.8 : 1800./1853};
     int const velocity{static_cast<int>(point.speed*factor*((speed == 2 || speed == 4) ? density : 1))};
     d.get(3123).value = std::to_string(speed ? velocity+(velocity&1) : velocity);
-    d.definition.title += " " + std::to_string(waypoint_index+1);
+    d.definition.title = "Waypoint " + std::to_string(waypoint_index) + ": " + catalogue.aircraft.at(scenario.aircraft.at(aircraft).type).name;
     for(int key : {3125,3126,1113}) { d.get(key).enabled = route_editable(); }
     // SU27.EXE 0x414014: locked routes run directly from point zero to
     // initial_waypoint; take-off and landing add fixed time allowances.
@@ -98,6 +108,10 @@ void mission_editor::show_dialog(int const id) {
     if(point.command == 2) { ticks += 3840; }
     populate_times(ticks,{1002,1085,1086,1087});
     if(waypoint_index && waypoint_index < a.initial_waypoint) { for(int id : {1002,1085,1086,1087}) { d.get(id).value = "--"; } }
+    if(selection_kind != 1) {
+      d.definition.title = "No selected waypoint"; bindings.clear();
+      for(auto &c : d.controls) { if(c.definition.type == "#129" || c.definition.type == "#133" || (c.definition.type == "#128" && (c.definition.style&15) != 7)) { c.enabled = false; } }
+    }
     d.move(430,60);
   } else if(id == 114) {
     bind(3140,0,"Payload"); bind(3141,0,"Fuel (percent)");

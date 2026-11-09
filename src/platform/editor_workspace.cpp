@@ -27,6 +27,16 @@ constexpr std::array<tool_button,18> toolbox{{
 }};
 auto tool_rect(size_t const index)->gui::rectangle { return {1+static_cast<int>(index%2)*27,35+static_cast<int>(index/2)*27,26,26}; }
 constexpr int map_x{0},map_y{16};
+// SU27.EXE 0x41b6b7 / 0x43ca42: map frustum and Q14 projection scales.
+constexpr vector3s map_frustum{16384,11878,31465};
+constexpr int map_scale_x{11878},map_scale_y{16384},map_scale_z{6184};
+auto map_coordinates(vector3i const position)->std::string {
+  // 0x4190e7: the planner's local east/north origin and geographic conversion.
+  int const north{(position[0] >> 5)+0x4c5a03},east{(position[2] >> 5)+0x28c99f};
+  return std::format("X,Y: {:.1f},{:.1f} km  {}\xf8{:02}'{:02}\" N {}\xf8{:02}'{:02}\" E",
+    position[2]/32000.0,position[0]/32000.0,north/111180,(north%111180)/1853,(north%1853)*60/1853,
+    east/78600,(east%78600)/1310,(east%1310)*60/1310);
+}
 template<typename T,typename B> void put(B &bytes,size_t const at,T const value) {
   auto const bits{static_cast<std::make_unsigned_t<T>>(value)}; for(size_t j{0}; j < sizeof(T); ++j) { bytes.at(at+j) = static_cast<uint8_t>(bits>>(j*8)); }
 }
@@ -65,7 +75,7 @@ auto mission_editor::enabled(int const id) const->bool {
 }
 void mission_editor::select_player() {
   selection_kind = 0; aircraft = waypoint_index = 0;
-  for(size_t j{0}; j < scenario.aircraft.size(); ++j) { if(scenario.aircraft[j].skills[0] == 4) { aircraft = j; selection_kind = 1; break; } }
+  for(size_t j{0}; j < scenario.aircraft.size(); ++j) { if(scenario.aircraft[j].skills[0] == 4) { aircraft = j; break; } }
 }
 void mission_editor::open(std::filesystem::path const &file) {
   auto const loaded{decode_mission(read_file(file))}; scenario = simulation::prepare_live_mission(loaded,data.trigonometry); original = scenario;
@@ -164,10 +174,10 @@ void mission_editor::command(int const id) {
   case 32717: standard_toolbar = !standard_toolbar; break;
   case 59393: status_bar = !status_bar; break;
   case 607: tool = tool == 607 ? 0 : 607; break;
-  case 608: previous_eye = eye; eye[1] = std::max(32000,eye[1]/2); cached = false; break;
+  case 608: previous_eye = eye; eye[1] = std::max(3200,eye[1]/2); cached = false; break;
   case 609: previous_eye = eye; eye[1] = std::min(16000000,eye[1]*2); cached = false; break;
   case 610: std::swap(eye,previous_eye); cached = false; break;
-  case 611: previous_eye = eye; eye = {0xee096,0x4f5857,0x14bd67}; cached = false; break;
+  case 611: previous_eye = eye; eye = {0,16000000,0}; cached = false; break;
   case 601:
     placement_before = scenario; placement_dirty = dirty; add_aircraft(); placing_aircraft = true; aircraft_placed = false; tool = id; selection_kind = 1;
     show_dialog(101); show_dialog(113); show_dialog(114); park_dialog(); show_dialog(101); break;
@@ -189,15 +199,38 @@ void mission_editor::finish_placement() {
 }
 auto mission_editor::project(vector3i const p) const->point2s {
   int64_t const height{std::max(1,eye[1])};
-  return {narrow16(std::clamp<int64_t>(319+int64_t{p[2]-eye[2]}*321/height,-32000,32000)),narrow16(std::clamp<int64_t>(231-int64_t{p[0]-eye[0]}*233*16384/(height*11878),-32000,32000))};
+  return {narrow16(std::clamp<int64_t>(320+int64_t{p[2]-eye[2]}*map_scale_x*321/(height*map_scale_z),-32000,32000)),narrow16(std::clamp<int64_t>(232-int64_t{p[0]-eye[0]}*map_scale_y*233/(height*map_scale_z),-32000,32000))};
 }
 auto mission_editor::unproject(int const x,int const y) const->vector3i {
-  return {narrow32(int64_t{eye[0]}-(int64_t{y}-231)*eye[1]*11878/(233*16384)),0,narrow32(int64_t{eye[2]}+(int64_t{x}-319)*eye[1]/321)};
+  return {narrow32(int64_t{eye[0]}-(int64_t{y}-232)*eye[1]*map_scale_z/(233*map_scale_y)),0,narrow32(int64_t{eye[2]}+(int64_t{x}-320)*eye[1]*map_scale_z/(321*map_scale_x))};
 }
 auto mission_editor::update(window const &source)->action { return update(gui::input::read(source)); }
 auto mission_editor::update(gui::input const &e)->action {
   if(next != action::none) { return std::exchange(next,action::none); }
   try {
+    bool const over_map{gui::rectangle{map_x,map_y,map.width,map.height}.contains(e.x,e.y)
+      && !((standard_toolbar || planning_toolbar) && gui::rectangle{0,16,55,262}.contains(e.x,e.y))
+      && !(dialog && dialog->area.contains(e.x,e.y))
+      && std::ranges::none_of(panels,[&](auto const &p) { return p.area.contains(e.x,e.y); })};
+    map_cursor = over_map ? std::optional{std::array{e.x-map_x,e.y-map_y}} : std::nullopt;
+    // Finish map drags before routing input to the modeless waypoint window.
+    if(drag_object) {
+      if(e.down) {
+        if(drag_from && (*drag_from != std::array{e.x,e.y})) {
+          if(dialog && modeless(dialog->id)) { park_dialog(); }
+          checkpoint(); drag_from.reset();
+        }
+        if(!drag_from) {
+          auto const position{unproject(e.x-map_x,e.y-map_y)};
+          if(selection_kind == 1 && route_editable()) { auto &w{scenario.aircraft.at(aircraft).route.at(waypoint_index)}; w.position[0] = position[0]; w.position[2] = position[2]; }
+          if(selection_kind == 2 && allowed(0x200)) { auto &r{scenario.records.at(objects().at(object))}; size_t const at{r.kind == 12 ? 1U : 4U}; put(r.payload,at,position[0]); put(r.payload,at+8,position[2]); }
+          refresh_panels();
+        }
+        return action::none;
+      }
+      drag_object = false; drag_from.reset();
+      if(selection_kind == 1) { show_dialog(113); }
+    }
     if(placing_aircraft && (e.right || e.pressed(GLFW_KEY_ESCAPE))) { if(dialog && modeless(dialog->id)) { park_dialog(); } finish_placement(); return action::none; }
     if(dialog && modeless(dialog->id) && ((e.clicked && !dialog->area.contains(e.x,e.y)) || (e.ctrl && !e.keys.empty() && !e.pressed(GLFW_KEY_A)) || e.alt)) { park_dialog(); }
     if(!dialog && e.clicked) {
@@ -238,19 +271,13 @@ auto mission_editor::update(gui::input const &e)->action {
     if((standard_toolbar || planning_toolbar) && gui::rectangle{0,16,55,262}.contains(e.x,e.y)) { return action::none; }
     if(!gui::rectangle{map_x,map_y,map.width,map.height}.contains(e.x,e.y)) { pan_from.reset(); return std::exchange(next,action::none); }
     int const x{e.x-map_x},y{e.y-map_y};
-    if(e.wheel) { previous_eye = eye; eye[1] = static_cast<int32_t>(std::clamp(eye[1]*std::pow(1.3,-e.wheel),32000.0,16000000.0)); cached = false; }
+    if(e.wheel) { previous_eye = eye; eye[1] = static_cast<int32_t>(std::clamp(eye[1]*std::pow(1.3,-e.wheel),3200.0,16000000.0)); cached = false; }
     if(e.right || (tool == 607 && e.down)) {
       if(pan_from) { auto const a{unproject((*pan_from)[0],(*pan_from)[1])},b{unproject(x,y)}; eye[0] += a[0]-b[0]; eye[2] += a[2]-b[2]; cached = false; }
       pan_from = {{x,y}}; return std::exchange(next,action::none);
     }
     pan_from.reset();
     auto const position{unproject(x,y)};
-    if(!e.down) { drag_object = false; }
-    if(drag_object && e.down && !e.clicked) {
-      if(selection_kind == 1 && route_editable()) { auto &w{scenario.aircraft.at(aircraft).route.at(waypoint_index)}; w.position[0] = position[0]; w.position[2] = position[2]; }
-      if(selection_kind == 2 && allowed(0x200)) { auto &r{scenario.records.at(objects().at(object))}; size_t const at{r.kind == 12 ? 1U : 4U}; put(r.payload,at,position[0]); put(r.payload,at+8,position[2]); }
-      refresh_panels(); return std::exchange(next,action::none);
-    }
     if(!e.clicked) { return std::exchange(next,action::none); }
     if(placing_aircraft) {
       auto &a{scenario.aircraft.at(aircraft)};
@@ -289,10 +316,15 @@ auto mission_editor::update(gui::input const &e)->action {
       size_t const at{r.kind == 12 ? 1U : 4U}; binary_view const b{r.payload}; auto const p{project({b.read<int32_t>(at),0,b.read<int32_t>(at+8)})}; int const distance{std::abs(p[0]-x)+std::abs(p[1]-y)};
       if(distance < nearest) { nearest = distance; object = j; selection_kind = 2; hit = true; }
     }
-    if(!hit) { selection_kind = 0; } else if(e.time-last_click < .4) { command(32715); }
-    if(hit && e.down && !dialog && ((selection_kind == 1 && route_editable()) || (selection_kind == 2 && allowed(0x200)))) { checkpoint(); drag_object = true; }
-    if(!dialog) { refresh_panels(); }
-    last_click = e.time; form();
+    if(!hit) { selection_kind = 0; form(); refresh_panels(); }
+    else {
+      form(); refresh_panels();
+      if(selection_kind == 1) { show_dialog(113); }
+      else if(e.time-last_click < .4) { command(32715); }
+      if(e.down && ((selection_kind == 1 && route_editable()) || (selection_kind == 2 && allowed(0x200)))) { drag_object = true; drag_from = {{e.x,e.y}}; }
+      last_click = e.time;
+    }
+    form();
   } catch(std::exception const &error) { if(dialog) { dialog->notice = error.what(); } else { message("Flanker",error.what()); } }
   return std::exchange(next,action::none);
 }
@@ -307,7 +339,7 @@ auto mission_editor::hidden_object(mission_record const &r) const->bool {
 }
 void mission_editor::draw_map(framebuffer &target) {
   if(!cached) {
-    map.clear(8); view_context view; view.flags = 0xb21b; set_projection(view,{640,464},{10000,7250,10000});
+    map.clear(8); view_context view; view.flags = 0xb21b; set_projection(view,{640,464},map_frustum);
     auto const camera{camera_transform(view,eye,basis3s{{{0,0,16384},{-16384,0,0},{0,-16384,0}}},{0,12000,-10000})}; terrain.draw(view,camera,map); cached = true;
   }
   for(int y{0}; y < map.height; ++y) { target.copy_span(static_cast<size_t>((y+map_y)*640+map_x),map,static_cast<size_t>(y*map.width),static_cast<size_t>(map.width)); }
@@ -320,17 +352,39 @@ void mission_editor::draw_map(framebuffer &target) {
     for(int64_t n{int64_t{se[0]}/step*step}; n <= nw[0]; n+=step) { auto q{project({narrow32(n),0,eye[2]})}; if(q[1] >= 0 && q[1] < map.height) { p.line(map_x,q[1]+map_y,map_x+map.width-1,q[1]+map_y,gui::shadow); } }
   }
   if(!hidden[6]) { for(auto const &a : airports) { marker(project(a),settings ? settings->side_colours[7] : 233,2); } }
-  { for(size_t i{0}; i < scenario.aircraft.size(); ++i) {
-    auto const &a{scenario.aircraft[i]}; if(placing_aircraft && !aircraft_placed && i == aircraft) { continue; } if((a.flags&32) || side_hidden.at(std::min<size_t>(4,a.side))[0]) { continue; } uint8_t const colour{static_cast<uint8_t>(settings ? settings->side_colours.at(i == aircraft && selection_kind == 1 ? 6U : a.skills[0] == 4 ? 5U : std::min<size_t>(4,a.side)) : 221)};
-    for(size_t j{0}; j < a.route.size(); ++j) {
-      auto const point{project(a.route[j].position)};
-      if(j && selection_kind == 1 && i == aircraft) { auto const from{project(a.route[j-1].position)}; p.line(from[0]+map_x,from[1]+map_y,point[0]+map_x,point[1]+map_y,colour); }
-      if(j == 0 || (selection_kind == 1 && i == aircraft)) { marker(point,colour,j == waypoint_index ? 3 : 1); }
-      if(j == 0 && point[0] >= 10 && point[0] < map.width-10 && point[1] >= 10 && point[1] < map.height-10) {
-        p.line(point[0]+map_x,point[1]+map_y-7,point[0]+map_x,point[1]+map_y+7,gui::black); p.line(point[0]+map_x-6,point[1]+map_y+2,point[0]+map_x+6,point[1]+map_y+2,gui::black);
-      }
+  // The monochrome resource masks replace black source pixels with the
+  // route colour (native ROP 0xb8074a); white pixels leave the map intact.
+  auto symbol{[&](point2s const point,int const resource,uint8_t const colour) {
+    auto const &art{data.editor_ui.bitmaps.at(std::to_string(resource))};
+    for(int row{0}; row < art.height; ++row) { for(int col{0}; col < art.width; ++col) {
+      int const x{point[0]-10+col},y{point[1]-10+row};
+      if(x < 0 || x >= map.width || y < 0 || y >= map.height) { continue; }
+      if(art.pixels[static_cast<size_t>(row*art.width+col)*3] == 0) { p.fill({x+map_x,y+map_y,1,1},colour); }
+    } }
+  }};
+  for(size_t i{0}; i < scenario.aircraft.size(); ++i) {
+    auto const &a{scenario.aircraft[i]}; if(placing_aircraft && !aircraft_placed && i == aircraft) { continue; }
+    if((a.flags&32) || side_hidden.at(std::min<size_t>(4,a.side))[0]) { continue; }
+    bool const selected{selection_kind == 1 && i == aircraft};
+    uint8_t const colour{static_cast<uint8_t>(settings ? settings->side_colours.at(a.skills[0] == 4 ? 5U : std::min<size_t>(4,a.side)) : 232)};
+    uint8_t const route_colour{selected && settings ? settings->side_colours[6] : colour};
+    size_t const initial{a.initial_waypoint > 0 && a.initial_waypoint < a.route.size() ? a.initial_waypoint : 1U};
+    for(size_t j{1}; j < a.route.size(); ++j) {
+      if(j == 1 && initial != 1) { continue; }
+      auto const from{project(a.route[j-1].position)},to{project(a.route[j].position)};
+      p.line(from[0]+map_x,from[1]+map_y,to[0]+map_x,to[1]+map_y,route_colour);
     }
-  } }
+    if(initial > 1) { auto const from{project(a.route.front().position)},to{project(a.route[initial].position)}; p.line(from[0]+map_x,from[1]+map_y,to[0]+map_x,to[1]+map_y,route_colour); }
+    auto waypoint{[&](size_t const j) {
+      auto const point{project(a.route[j].position)}; auto const action{a.route[j].command};
+      uint8_t const ink{selected && j == waypoint_index ? route_colour : colour};
+      if(action == 1 || action == 2) { symbol(point,197,ink); symbol(point,194,gui::black); symbol(point,action == 1 ? 199 : 204,gui::black); }
+      else if(selected) { symbol(point,action >= 3 && action <= 6 ? 196 : 198,ink); symbol(point,action >= 3 && action <= 6 ? 175 : 176,gui::black); symbol(point,j < 16 ? 177+static_cast<int>(j) : 523+static_cast<int>(j)-16,gui::black); }
+      else { symbol(point,action >= 3 && action <= 6 ? 174 : 173,ink); }
+    }};
+    for(size_t j{0}; j < a.route.size(); ++j) { if(!selected || j != waypoint_index) { waypoint(j); } }
+    if(selected && waypoint_index < a.route.size()) { waypoint(waypoint_index); }
+  }
   auto const list{objects()}; for(size_t j{0}; j < list.size(); ++j) {
     auto const &r{scenario.records[list[j]]}; if(r.kind != 2 && r.kind != 12) { continue; }
     if(hidden_object(r)) { continue; }
@@ -360,6 +414,10 @@ void mission_editor::draw(framebuffer &target) {
     }
   }
   menus.draw(p);
+  if(map_cursor && !menus.active() && (!dialog || modeless(dialog->id))) {
+    p.fill({0,0,640,16},gui::face); p.edge({0,0,640,16});
+    p.raw_text(6,4,map_coordinates(unproject((*map_cursor)[0],(*map_cursor)[1])),gui::black,518);
+  }
   auto const title{"["+filename()+(dirty ? " *" : "")+"]"}; p.text(std::max(420,604-gui::painter::width(title)),4,title,gui::black,216);
   if(status_bar && !notice.empty()) { p.fill({0,466,640,14},gui::face); p.edge({0,466,640,14},true); p.text(3,469,notice,gui::black,632); }
   for(auto const &panel : panels) { panel.draw(p); }

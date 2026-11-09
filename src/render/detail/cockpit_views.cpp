@@ -31,7 +31,11 @@ void cockpit_views::select(int const key) {
   int flags{e.get<uint8_t>(0x4631b4)}, x{h(0x4631a0)}, y{h(0x4631a4)}, height{1000};
   if(key == 1) { reference(0x481420,0); flags &= 248; }
   else if(key == 0x37) {
-    auto const actor{u(0x51ae7c)}; auto const position{e.vector<int32_t>(actor + 0x43)}; int const mode{e.get(0x481d2c)}, nav{e.get(0x481d28)};
+    auto const actor{u(0x51ae7c)};
+    // A delayed-launch replay can contain target-view keys before there is a
+    // followed aircraft. There is no cockpit position to select a target from.
+    if(!actor) { return; }
+    auto const position{e.vector<int32_t>(actor + 0x43)}; int const mode{e.get(0x481d2c)}, nav{e.get(0x481d28)};
     if(mode == 0 && (nav == 2 || nav == 3)) {
       auto const airport{nearest_airport(position)};
       if(airport && approximate_distance(difference(e.vector<int32_t>(airport + 10),position)) < 480000) { e.put<uint32_t>(0x48231c,airport + 10); flags |= 2; }

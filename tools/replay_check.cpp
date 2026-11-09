@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include "simulation/mission_runtime.h"
 #include "resources/recording.h"
@@ -10,7 +11,7 @@ uint64_t fingerprint(flanker::simulation::mission_runtime const &run) {
     auto bytes{e.read_bytes(p,n)};
     // Native replay bypasses trim accumulation (0x438475) and stores only final
     // control axes. Its trim-neutral lamp can differ from the live flight.
-    if(p == 0x463818) { bytes[8] &= ~2U; }
+    if(p == 0x463818) { bytes[8] &= uint8_t{0xfd}; }
     add(bytes);
   }
   for(auto const &[p,b] : e.blocks) { if(p >= 0x20000000) { add(b); } }
@@ -27,9 +28,12 @@ int main(int argc,char **argv) {
     game_data data{argv[1],!scenario.recording.empty() && scenario.format == "FM10"};
     if(!scenario.recording.empty()) {
       auto const end{decode_recording(scenario.recording).end_tick}; simulation::mission_runtime run{data,scenario,true};
-      for(uint32_t tick{0}; tick <= end; ++tick) { for(int j{0}; j < 8; ++j) { run.step(); } run.take_events(); }
-      if(!run.replay_finished() || run.ticks() != static_cast<int32_t>(end)) { throw format_error{"recording did not stop at its final tick"}; }
-      std::cout << "Legacy recording completed " << run.ticks() << " ticks, " << run.debrief().events.size() << " events; player present: " << run.player_present() << '\n';
+      uint32_t const checks{argc > 3 ? std::min(end + 1,static_cast<uint32_t>(std::stoul(argv[3]))) : end + 1};
+      for(uint32_t tick{0}; tick < checks; ++tick) { for(int j{0}; j < 8; ++j) { run.step(); } run.take_events(); }
+      if(checks > end) {
+        if(!run.replay_finished() || run.ticks() != static_cast<int32_t>(end)) { throw format_error{"recording did not stop at its final tick"}; }
+      } else if(run.replay_finished() || run.ticks() != static_cast<int32_t>(checks)) { throw format_error{"recording stopped before the requested tick"}; }
+      std::cout << "Recording checked " << run.ticks() << '/' << end << " ticks, " << run.debrief().events.size() << " events; player present: " << run.player_present() << '\n';
     } else {
       uint32_t const ticks{argc > 3 ? static_cast<uint32_t>(std::stoul(argv[3])) : 1600U};
       simulation::mission_runtime live{data,scenario}; std::vector<uint64_t> hashes; std::vector<bool> trim_lamps;

@@ -2039,3 +2039,37 @@ their original arithmetic.
 coordinate overflow, a late invalid vertex after valid vertices, and retention
 of the visible polygon. All thirteen CTest checks pass, including the unchanged
 27 native horizon frame hashes and the crash-camera sequence.
+
+### Supplied demo recordings
+
+The curated bundle now includes the 118 `.trk` files distributed with SCE 1.5:
+22 main demonstration/training flights and 96 bonus recordings. Mission and
+recording extensions are both listed in the Open dialog, with the existing demo
+filter selecting files containing recorded inputs. Run/Start selects playback
+for a recording. Opening a track preserves its initial format, weather, seed and
+input stream; the earlier unconditional live-mission preparation discarded that
+stream. New user recordings use `.trk`; older `.mis` recordings remain readable.
+
+The existing `--replay FILE` option accepts a bundled filename such as
+`aeros_s.trk`, a path relative to the bundled mission folder, or an external file.
+A private Xvfb run launched `--replay AEROS_S.TRK` from outside the game directory
+and captured the flight cockpit. The converter reproduces all 2,112 selected
+resource files, with no changes to previously bundled resource bytes.
+
+All 115 intact `.trk` recordings play through to their exact end ticks in C++.
+The three remaining source files, `ME73S27.TRK`, `SPD_REC.TRK` and `WES'S.TRK`,
+are truncated. Their bytes are preserved, and the editor validates the input
+stream before entering playback so it can display a normal file-format error.
+
+The full replay sweep exposed two additional lifetime/input cases: the smoke
+switch could retain a handle after its trail expired, and a target-view key
+could arrive before a delayed launch had any followed aircraft. Destruction
+now clears the smoke handles; target selection waits for a valid subject.
+
+All sixteen CTest checks pass. Browser tests check both extensions, the demo
+filter and briefing, byte-identical track state through constructor/Open/Run,
+Play dispatch and rejection of all three truncated files. CTest includes full
+solo-aerobatic and smoke-toggle replays plus a bounded campaign replay through
+the pre-launch target-view input. The complete two-hour campaign tracks are
+checked separately from CI. Sweep results and window captures are local under
+`work/supplied-recordings/` in the analysis repository.

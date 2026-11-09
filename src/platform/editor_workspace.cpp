@@ -1,4 +1,5 @@
 #include "mission_editor.h"
+#include "resources/recording.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -79,7 +80,7 @@ void mission_editor::select_player() {
   for(size_t j{0}; j < scenario.aircraft.size(); ++j) { if(scenario.aircraft[j].skills[0] == 4) { aircraft = j; break; } }
 }
 void mission_editor::open(std::filesystem::path const &file) {
-  auto const loaded{decode_mission(read_file(file))}; scenario = simulation::prepare_live_mission(loaded,data.trigonometry); original = scenario;
+  auto const loaded{decode_mission(read_file(file))}; scenario = loaded.recording.empty() ? simulation::prepare_live_mission(loaded,data.trigonometry) : loaded; original = scenario;
   path = file; panels.clear(); dialog.reset(); dirty = false; history.clear(); aircraft = object = waypoint_index = 0; select_player(); form();
 }
 void mission_editor::save_as(std::filesystem::path const &target) {
@@ -102,7 +103,7 @@ void mission_editor::refresh_files(bool const reset) {
   if(std::filesystem::is_directory(file_directory)) {
     for(auto const &entry : std::filesystem::directory_iterator{file_directory}) {
       if(entry.is_directory()) { files.push_back({entry.path(),{},{}}); }
-      else if(entry.is_regular_file() && lower_ascii(entry.path().extension().string()) == ".mis") {
+      else if(entry.is_regular_file() && (lower_ascii(entry.path().extension().string()) == ".mis" || lower_ascii(entry.path().extension().string()) == ".trk")) {
         try {
           auto m{decode_mission(read_file(entry.path()))};
           bool const match{filter == 0 || (filter == 1 && !m.recording.empty()) || (filter >= 2 && filter <= 5 && m.header[11] == filter-1)};
@@ -118,7 +119,7 @@ void mission_editor::refresh_files(bool const reset) {
   auto &list{d.get(3171)}; list.items.clear();
   for(size_t i{0}; i < files.size(); ++i) { auto const &entry{files[i]}; list.items.push_back(entry.value || entry.debrief ? entry.path.filename().string() : "["+(i == 0 && first ? ".." : entry.path.filename().string())+"]"); }
   if(reset) { list.selection = 0; list.scroll = 0; }
-  if(!saving) { d.get(3170).value = "*.mis"; } d.get(3170).modified = saving; overwrite_pending = false;
+  if(!saving) { d.get(3170).value = "*.mis;*.trk"; } d.get(3170).modified = saving; overwrite_pending = false;
   d.get(3175).value.clear(); d.get(3176).value.clear();
 }
 void mission_editor::file_preview() {
@@ -165,10 +166,11 @@ void mission_editor::command(int const id) {
     panels.clear(); checkpoint(); if(selection_kind == 1) { erase_aircraft(); } else if(selection_kind == 2) { auto const list{objects()}; if(object < list.size()) { scenario.records.erase(scenario.records.begin()+static_cast<ptrdiff_t>(list[object])); } }
     selection_kind = 0; form(); break;
   case 32720: case 32721:
+    if(id == 32720 && !scenario.recording.empty()) { command(32722); break; }
     validate();
     if(std::ranges::none_of(scenario.aircraft,[](auto const &a) { return a.skills[0] == 4 && !a.route.empty(); })) { message("Start flight","Select an aircraft and set its leader to Me before starting a flight."); break; }
     next = id == 32721 ? action::record : action::fly; break;
-  case 32722: next = action::replay; break;
+  case 32722: decode_recording(scenario.recording); next = action::replay; break;
   case 32855: next = action::network; break;
   case 32724: opened_debrief.reset(); next = action::debrief; break;
   case 59392: planning_toolbar = !planning_toolbar; break;

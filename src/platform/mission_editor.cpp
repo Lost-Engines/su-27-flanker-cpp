@@ -24,7 +24,7 @@ template<typename T,typename B> void put(B &bytes,size_t at,T value) {
 
 }
 mission_editor::mission_editor(game_data const &data,mission source,bool const fresh,std::filesystem::path directory)
-  : data{data},catalogue{data.editor_image},font{data.cockpit_resources.at("font6x8.fnt")},terrain{data},scenario{simulation::prepare_live_mission(source,data.trigonometry)},directory{std::move(directory)},menus{data.editor_ui} {
+  : data{data},catalogue{data.editor_image},font{data.cockpit_resources.at("font6x8.fnt")},terrain{data},scenario{source.recording.empty() ? simulation::prepare_live_mission(source,data.trigonometry) : std::move(source)},directory{std::move(directory)},menus{data.editor_ui} {
   flight::airports const airfields{data.image};
   for(size_t j{0}; j < 6; ++j) { airports[j] = airfields.entries[j].centre; }
   if(fresh) { scenario = {}; scenario.format = "FM15"; scenario.header = editor::default_header(); scenario.records.push_back(editor::default_weather(data.trigonometry)); }

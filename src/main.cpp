@@ -94,7 +94,7 @@ int main(int const argc, char const *const *const argv) {
         << "--port N         Host UDP port (default 10325)\n"
         << "--bind-address A Bind only this local IPv4 interface\n"
         << "--local-port N   Local UDP port (default 10325; 0 selects a free port)\n"
-        << "--replay FILE    Watch a saved recording\n"
+        << "--replay FILE    Play a supplied .trk demo or a saved recording\n"
         << "--flight         Fly the selected mission with live cockpit instruments\n"
         << "--inspect        Browse the scenery without simulation\n"
         << "--model NAME     Open the model inspector instead\n"
@@ -147,7 +147,7 @@ int main(int const argc, char const *const *const argv) {
   flanker::bitmap_font const font{data.cockpit_resources.at("fint8x8.fnt")};
   std::filesystem::path mission_path{mission_name};
   if(!std::filesystem::is_regular_file(mission_path)) {
-    mission_path = flanker::find_file(directory / "mission", mission_name);
+    mission_path = flanker::find_file(directory / "mission" / mission_path.parent_path(), mission_path.filename().string());
   }
   auto mission{flanker::decode_mission(flanker::read_file(mission_path))};
   if(replay) { configure_rendering(mission.format == "FM10"); }
@@ -328,7 +328,7 @@ int main(int const argc, char const *const *const argv) {
         }
         if(display.pressed(GLFW_KEY_F) && runtime->can_save_recording()) {
           try {
-            auto const path{flanker::save_user_file("recordings","flight",".mis",flanker::encode_mission(runtime->recorded_mission()))};
+            auto const path{flanker::save_user_file("recordings","flight",".trk",flanker::encode_mission(runtime->recorded_mission()))};
             flight_notice = "SAVED: " + path.filename().string();
           } catch(std::exception const &error) { flight_notice = "Could not save recording"; std::cerr << error.what() << '\n'; }
         }

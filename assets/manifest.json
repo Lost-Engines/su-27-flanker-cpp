@@ -506,12 +506,36 @@
       "operation": "convert dialogs, menus, accelerators, strings and bitmaps"
     },
     {
+      "path": "mission/aeros_d.trk",
+      "bytes": 33949,
+      "sha256": "6b52ca4792d48d9fae59c21ecb3e7ca4c2fdf2c13b714b56442d59c05f2e707c",
+      "source": "MISSION/AEROS_D.TRK",
+      "operation": "copy",
+      "source_sha256": "6b52ca4792d48d9fae59c21ecb3e7ca4c2fdf2c13b714b56442d59c05f2e707c"
+    },
+    {
+      "path": "mission/aeros_s.trk",
+      "bytes": 58730,
+      "sha256": "01a5cd15e7733e1114acde74f02f2f3dfa8bb1f7d9e9d76a2ed5248aa644ef32",
+      "source": "MISSION/AEROS_S.TRK",
+      "operation": "copy",
+      "source_sha256": "01a5cd15e7733e1114acde74f02f2f3dfa8bb1f7d9e9d76a2ed5248aa644ef32"
+    },
+    {
       "path": "mission/air1.mis",
       "bytes": 496,
       "sha256": "60d643c851cbec1b520bdc621802d5b795c202bf4f349f5da451a85073abf133",
       "source": "MISSION/AIR1.MIS",
       "operation": "copy",
       "source_sha256": "60d643c851cbec1b520bdc621802d5b795c202bf4f349f5da451a85073abf133"
+    },
+    {
+      "path": "mission/air1.trk",
+      "bytes": 11794,
+      "sha256": "380c876c0ad3fd57a9b50971101c92405a9e6e20c8722d53f786b5445c5ec183",
+      "source": "MISSION/AIR1.TRK",
+      "operation": "copy",
+      "source_sha256": "380c876c0ad3fd57a9b50971101c92405a9e6e20c8722d53f786b5445c5ec183"
     },
     {
       "path": "mission/air2.mis",
@@ -522,12 +546,28 @@
       "source_sha256": "073b9e77fb83f0787248fff3d07adb5b6c413a37c740fd2f2ceab70db17561de"
     },
     {
+      "path": "mission/air2.trk",
+      "bytes": 24412,
+      "sha256": "605c15c274a08a07fdbd704162ff993e5868a7264a68ff0e16dea92805bb2cbe",
+      "source": "MISSION/AIR2.TRK",
+      "operation": "copy",
+      "source_sha256": "605c15c274a08a07fdbd704162ff993e5868a7264a68ff0e16dea92805bb2cbe"
+    },
+    {
       "path": "mission/air3.mis",
       "bytes": 831,
       "sha256": "65683ade69dc39dbc504cf1b47b3ce6f82a53452159757dd75d066a89f26ec67",
       "source": "MISSION/AIR3.MIS",
       "operation": "copy",
       "source_sha256": "65683ade69dc39dbc504cf1b47b3ce6f82a53452159757dd75d066a89f26ec67"
+    },
+    {
+      "path": "mission/air3.trk",
+      "bytes": 60118,
+      "sha256": "8825ec4525905fda96666eddd3dc23064ccc25195991ad9ce65cc1e04df74121",
+      "source": "MISSION/AIR3.TRK",
+      "operation": "copy",
+      "source_sha256": "8825ec4525905fda96666eddd3dc23064ccc25195991ad9ce65cc1e04df74121"
     },
     {
       "path": "mission/air4.mis",
@@ -538,12 +578,28 @@
       "source_sha256": "7bc9050e19edb0c0248eb619eea944637d1ec178516eae24cd8ee984329bd483"
     },
     {
+      "path": "mission/air4.trk",
+      "bytes": 18831,
+      "sha256": "3588a3970d29b83bfd6482336426a696fab003697d97050e992f36c4a4e210a9",
+      "source": "MISSION/AIR4.TRK",
+      "operation": "copy",
+      "source_sha256": "3588a3970d29b83bfd6482336426a696fab003697d97050e992f36c4a4e210a9"
+    },
+    {
       "path": "mission/air5.mis",
       "bytes": 495,
       "sha256": "25dc9795a20f60b22e8aeefa9e359f689341168320cafeaa2768fc30f16cb648",
       "source": "MISSION/AIR5.MIS",
       "operation": "copy",
       "source_sha256": "25dc9795a20f60b22e8aeefa9e359f689341168320cafeaa2768fc30f16cb648"
+    },
+    {
+      "path": "mission/air5.trk",
+      "bytes": 19655,
+      "sha256": "b9ee9b4ad559b3c6f5adc9b47f6725b86441ba2a5b3646f59d22eac3823b6857",
+      "source": "MISSION/AIR5.TRK",
+      "operation": "copy",
+      "source_sha256": "b9ee9b4ad559b3c6f5adc9b47f6725b86441ba2a5b3646f59d22eac3823b6857"
     },
     {
       "path": "mission/air6.mis",
@@ -554,12 +610,28 @@
       "source_sha256": "ed7e09cad04d561f7b8de478f9e8f237c786239521a026db9680e76d5ac32fee"
     },
     {
+      "path": "mission/air6.trk",
+      "bytes": 60350,
+      "sha256": "3df03853931574395e8fdfa391c9e869d631df000e5a2a55997d53531cff9e71",
+      "source": "MISSION/AIR6.TRK",
+      "operation": "copy",
+      "source_sha256": "3df03853931574395e8fdfa391c9e869d631df000e5a2a55997d53531cff9e71"
+    },
+    {
       "path": "mission/bonus/missions/antiradar/anti-rad.mis",
       "bytes": 1373,
       "sha256": "ed3bf3ae6f2ae172468461825b9d5676ab6a61e287a02af8683f8dd044157508",
       "source": "New missions/MISSIONS/Antiradar/ANTI-RAD.MIS",
       "operation": "copy",
       "source_sha256": "ed3bf3ae6f2ae172468461825b9d5676ab6a61e287a02af8683f8dd044157508"
+    },
+    {
+      "path": "mission/bonus/missions/antiradar/anti-rad.trk",
+      "bytes": 188618,
+      "sha256": "bb6e414087c3ff0cd8eceff175a0df4014779274b2142270a70b0828aec2aac7",
+      "source": "New missions/MISSIONS/Antiradar/ANTI-RAD.TRK",
+      "operation": "copy",
+      "source_sha256": "bb6e414087c3ff0cd8eceff175a0df4014779274b2142270a70b0828aec2aac7"
     },
     {
       "path": "mission/bonus/missions/antiradar/arad_1d.mis",
@@ -618,6 +690,14 @@
       "source_sha256": "d3f501528a40ab5d003fedba31e3c28f2d1ce690abd749de4ffca7e4cdc512b5"
     },
     {
+      "path": "mission/bonus/missions/antiradar/ironhand.trk",
+      "bytes": 71994,
+      "sha256": "27d865528227f6624f38a454dc48412c20afb91637ee8258cec2f8a6b95a73a9",
+      "source": "New missions/MISSIONS/Antiradar/IRONHAND.TRK",
+      "operation": "copy",
+      "source_sha256": "27d865528227f6624f38a454dc48412c20afb91637ee8258cec2f8a6b95a73a9"
+    },
+    {
       "path": "mission/bonus/missions/antiradar/s_lead4_.mis",
       "bytes": 5188,
       "sha256": "a166ca795eb11ccd6e1acf058cb4e63bc3ae089d67c50dd6032b8b5c3f988274",
@@ -648,6 +728,22 @@
       "source": "New missions/MISSIONS/Antiradar/T_S300.MIS",
       "operation": "copy",
       "source_sha256": "cc477bae3a3b200d5e979101e1f68b365fc85944310f00e9aacf9dadfe76901f"
+    },
+    {
+      "path": "mission/bonus/missions/antiradar/t_s300.trk",
+      "bytes": 66924,
+      "sha256": "cc477bae3a3b200d5e979101e1f68b365fc85944310f00e9aacf9dadfe76901f",
+      "source": "New missions/MISSIONS/Antiradar/T_S300.TRK",
+      "operation": "copy",
+      "source_sha256": "cc477bae3a3b200d5e979101e1f68b365fc85944310f00e9aacf9dadfe76901f"
+    },
+    {
+      "path": "mission/bonus/missions/antiship/durandal.trk",
+      "bytes": 200710,
+      "sha256": "937eaac5a7da3f0d2861828866bdd09a34663e0d9b2e8a251c67859a63b26814",
+      "source": "New missions/MISSIONS/ANTISHIP/DURANDAL.TRK",
+      "operation": "copy",
+      "source_sha256": "937eaac5a7da3f0d2861828866bdd09a34663e0d9b2e8a251c67859a63b26814"
     },
     {
       "path": "mission/bonus/missions/antiship/foxtrot.mis",
@@ -698,12 +794,28 @@
       "source_sha256": "a24a7a6d973523562e62ccc3ac887769dda2c140daf8edc68aac8bdd6362521c"
     },
     {
+      "path": "mission/bonus/missions/antiship/survlnce.trk",
+      "bytes": 22574,
+      "sha256": "0f2b2214942efe8d464f058690d41ca01f6694ae034e319fd44f5e998a7b6a3a",
+      "source": "New missions/MISSIONS/ANTISHIP/SURVLNCE.TRK",
+      "operation": "copy",
+      "source_sha256": "0f2b2214942efe8d464f058690d41ca01f6694ae034e319fd44f5e998a7b6a3a"
+    },
+    {
       "path": "mission/bonus/missions/antiship/t_dship.mis",
       "bytes": 2278,
       "sha256": "079ac0bb02b540e1d9fe873465da2a2299618a88bc04cd777f8c8ec1aecdd144",
       "source": "New missions/MISSIONS/ANTISHIP/T_DSHIP.MIS",
       "operation": "copy",
       "source_sha256": "079ac0bb02b540e1d9fe873465da2a2299618a88bc04cd777f8c8ec1aecdd144"
+    },
+    {
+      "path": "mission/bonus/missions/antiship/t_dship.trk",
+      "bytes": 147353,
+      "sha256": "cf6cf11c53af7da840484c3203786ff9e649aed5af8cccd7f93b5c5c48549792",
+      "source": "New missions/MISSIONS/ANTISHIP/T_DSHIP.TRK",
+      "operation": "copy",
+      "source_sha256": "cf6cf11c53af7da840484c3203786ff9e649aed5af8cccd7f93b5c5c48549792"
     },
     {
       "path": "mission/bonus/missions/bvr/bvr level 1a.mis",
@@ -890,6 +1002,30 @@
       "source_sha256": "73a3bded31268ca7262e02a7d26a17ab7e52252bc8e8b91707954a440b3656ab"
     },
     {
+      "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/cb1-0600.trk",
+      "bytes": 620895,
+      "sha256": "da5e69408a246eb652a5e149420c6dc7af8cafe90ecef46bfe50d6e56df1bb7f",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/CB_VS_MB/CB1-0600.TRK",
+      "operation": "copy",
+      "source_sha256": "da5e69408a246eb652a5e149420c6dc7af8cafe90ecef46bfe50d6e56df1bb7f"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/cb1-1000.trk",
+      "bytes": 486687,
+      "sha256": "ce6bc6cd064b69582e87e3038fc8626bbf4afc8c178db14dfdd2994f29d470b2",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/CB_VS_MB/CB1-1000.TRK",
+      "operation": "copy",
+      "source_sha256": "ce6bc6cd064b69582e87e3038fc8626bbf4afc8c178db14dfdd2994f29d470b2"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/cb1-1400.trk",
+      "bytes": 401554,
+      "sha256": "db96e268e95c4ed7e228ead6a687845777f12f75f8777b1c8f5b2c5dff51a0de",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/CB_VS_MB/CB1-1400.TRK",
+      "operation": "copy",
+      "source_sha256": "db96e268e95c4ed7e228ead6a687845777f12f75f8777b1c8f5b2c5dff51a0de"
+    },
+    {
       "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/d01-0600.mis",
       "bytes": 10942,
       "sha256": "b8aeace55b6e032f67465b00b2a3ff16718a6c6b294f0c43ac04b81a8a9783bc",
@@ -914,6 +1050,134 @@
       "source_sha256": "1106d1907a3c804bc794797b2124a888ffc78d03e3a3f26790a4d79edb8f0f23"
     },
     {
+      "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/mb1-0600.trk",
+      "bytes": 420573,
+      "sha256": "c363448e27544e71c459e0c26ceb7d76eeeef5253fa87c4deb77889e7cf2fdb3",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/CB_VS_MB/MB1-0600.TRK",
+      "operation": "copy",
+      "source_sha256": "c363448e27544e71c459e0c26ceb7d76eeeef5253fa87c4deb77889e7cf2fdb3"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/mb1-1000.trk",
+      "bytes": 627735,
+      "sha256": "c9d99737074e3843b46576fab125c52616dad23a605f08c77d01e27c06f0fa76",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/CB_VS_MB/MB1-1000.TRK",
+      "operation": "copy",
+      "source_sha256": "c9d99737074e3843b46576fab125c52616dad23a605f08c77d01e27c06f0fa76"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/cb_vs_mb/mb1-1400.trk",
+      "bytes": 588250,
+      "sha256": "732262b91a64d316adaf9a45e089906482598d3ad52f305d78ae01d6bbe91a49",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/CB_VS_MB/MB1-1400.TRK",
+      "operation": "copy",
+      "source_sha256": "732262b91a64d316adaf9a45e089906482598d3ad52f305d78ae01d6bbe91a49"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/sm_vs_mb/mb1-0600.trk",
+      "bytes": 605135,
+      "sha256": "6bf185e360778af12e5eca9e1b1d65041ab952147ede41b2d33d1c4c4aaeb916",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/SM_VS_MB/MB1-0600.TRK",
+      "operation": "copy",
+      "source_sha256": "6bf185e360778af12e5eca9e1b1d65041ab952147ede41b2d33d1c4c4aaeb916"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/sm_vs_mb/mb1-1000.trk",
+      "bytes": 92990,
+      "sha256": "ce9a6a4c40efe2aaaaf63e25710a0d8f5c98eaabeae6a6f73eee4dfc9b3653ac",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/SM_VS_MB/MB1-1000.TRK",
+      "operation": "copy",
+      "source_sha256": "ce9a6a4c40efe2aaaaf63e25710a0d8f5c98eaabeae6a6f73eee4dfc9b3653ac"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/sm_vs_mb/mb1-1400.trk",
+      "bytes": 1003709,
+      "sha256": "d21d27acdaf877d62a328653e73e983d2c135a93a671dc30d4034f4d2c9940c2",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/SM_VS_MB/MB1-1400.TRK",
+      "operation": "copy",
+      "source_sha256": "d21d27acdaf877d62a328653e73e983d2c135a93a671dc30d4034f4d2c9940c2"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/sm_vs_mb/sm1-0600.trk",
+      "bytes": 671453,
+      "sha256": "339b42299a129ca10099ad8c0837b24cff1bb4748555d0eb625fd9528b83aad6",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/SM_VS_MB/SM1-0600.TRK",
+      "operation": "copy",
+      "source_sha256": "339b42299a129ca10099ad8c0837b24cff1bb4748555d0eb625fd9528b83aad6"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/sm_vs_mb/sm1-1000.trk",
+      "bytes": 168957,
+      "sha256": "487e3b8b9d9d31f28d96f2ac6e26dc53cc6392054c03fef733036126fec15450",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/SM_VS_MB/SM1-1000.TRK",
+      "operation": "copy",
+      "source_sha256": "487e3b8b9d9d31f28d96f2ac6e26dc53cc6392054c03fef733036126fec15450"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/sm_vs_mb/sm1-1400.trk",
+      "bytes": 337720,
+      "sha256": "cbae1432388ab72bd49d49045073f9d4f887addd6cdab4e1079363dd56a4a0c9",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/SM_VS_MB/SM1-1400.TRK",
+      "operation": "copy",
+      "source_sha256": "cbae1432388ab72bd49d49045073f9d4f887addd6cdab4e1079363dd56a4a0c9"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/mb1-0600.trk",
+      "bytes": 460696,
+      "sha256": "1c319bc191317f6a7817fcd6c1e845632feda15faa8b1f3b48abc39833d16f37",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/MB1-0600.TRK",
+      "operation": "copy",
+      "source_sha256": "1c319bc191317f6a7817fcd6c1e845632feda15faa8b1f3b48abc39833d16f37"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/mb1-1000.trk",
+      "bytes": 282137,
+      "sha256": "65af2fda35452ab510edd279240bb6b4ef70fe9971185e11c960755cd58697e1",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/MB1-1000.TRK",
+      "operation": "copy",
+      "source_sha256": "65af2fda35452ab510edd279240bb6b4ef70fe9971185e11c960755cd58697e1"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/mb1-1400.trk",
+      "bytes": 261607,
+      "sha256": "73f850ae58b0351086673bc01349cf952fd9d3b96e915f883fa771b567bb1947",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/MB1-1400.TRK",
+      "operation": "copy",
+      "source_sha256": "73f850ae58b0351086673bc01349cf952fd9d3b96e915f883fa771b567bb1947"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/tb1-0600.trk",
+      "bytes": 808684,
+      "sha256": "7388e4fbdb2afeb1430aacb93a469edabd4312e0d3d42d60f4761f3202171f6c",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/TB1-0600.TRK",
+      "operation": "copy",
+      "source_sha256": "7388e4fbdb2afeb1430aacb93a469edabd4312e0d3d42d60f4761f3202171f6c"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/tb1-1000.trk",
+      "bytes": 177871,
+      "sha256": "f6551024c32b736c906cfe4a1830e0ed89291c0227a0069fb89d157275c9b5bd",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/TB1-1000.TRK",
+      "operation": "copy",
+      "source_sha256": "f6551024c32b736c906cfe4a1830e0ed89291c0227a0069fb89d157275c9b5bd"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/tb1-1400.trk",
+      "bytes": 794516,
+      "sha256": "69925aa846aa4d53ae7ec657af80dd0f9d6b7bd63f71b3c1e55183bc3b5310ad",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/TB1-1400.TRK",
+      "operation": "copy",
+      "source_sha256": "69925aa846aa4d53ae7ec657af80dd0f9d6b7bd63f71b3c1e55183bc3b5310ad"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/emailcam/tb_vs_mb/tb1-2200.trk",
+      "bytes": 631978,
+      "sha256": "7caade43799313c9bbf54a41764a62eb5147ca0f7b21351870f91ce65242373c",
+      "source": "New missions/MISSIONS/CAMPAIGN/EMAILCAM/TB_VS_MB/TB1-2200.TRK",
+      "operation": "copy",
+      "source_sha256": "7caade43799313c9bbf54a41764a62eb5147ca0f7b21351870f91ce65242373c"
+    },
+    {
       "path": "mission/bonus/missions/campaign/missions/freedomf/begin.mis",
       "bytes": 7198,
       "sha256": "83ba99dd5003356bc8cfb73e45ea43eae2f913957b2821d5af31c8e6907d46c5",
@@ -936,6 +1200,30 @@
       "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/FREEDOMF/SRUN.MIS",
       "operation": "copy",
       "source_sha256": "954623ede13cd6d05f03f269bb9582efcfde815fafdf9d146b32fd630181f693"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/freedomf/tb_begin.trk",
+      "bytes": 325301,
+      "sha256": "6039d485ea58ad4fbc36754aac11c31ec0521c5959964b59a2d3331aa2c0324c",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/FREEDOMF/TB_BEGIN.TRK",
+      "operation": "copy",
+      "source_sha256": "6039d485ea58ad4fbc36754aac11c31ec0521c5959964b59a2d3331aa2c0324c"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/freedomf/tb_ships.trk",
+      "bytes": 350479,
+      "sha256": "672d8bb2cba246abd807e23d9e66b747d173ab46719c050a328d907a7677d692",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/FREEDOMF/TB_SHIPS.TRK",
+      "operation": "copy",
+      "source_sha256": "672d8bb2cba246abd807e23d9e66b747d173ab46719c050a328d907a7677d692"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/freedomf/tb_srun.trk",
+      "bytes": 302580,
+      "sha256": "0993d48a9a12a28d162a4cb8d367355b7841b56a371c3664cfe2ab441c88b449",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/FREEDOMF/TB_SRUN.TRK",
+      "operation": "copy",
+      "source_sha256": "0993d48a9a12a28d162a4cb8d367355b7841b56a371c3664cfe2ab441c88b449"
     },
     {
       "path": "mission/bonus/missions/campaign/missions/terroris/d1_m1.mis",
@@ -968,6 +1256,38 @@
       "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/TERRORIS/D2_M2.MIS",
       "operation": "copy",
       "source_sha256": "3f8fe7f89e87e88aff4b4bee29ac23c543aac7db77ca0633c74adee663b39122"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/terroris/tb_d1_m1.trk",
+      "bytes": 253152,
+      "sha256": "f18ea2a2d82d60ff5a526b38e5d14bb7d71eb97be2717e64e7af44fc8b440aae",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/TERRORIS/TB_D1_M1.TRK",
+      "operation": "copy",
+      "source_sha256": "f18ea2a2d82d60ff5a526b38e5d14bb7d71eb97be2717e64e7af44fc8b440aae"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/terroris/tb_d1_m2.trk",
+      "bytes": 166687,
+      "sha256": "56e776556fdd96b1c2005ecfb240c706c79522443ef7a5a6247e7f9d202e26d0",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/TERRORIS/TB_D1_M2.TRK",
+      "operation": "copy",
+      "source_sha256": "56e776556fdd96b1c2005ecfb240c706c79522443ef7a5a6247e7f9d202e26d0"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/terroris/tb_d2_m1.trk",
+      "bytes": 349946,
+      "sha256": "b6665e1984f2195bd100e47f7a5d50683e0c35ce97b8660760bebaf5bc98162a",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/TERRORIS/TB_D2_M1.TRK",
+      "operation": "copy",
+      "source_sha256": "b6665e1984f2195bd100e47f7a5d50683e0c35ce97b8660760bebaf5bc98162a"
+    },
+    {
+      "path": "mission/bonus/missions/campaign/missions/terroris/tb_d2_m2.trk",
+      "bytes": 192744,
+      "sha256": "87c16a8948e588652efd7ec7ab7cfdd2ee04166519e7bfdd3cb933e6ae9111dd",
+      "source": "New missions/MISSIONS/CAMPAIGN/MISSIONS/TERRORIS/TB_D2_M2.TRK",
+      "operation": "copy",
+      "source_sha256": "87c16a8948e588652efd7ec7ab7cfdd2ee04166519e7bfdd3cb933e6ae9111dd"
     },
     {
       "path": "mission/bonus/missions/campaign/missions/x-campai/rus1.mis",
@@ -1058,6 +1378,14 @@
       "source_sha256": "da3cf93f45fd613bf1db941662594992775eebb314b81d435b41006852fefda6"
     },
     {
+      "path": "mission/bonus/missions/cap/incap.trk",
+      "bytes": 283639,
+      "sha256": "1903d1899c0693dfedf17d4116f05750a9e414d2e68d8bfcf0e4c2b0b8681581",
+      "source": "New missions/MISSIONS/CAP/INCAP.TRK",
+      "operation": "copy",
+      "source_sha256": "1903d1899c0693dfedf17d4116f05750a9e414d2e68d8bfcf0e4c2b0b8681581"
+    },
+    {
       "path": "mission/bonus/missions/cap/t_cap_co.mis",
       "bytes": 1270,
       "sha256": "82eb45c3383186c8487b6f98914bac0dea5a2a1d33e521ea1875d1a7e1eef97d",
@@ -1066,12 +1394,28 @@
       "source_sha256": "82eb45c3383186c8487b6f98914bac0dea5a2a1d33e521ea1875d1a7e1eef97d"
     },
     {
+      "path": "mission/bonus/missions/cas/rockets.trk",
+      "bytes": 8502,
+      "sha256": "5d639fc958a50dd7437123107e488c06726627ed0c044cbaad7e2c88cecfd665",
+      "source": "New missions/MISSIONS/CAS/ROCKETS.TRK",
+      "operation": "copy",
+      "source_sha256": "5d639fc958a50dd7437123107e488c06726627ed0c044cbaad7e2c88cecfd665"
+    },
+    {
       "path": "mission/bonus/missions/cas/s_lead8_.mis",
       "bytes": 6027,
       "sha256": "1457ea526c0519a4d0b8e6683817f41c8290193e1ad9887e8f15a56502183def",
       "source": "New missions/MISSIONS/CAS/S_LEAD8_.MIS",
       "operation": "copy",
       "source_sha256": "1457ea526c0519a4d0b8e6683817f41c8290193e1ad9887e8f15a56502183def"
+    },
+    {
+      "path": "mission/bonus/missions/cas/s_lead_8.trk",
+      "bytes": 138379,
+      "sha256": "204b7097b4eed793e04e25aab7d3a3c6f9153017eacd0ef01136d105c057a75d",
+      "source": "New missions/MISSIONS/CAS/S_LEAD_8.TRK",
+      "operation": "copy",
+      "source_sha256": "204b7097b4eed793e04e25aab7d3a3c6f9153017eacd0ef01136d105c057a75d"
     },
     {
       "path": "mission/bonus/missions/cas/t_cas1_c.mis",
@@ -1088,6 +1432,14 @@
       "source": "New missions/MISSIONS/CAS/URBACK.MIS",
       "operation": "copy",
       "source_sha256": "8dbfc868a7daa30b5e44f0a413fde9758239d8dd82e0ae4198f3d25734cf3f87"
+    },
+    {
+      "path": "mission/bonus/missions/cas/urback.trk",
+      "bytes": 177639,
+      "sha256": "14109d50c01d719231becdd04ddd5e2dbd25e4d3bb1e4a9cd652154eed005441",
+      "source": "New missions/MISSIONS/CAS/URBACK.TRK",
+      "operation": "copy",
+      "source_sha256": "14109d50c01d719231becdd04ddd5e2dbd25e4d3bb1e4a9cd652154eed005441"
     },
     {
       "path": "mission/bonus/missions/competition/hmasp/buff.mis",
@@ -1130,12 +1482,28 @@
       "source_sha256": "639a9437e66e9f186dddae8df955d5a4d69c9ba34f0dd4dd1d4823d531072359"
     },
     {
+      "path": "mission/bonus/missions/competition/kirovsko/chris5.trk",
+      "bytes": 77846,
+      "sha256": "1d916d868da9eae8b3791890ea9c0fa3cd831a7656536758a3ef8cbfb94524a0",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/CHRIS5.TRK",
+      "operation": "copy",
+      "source_sha256": "1d916d868da9eae8b3791890ea9c0fa3cd831a7656536758a3ef8cbfb94524a0"
+    },
+    {
       "path": "mission/bonus/missions/competition/kirovsko/glory2.mis",
       "bytes": 2795,
       "sha256": "36c8e99a4776692becad946443d20b9b81dc0059d449e0f1cfc20ae6d9578f87",
       "source": "New missions/MISSIONS/Competition/KIROVSKO/GLORY2.MIS",
       "operation": "copy",
       "source_sha256": "36c8e99a4776692becad946443d20b9b81dc0059d449e0f1cfc20ae6d9578f87"
+    },
+    {
+      "path": "mission/bonus/missions/competition/kirovsko/glory2.trk",
+      "bytes": 111180,
+      "sha256": "c98e203ef8180624241881a10c468deea8bc308ca318847a1c7efd298c8f2f70",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/GLORY2.TRK",
+      "operation": "copy",
+      "source_sha256": "c98e203ef8180624241881a10c468deea8bc308ca318847a1c7efd298c8f2f70"
     },
     {
       "path": "mission/bonus/missions/competition/kirovsko/kenn1.mis",
@@ -1154,12 +1522,28 @@
       "source_sha256": "3a974127e676c9457ffa4f27b19bdf2d8b1565b86f6091d03d6ac6dd36211feb"
     },
     {
+      "path": "mission/bonus/missions/competition/kirovsko/kgarten.trk",
+      "bytes": 260728,
+      "sha256": "43605d713fe40e44b179c48f5c5664e632b55dad581b24a8ff4e906ef5e1d40d",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/KGARTEN.TRK",
+      "operation": "copy",
+      "source_sha256": "43605d713fe40e44b179c48f5c5664e632b55dad581b24a8ff4e906ef5e1d40d"
+    },
+    {
       "path": "mission/bonus/missions/competition/kirovsko/lnr1.mis",
       "bytes": 3130,
       "sha256": "c9d5e174d750f3b2c7b522bdaba0aae247aa453f5ccd79faae7bcebd4ccc6546",
       "source": "New missions/MISSIONS/Competition/KIROVSKO/LNR1.MIS",
       "operation": "copy",
       "source_sha256": "c9d5e174d750f3b2c7b522bdaba0aae247aa453f5ccd79faae7bcebd4ccc6546"
+    },
+    {
+      "path": "mission/bonus/missions/competition/kirovsko/lnr1_ml.trk",
+      "bytes": 438312,
+      "sha256": "6a4a8f7ae4793524cb6ac2371558d77ab16cfe46dcc9ea35314cf5c394d036bb",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/LNR1_ML.TRK",
+      "operation": "copy",
+      "source_sha256": "6a4a8f7ae4793524cb6ac2371558d77ab16cfe46dcc9ea35314cf5c394d036bb"
     },
     {
       "path": "mission/bonus/missions/competition/kirovsko/mb1.mis",
@@ -1176,6 +1560,22 @@
       "source": "New missions/MISSIONS/Competition/KIROVSKO/MB2.MIS",
       "operation": "copy",
       "source_sha256": "d7eb7c44eb9bbe34b9380b2a3e9a2082f2699ea8140e68dc3bcc0f270b186cb3"
+    },
+    {
+      "path": "mission/bonus/missions/competition/kirovsko/mb2_ml.trk",
+      "bytes": 98082,
+      "sha256": "50c40dab10c2bb236441557fd714199fbd27490f4d8b41154992a6d000ec948d",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/MB2_ML.TRK",
+      "operation": "copy",
+      "source_sha256": "50c40dab10c2bb236441557fd714199fbd27490f4d8b41154992a6d000ec948d"
+    },
+    {
+      "path": "mission/bonus/missions/competition/kirovsko/mb4-tbd.trk",
+      "bytes": 331695,
+      "sha256": "468afdbcac3311813ca459fc2b0625267c4e7a5ff8cc6b7737bd2d977eb6a9f6",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/MB4-TBD.TRK",
+      "operation": "copy",
+      "source_sha256": "468afdbcac3311813ca459fc2b0625267c4e7a5ff8cc6b7737bd2d977eb6a9f6"
     },
     {
       "path": "mission/bonus/missions/competition/kirovsko/mb4.mis",
@@ -1202,12 +1602,52 @@
       "source_sha256": "50e2e72546868d1035f1db4f5a08ba8172d5ad311f3d89e864fd5a225fd9ce51"
     },
     {
+      "path": "mission/bonus/missions/competition/kirovsko/sterret2.trk",
+      "bytes": 58935,
+      "sha256": "078cca6bc51f3fa597ce479f5f4da602bd51162d9699073ff30dc369be97fe5d",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/STERRET2.TRK",
+      "operation": "copy",
+      "source_sha256": "078cca6bc51f3fa597ce479f5f4da602bd51162d9699073ff30dc369be97fe5d"
+    },
+    {
+      "path": "mission/bonus/missions/competition/kirovsko/thierry2.trk",
+      "bytes": 375026,
+      "sha256": "1271b494d20a6cf79203b06b6b9d481144c267e4c4753e4df0eb69629db123c5",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/THIERRY2.TRK",
+      "operation": "copy",
+      "source_sha256": "1271b494d20a6cf79203b06b6b9d481144c267e4c4753e4df0eb69629db123c5"
+    },
+    {
+      "path": "mission/bonus/missions/competition/kirovsko/tjsterre.trk",
+      "bytes": 100124,
+      "sha256": "868a5f490b89fa6c0214968e96b70e69784b1a2ec144855d63c19bc53e511879",
+      "source": "New missions/MISSIONS/Competition/KIROVSKO/TJSTERRE.TRK",
+      "operation": "copy",
+      "source_sha256": "868a5f490b89fa6c0214968e96b70e69784b1a2ec144855d63c19bc53e511879"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/1v1su-27.trk",
+      "bytes": 56105,
+      "sha256": "8b0b39d030838c097a4cac3e96dd42f50a0c1137445446ad8e003f149154bef1",
+      "source": "New missions/MISSIONS/DOGFIGHT/1V1SU-27.TRK",
+      "operation": "copy",
+      "source_sha256": "8b0b39d030838c097a4cac3e96dd42f50a0c1137445446ad8e003f149154bef1"
+    },
+    {
       "path": "mission/bonus/missions/dogfight/1v1twist.mis",
       "bytes": 482,
       "sha256": "b6d91343d810846310a52d079e27b4012a58da77d0f8eab7b0018aa7af5fb66e",
       "source": "New missions/MISSIONS/DOGFIGHT/1V1TWIST.MIS",
       "operation": "copy",
       "source_sha256": "b6d91343d810846310a52d079e27b4012a58da77d0f8eab7b0018aa7af5fb66e"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/1v5.trk",
+      "bytes": 60752,
+      "sha256": "14f602b2ac43a1214799d86bdfb467d961fa48d885ba5b134bcda00190b89617",
+      "source": "New missions/MISSIONS/DOGFIGHT/1V5.TRK",
+      "operation": "copy",
+      "source_sha256": "14f602b2ac43a1214799d86bdfb467d961fa48d885ba5b134bcda00190b89617"
     },
     {
       "path": "mission/bonus/missions/dogfight/1vs1guns.mis",
@@ -1234,12 +1674,100 @@
       "source_sha256": "88d16bb6c61a009528aa13530cd963c80dfd239b9b2dd9f3125d4c172d491a14"
     },
     {
+      "path": "mission/bonus/missions/dogfight/1vs3su27.trk",
+      "bytes": 32077,
+      "sha256": "00c13fe29b76f09d0e8f6ab2d5a958f41868fa80f812c45669863148d556d5f1",
+      "source": "New missions/MISSIONS/DOGFIGHT/1VS3SU27.TRK",
+      "operation": "copy",
+      "source_sha256": "00c13fe29b76f09d0e8f6ab2d5a958f41868fa80f812c45669863148d556d5f1"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/1vs4su27.trk",
+      "bytes": 32028,
+      "sha256": "c9385b218c557218e12af57e480d6f7cdb4f767ad1f0885b0ff20a1608433abf",
+      "source": "New missions/MISSIONS/DOGFIGHT/1VS4SU27.TRK",
+      "operation": "copy",
+      "source_sha256": "c9385b218c557218e12af57e480d6f7cdb4f767ad1f0885b0ff20a1608433abf"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/6done.trk",
+      "bytes": 80173,
+      "sha256": "4c8edbfebc22c5b865f83044a62e0ddfc8d7c40659197e728468b9c37cf4f7ab",
+      "source": "New missions/MISSIONS/DOGFIGHT/6DONE.TRK",
+      "operation": "copy",
+      "source_sha256": "4c8edbfebc22c5b865f83044a62e0ddfc8d7c40659197e728468b9c37cf4f7ab"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/73s27.trk",
+      "bytes": 13058,
+      "sha256": "10dc67946bf9f7addb4ae6e5d0df428a2138ada358528abf80f7dbcb695410f8",
+      "source": "New missions/MISSIONS/DOGFIGHT/73S27.TRK",
+      "operation": "copy",
+      "source_sha256": "10dc67946bf9f7addb4ae6e5d0df428a2138ada358528abf80f7dbcb695410f8"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/me73s27.trk",
+      "bytes": 35502,
+      "sha256": "1e2151454d96f296c5a147aff7f0954734e94ba2533901bb36ed6dbb89c5f873",
+      "source": "New missions/MISSIONS/DOGFIGHT/ME73S27.TRK",
+      "operation": "copy",
+      "source_sha256": "1e2151454d96f296c5a147aff7f0954734e94ba2533901bb36ed6dbb89c5f873"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/mguns27.trk",
+      "bytes": 26761,
+      "sha256": "101da1a681c1fba2e12b0dc6ba812080f26ab94dd332c659f3e956adebf9eb92",
+      "source": "New missions/MISSIONS/DOGFIGHT/MGUNS27.TRK",
+      "operation": "copy",
+      "source_sha256": "101da1a681c1fba2e12b0dc6ba812080f26ab94dd332c659f3e956adebf9eb92"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/missileb.trk",
+      "bytes": 36537,
+      "sha256": "31eaefb3a1c8ae49e9404baab12febc7b94f8c055d95891e3a427dbb5df4d2ab",
+      "source": "New missions/MISSIONS/DOGFIGHT/MISSILEB.TRK",
+      "operation": "copy",
+      "source_sha256": "31eaefb3a1c8ae49e9404baab12febc7b94f8c055d95891e3a427dbb5df4d2ab"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/msls27.trk",
+      "bytes": 68358,
+      "sha256": "3c8eaf9b029ec41f89ac64344e815400ebd1dc9ca73848e9e07f7d4c514a41e9",
+      "source": "New missions/MISSIONS/DOGFIGHT/MSLS27.TRK",
+      "operation": "copy",
+      "source_sha256": "3c8eaf9b029ec41f89ac64344e815400ebd1dc9ca73848e9e07f7d4c514a41e9"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/noecm.trk",
+      "bytes": 37625,
+      "sha256": "09c78f825422155e2a32ced72b527e2ac2c0ab06154cdad96e724dc47b08ce8b",
+      "source": "New missions/MISSIONS/DOGFIGHT/NOECM.TRK",
+      "operation": "copy",
+      "source_sha256": "09c78f825422155e2a32ced72b527e2ac2c0ab06154cdad96e724dc47b08ce8b"
+    },
+    {
       "path": "mission/bonus/missions/dogfight/sos.mis",
       "bytes": 1718,
       "sha256": "9bc52ac3327bd0fe76273fce19045ccc5e24fa5fbf6043c5f6274467bcb25918",
       "source": "New missions/MISSIONS/DOGFIGHT/SOS.MIS",
       "operation": "copy",
       "source_sha256": "9bc52ac3327bd0fe76273fce19045ccc5e24fa5fbf6043c5f6274467bcb25918"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/sos.trk",
+      "bytes": 61625,
+      "sha256": "5b96a43ba3628e0f275b7c2d2159646f9899da9e03215849a544cf99a2a09d38",
+      "source": "New missions/MISSIONS/DOGFIGHT/SOS.TRK",
+      "operation": "copy",
+      "source_sha256": "5b96a43ba3628e0f275b7c2d2159646f9899da9e03215849a544cf99a2a09d38"
+    },
+    {
+      "path": "mission/bonus/missions/dogfight/t_a2a.trk",
+      "bytes": 8144,
+      "sha256": "a03f0165db26f9919396c29036e3048d5972868c6dded7709b31d9404c3af947",
+      "source": "New missions/MISSIONS/DOGFIGHT/T_A2A.TRK",
+      "operation": "copy",
+      "source_sha256": "a03f0165db26f9919396c29036e3048d5972868c6dded7709b31d9404c3af947"
     },
     {
       "path": "mission/bonus/missions/dogfight/t_a2a_co.mis",
@@ -1290,12 +1818,148 @@
       "source_sha256": "156fa7923ab8407f6f17e5ee90771eeb38f378bd513ec9656dadb06e6b9eb831"
     },
     {
+      "path": "mission/bonus/missions/flying/aero2.trk",
+      "bytes": 47259,
+      "sha256": "639ee1b60260312d245e4a42176dc0c6d0552eee397a92bac2c5ac2a32441660",
+      "source": "New missions/MISSIONS/FLYING/AERO2.TRK",
+      "operation": "copy",
+      "source_sha256": "639ee1b60260312d245e4a42176dc0c6d0552eee397a92bac2c5ac2a32441660"
+    },
+    {
+      "path": "mission/bonus/missions/flying/airshow.trk",
+      "bytes": 43166,
+      "sha256": "6a841d2b185aa3537e2e4c2e9d9d30e4a5ed9f19dd6144af54d6eff61031f1c4",
+      "source": "New missions/MISSIONS/FLYING/AIRSHOW.TRK",
+      "operation": "copy",
+      "source_sha256": "6a841d2b185aa3537e2e4c2e9d9d30e4a5ed9f19dd6144af54d6eff61031f1c4"
+    },
+    {
+      "path": "mission/bonus/missions/flying/airshow2.trk",
+      "bytes": 42177,
+      "sha256": "eee75b9303f4b12a596f59798dca19d4885dbea96f0215937946520c96dd30ee",
+      "source": "New missions/MISSIONS/FLYING/AIRSHOW2.TRK",
+      "operation": "copy",
+      "source_sha256": "eee75b9303f4b12a596f59798dca19d4885dbea96f0215937946520c96dd30ee"
+    },
+    {
+      "path": "mission/bonus/missions/flying/alan's.trk",
+      "bytes": 76390,
+      "sha256": "644e23ab722cd5248559a74ee1b902150da4ecd2ca8010554955b49474c63ae3",
+      "source": "New missions/MISSIONS/FLYING/ALAN'S.TRK",
+      "operation": "copy",
+      "source_sha256": "644e23ab722cd5248559a74ee1b902150da4ecd2ca8010554955b49474c63ae3"
+    },
+    {
+      "path": "mission/bonus/missions/flying/alt_rec.trk",
+      "bytes": 80413,
+      "sha256": "6b37db0f71f2035a78398b1793d0855f21a1397410463fd9d8c856f4beddaa3c",
+      "source": "New missions/MISSIONS/FLYING/ALT_REC.TRK",
+      "operation": "copy",
+      "source_sha256": "6b37db0f71f2035a78398b1793d0855f21a1397410463fd9d8c856f4beddaa3c"
+    },
+    {
+      "path": "mission/bonus/missions/flying/alttes.trk",
+      "bytes": 70803,
+      "sha256": "34ca623645a76699c0624d1829c5d1223b7e395da8e7b1c437a29cf5bb4333df",
+      "source": "New missions/MISSIONS/FLYING/ALTTES.TRK",
+      "operation": "copy",
+      "source_sha256": "34ca623645a76699c0624d1829c5d1223b7e395da8e7b1c437a29cf5bb4333df"
+    },
+    {
+      "path": "mission/bonus/missions/flying/barrel.trk",
+      "bytes": 137256,
+      "sha256": "aba127097207df024e7a4d3e8e3e9fc102e7d7d9bdcedcd9230f811dd09dee4a",
+      "source": "New missions/MISSIONS/FLYING/BARREL.TRK",
+      "operation": "copy",
+      "source_sha256": "aba127097207df024e7a4d3e8e3e9fc102e7d7d9bdcedcd9230f811dd09dee4a"
+    },
+    {
+      "path": "mission/bonus/missions/flying/gliding.trk",
+      "bytes": 31041,
+      "sha256": "8196f69a04bbc9adc559b3d3b8161b16c3e2035e8a43454efb7762d5b9e1e670",
+      "source": "New missions/MISSIONS/FLYING/GLIDING.TRK",
+      "operation": "copy",
+      "source_sha256": "8196f69a04bbc9adc559b3d3b8161b16c3e2035e8a43454efb7762d5b9e1e670"
+    },
+    {
+      "path": "mission/bonus/missions/flying/ils.trk",
+      "bytes": 90747,
+      "sha256": "83df4843c2db2864d3d8d27a03022ade80cd07fe4d93f93a630739498528c9f5",
+      "source": "New missions/MISSIONS/FLYING/ils.trk",
+      "operation": "copy",
+      "source_sha256": "83df4843c2db2864d3d8d27a03022ade80cd07fe4d93f93a630739498528c9f5"
+    },
+    {
       "path": "mission/bonus/missions/flying/land.mis",
       "bytes": 663,
       "sha256": "a199fd9000b7d52c56f1f1a377c78040055cc9cda887e1abe1a9377659352b04",
       "source": "New missions/MISSIONS/FLYING/LAND.MIS",
       "operation": "copy",
       "source_sha256": "a199fd9000b7d52c56f1f1a377c78040055cc9cda887e1abe1a9377659352b04"
+    },
+    {
+      "path": "mission/bonus/missions/flying/min.trk",
+      "bytes": 5488,
+      "sha256": "dda4ed9e62ea6d3cd4d63c3f32388ab35591108024d8b11aafa5f0b9edb5d287",
+      "source": "New missions/MISSIONS/FLYING/MIN.TRK",
+      "operation": "copy",
+      "source_sha256": "dda4ed9e62ea6d3cd4d63c3f32388ab35591108024d8b11aafa5f0b9edb5d287"
+    },
+    {
+      "path": "mission/bonus/missions/flying/ntmrland.trk",
+      "bytes": 18916,
+      "sha256": "0f71d533f49e399dfe89a8e06a262d2d02c776d33c99b96b4342603c873d5766",
+      "source": "New missions/MISSIONS/FLYING/NTMRLAND.TRK",
+      "operation": "copy",
+      "source_sha256": "0f71d533f49e399dfe89a8e06a262d2d02c776d33c99b96b4342603c873d5766"
+    },
+    {
+      "path": "mission/bonus/missions/flying/show_96.trk",
+      "bytes": 91429,
+      "sha256": "21f8d0bbb3af67a23e4805c59df18d977d05f8a19a941302aeada32f630db0a5",
+      "source": "New missions/MISSIONS/FLYING/SHOW_96.TRK",
+      "operation": "copy",
+      "source_sha256": "21f8d0bbb3af67a23e4805c59df18d977d05f8a19a941302aeada32f630db0a5"
+    },
+    {
+      "path": "mission/bonus/missions/flying/spd_rec.trk",
+      "bytes": 80447,
+      "sha256": "a81017e65f7b46d4a68dbc73e4a00ca0bf5a03408102d25a1a4831cad56f45cb",
+      "source": "New missions/MISSIONS/FLYING/SPD_REC.TRK",
+      "operation": "copy",
+      "source_sha256": "a81017e65f7b46d4a68dbc73e4a00ca0bf5a03408102d25a1a4831cad56f45cb"
+    },
+    {
+      "path": "mission/bonus/missions/flying/speed.trk",
+      "bytes": 86970,
+      "sha256": "f18f3d4be0c9113b999eff588a975e9f176f0fc48dbd56c1dabdc5dbc1c74059",
+      "source": "New missions/MISSIONS/FLYING/SPEED.TRK",
+      "operation": "copy",
+      "source_sha256": "f18f3d4be0c9113b999eff588a975e9f176f0fc48dbd56c1dabdc5dbc1c74059"
+    },
+    {
+      "path": "mission/bonus/missions/flying/stuntx.trk",
+      "bytes": 64074,
+      "sha256": "d15fb4d002e88ce44d9d0d1da7df5ced81fb279adbbc1500fe10286c63bc4f51",
+      "source": "New missions/MISSIONS/FLYING/STUNTX.TRK",
+      "operation": "copy",
+      "source_sha256": "d15fb4d002e88ce44d9d0d1da7df5ced81fb279adbbc1500fe10286c63bc4f51"
+    },
+    {
+      "path": "mission/bonus/missions/flying/the_lot.trk",
+      "bytes": 189711,
+      "sha256": "0dea610e0216012b41adf4c7d433e1118ef8f6cacefd03ac1200bfb513136eae",
+      "source": "New missions/MISSIONS/FLYING/THE_LOT.TRK",
+      "operation": "copy",
+      "source_sha256": "0dea610e0216012b41adf4c7d433e1118ef8f6cacefd03ac1200bfb513136eae"
+    },
+    {
+      "path": "mission/bonus/missions/flying/wes's.trk",
+      "bytes": 22248,
+      "sha256": "191f702a3df3f9af301475d1b711a0b93af13b40b5e36890e03ef01616ffbb78",
+      "source": "New missions/MISSIONS/FLYING/WES'S.TRK",
+      "operation": "copy",
+      "source_sha256": "191f702a3df3f9af301475d1b711a0b93af13b40b5e36890e03ef01616ffbb78"
     },
     {
       "path": "mission/bonus/missions/ground attack/burn.mis",
@@ -1312,6 +1976,14 @@
       "source": "New missions/MISSIONS/Ground attack/CASVEHCL.MIS",
       "operation": "copy",
       "source_sha256": "752909ef741116becaf6a986adf876af67f48893c112adc43312e1bcd532a70b"
+    },
+    {
+      "path": "mission/bonus/missions/ground attack/durandal.trk",
+      "bytes": 132062,
+      "sha256": "c6035e586742e8f73e4624d8151284001954308fc87834432be57d65b12a2c9c",
+      "source": "New missions/MISSIONS/Ground attack/DURANDAL.TRK",
+      "operation": "copy",
+      "source_sha256": "c6035e586742e8f73e4624d8151284001954308fc87834432be57d65b12a2c9c"
     },
     {
       "path": "mission/bonus/missions/ground attack/gabldg1.mis",
@@ -1394,6 +2066,38 @@
       "source_sha256": "e417fbfc8d0ea71da780eb5de196167e0aa0fa8381d66c2edcb3b72791889414"
     },
     {
+      "path": "mission/bonus/missions/ground attack/kab500.trk",
+      "bytes": 23784,
+      "sha256": "964f2dec835813d4e0b0404ce19ba1d852575d2cc033ed5d573a605c0216fbd2",
+      "source": "New missions/MISSIONS/Ground attack/KAB500.TRK",
+      "operation": "copy",
+      "source_sha256": "964f2dec835813d4e0b0404ce19ba1d852575d2cc033ed5d573a605c0216fbd2"
+    },
+    {
+      "path": "mission/bonus/missions/ground attack/kh-31p.trk",
+      "bytes": 53465,
+      "sha256": "f3ea4b0d815aadad02f89477b83592e7fe3b30e01228eee18fc902dedc8ca549",
+      "source": "New missions/MISSIONS/Ground attack/KH-31P.TRK",
+      "operation": "copy",
+      "source_sha256": "f3ea4b0d815aadad02f89477b83592e7fe3b30e01228eee18fc902dedc8ca549"
+    },
+    {
+      "path": "mission/bonus/missions/ground attack/kh-35.trk",
+      "bytes": 56070,
+      "sha256": "22f05617c12d7a8eb0331987b4beb8f1bdf8c8ecd142f3917d8aaa1d1bca91e2",
+      "source": "New missions/MISSIONS/Ground attack/KH-35.TRK",
+      "operation": "copy",
+      "source_sha256": "22f05617c12d7a8eb0331987b4beb8f1bdf8c8ecd142f3917d8aaa1d1bca91e2"
+    },
+    {
+      "path": "mission/bonus/missions/ground attack/kmgu.trk",
+      "bytes": 46811,
+      "sha256": "be1c7e5f23f84b982e60586bcf446e079bc32e1def423bd1868eb3ab6a1758a8",
+      "source": "New missions/MISSIONS/Ground attack/KMGU.TRK",
+      "operation": "copy",
+      "source_sha256": "be1c7e5f23f84b982e60586bcf446e079bc32e1def423bd1868eb3ab6a1758a8"
+    },
+    {
       "path": "mission/bonus/missions/ground attack/lst_kill.mis",
       "bytes": 5649,
       "sha256": "0b27f0d83e57bd3108545dbc82a1eb97e1fa1446a54349dee9e09058a10a9e9e",
@@ -1402,12 +2106,36 @@
       "source_sha256": "0b27f0d83e57bd3108545dbc82a1eb97e1fa1446a54349dee9e09058a10a9e9e"
     },
     {
+      "path": "mission/bonus/missions/ground attack/lst_kill.trk",
+      "bytes": 110022,
+      "sha256": "2757dc37cead8aeba3ef204f5da9075902517086ee5dff87faaae19355af2513",
+      "source": "New missions/MISSIONS/Ground attack/LST_KILL.TRK",
+      "operation": "copy",
+      "source_sha256": "2757dc37cead8aeba3ef204f5da9075902517086ee5dff87faaae19355af2513"
+    },
+    {
       "path": "mission/bonus/missions/ground attack/molnya.mis",
       "bytes": 7473,
       "sha256": "27e861508f8bcc54d207a2b4b6fffe0511af567387535589a25dad21f757e236",
       "source": "New missions/MISSIONS/Ground attack/MOLNYA.MIS",
       "operation": "copy",
       "source_sha256": "27e861508f8bcc54d207a2b4b6fffe0511af567387535589a25dad21f757e236"
+    },
+    {
+      "path": "mission/bonus/missions/ground attack/ofab-250.trk",
+      "bytes": 39401,
+      "sha256": "4a1ca01c2c972d8c7f03da69c8c98cd9205474cee694f8d44d13a603dd275bce",
+      "source": "New missions/MISSIONS/Ground attack/OFAB-250.TRK",
+      "operation": "copy",
+      "source_sha256": "4a1ca01c2c972d8c7f03da69c8c98cd9205474cee694f8d44d13a603dd275bce"
+    },
+    {
+      "path": "mission/bonus/missions/ground attack/pilot_2.trk",
+      "bytes": 163026,
+      "sha256": "f3ecbeb0b62c172591e02b2929f7d274947456ef392ae337f40303062466cb76",
+      "source": "New missions/MISSIONS/Ground attack/PILOT_2.TRK",
+      "operation": "copy",
+      "source_sha256": "f3ecbeb0b62c172591e02b2929f7d274947456ef392ae337f40303062466cb76"
     },
     {
       "path": "mission/bonus/missions/ground attack/pilot_2_.mis",
@@ -1490,6 +2218,14 @@
       "source_sha256": "56d1dde502bb7a4311b999d2fe1cc994b05363671039f461535379463514d647"
     },
     {
+      "path": "mission/bonus/missions/ground attack/zab.trk",
+      "bytes": 114016,
+      "sha256": "7d8b204d67ef91d9b77f75f887286a5259647c1dc60194002a2fe8e1a233755d",
+      "source": "New missions/MISSIONS/Ground attack/ZAB.TRK",
+      "operation": "copy",
+      "source_sha256": "7d8b204d67ef91d9b77f75f887286a5259647c1dc60194002a2fe8e1a233755d"
+    },
+    {
       "path": "mission/bonus/missions/intercept/1v4tu95.mis",
       "bytes": 455,
       "sha256": "c618d016f8ed53a0a69cce20cfdf024e645fe6e8dc64f2a7120e15650e9a0ef3",
@@ -1506,12 +2242,28 @@
       "source_sha256": "6991c19be21733a0dedc75cc7d46a07eee1303a190cce9bc9b8a3bdbd827a6c8"
     },
     {
+      "path": "mission/bonus/missions/intercept/gaisavem.trk",
+      "bytes": 103316,
+      "sha256": "3c3866cd38a2845b6cb8c4cc4f619480db83142d52404d38ae7a6af5e445341d",
+      "source": "New missions/MISSIONS/Intercept/GAISAVEM.TRK",
+      "operation": "copy",
+      "source_sha256": "3c3866cd38a2845b6cb8c4cc4f619480db83142d52404d38ae7a6af5e445341d"
+    },
+    {
       "path": "mission/bonus/missions/intercept/intercep.mis",
       "bytes": 902,
       "sha256": "cf28b4bcad0428613f4447cc171a8df63e999e496d2698efbd7f1f35425b3b10",
       "source": "New missions/MISSIONS/Intercept/INTERCEP.MIS",
       "operation": "copy",
       "source_sha256": "cf28b4bcad0428613f4447cc171a8df63e999e496d2698efbd7f1f35425b3b10"
+    },
+    {
+      "path": "mission/bonus/missions/intercept/intercep.trk",
+      "bytes": 92736,
+      "sha256": "2eb854b4d65507fb0f3ec227f0dd7e9dab9394d790c12eb2f79c31868321d8d1",
+      "source": "New missions/MISSIONS/Intercept/INTERCEP.TRK",
+      "operation": "copy",
+      "source_sha256": "2eb854b4d65507fb0f3ec227f0dd7e9dab9394d790c12eb2f79c31868321d8d1"
     },
     {
       "path": "mission/bonus/missions/intercept/intrcpt5.mis",
@@ -1554,6 +2306,14 @@
       "source_sha256": "2a3130809c2d4244c204e9517d461db4fc7f3c212dfb8988fde3af748d35435d"
     },
     {
+      "path": "mission/bonus/missions/misc/ouch.trk",
+      "bytes": 92110,
+      "sha256": "a0b75dcad7f23b81af05cae2b10a0069bdab20f051f7bc70b3130cd648a886d4",
+      "source": "New missions/MISSIONS/MISC/OUCH.TRK",
+      "operation": "copy",
+      "source_sha256": "a0b75dcad7f23b81af05cae2b10a0069bdab20f051f7bc70b3130cd648a886d4"
+    },
+    {
       "path": "mission/bonus/missions/misc/test.mis",
       "bytes": 43734,
       "sha256": "a5394e7ecf8044eb7b343ab86c671b9b23a9bb5123e0657cf4b1d1b2c85d9cd1",
@@ -1570,12 +2330,28 @@
       "source_sha256": "7b88afa72c89963cf1cd144f09c7e96e6de0aae411d665c8c52280197d2ec9f8"
     },
     {
+      "path": "mission/bonus/missions/pinpoint/durandal.trk",
+      "bytes": 118920,
+      "sha256": "0553194c3a5943fab0ceb88cea7524b90a13426e8281c6ede6fbdca7857f065e",
+      "source": "New missions/MISSIONS/PINPOINT/DURANDAL.TRK",
+      "operation": "copy",
+      "source_sha256": "0553194c3a5943fab0ceb88cea7524b90a13426e8281c6ede6fbdca7857f065e"
+    },
+    {
       "path": "mission/bonus/missions/pinpoint/pgm_1.mis",
       "bytes": 2449,
       "sha256": "de7454c521f49832dd8808a181c215571da52d61e9282c972dc0d16cb5d78e80",
       "source": "New missions/MISSIONS/PINPOINT/PGM_1.MIS",
       "operation": "copy",
       "source_sha256": "de7454c521f49832dd8808a181c215571da52d61e9282c972dc0d16cb5d78e80"
+    },
+    {
+      "path": "mission/bonus/missions/pinpoint/pgm_1.trk",
+      "bytes": 144961,
+      "sha256": "efef846e141df515ef2cae878748bc12162a0455bec1a37a49d8431b83c5c289",
+      "source": "New missions/MISSIONS/PINPOINT/PGM_1.TRK",
+      "operation": "copy",
+      "source_sha256": "efef846e141df515ef2cae878748bc12162a0455bec1a37a49d8431b83c5c289"
     },
     {
       "path": "mission/bonus/missions/pinpoint/pilot_1_.mis",
@@ -1634,12 +2410,36 @@
       "source_sha256": "d51be656d55c63f9dfbae160eec5decd3e404ad4ad10e1849ffab247c648e606"
     },
     {
+      "path": "mission/bonus/missions/pinpoint/strike1.trk",
+      "bytes": 235060,
+      "sha256": "69573da5a991a8095ff07a362298bf39e0e8153255f4f2134a18749934181f50",
+      "source": "New missions/MISSIONS/PINPOINT/STRIKE1.TRK",
+      "operation": "copy",
+      "source_sha256": "69573da5a991a8095ff07a362298bf39e0e8153255f4f2134a18749934181f50"
+    },
+    {
+      "path": "mission/bonus/missions/pinpoint/t_pinp.trk",
+      "bytes": 100450,
+      "sha256": "664419dbada407756bbd7358333217674c6291a031df0fae1e72fca49617b3e5",
+      "source": "New missions/MISSIONS/PINPOINT/T_PINP.TRK",
+      "operation": "copy",
+      "source_sha256": "664419dbada407756bbd7358333217674c6291a031df0fae1e72fca49617b3e5"
+    },
+    {
       "path": "mission/bonus/missions/runway/antirwy2.mis",
       "bytes": 9055,
       "sha256": "c45c1902ee48c0f0fb0a26dfd19b8415dc2b298b4fef230867e8cd1a477b524f",
       "source": "New missions/MISSIONS/RUNWAY/ANTIRWY2.MIS",
       "operation": "copy",
       "source_sha256": "c45c1902ee48c0f0fb0a26dfd19b8415dc2b298b4fef230867e8cd1a477b524f"
+    },
+    {
+      "path": "mission/bonus/missions/runway/durandal.trk",
+      "bytes": 176022,
+      "sha256": "acc0e9da1359c67afc64812394eccb4cb396046c1c10fd6d196b6cd3e80cf2dd",
+      "source": "New missions/MISSIONS/RUNWAY/DURANDAL.TRK",
+      "operation": "copy",
+      "source_sha256": "acc0e9da1359c67afc64812394eccb4cb396046c1c10fd6d196b6cd3e80cf2dd"
     },
     {
       "path": "mission/bonus/missions/runway/pilot_4_.mis",
@@ -1682,6 +2482,14 @@
       "source_sha256": "1aeddd8057d0e4f712b15f3936570c035e2c04ef98a72d4ba3a1538d7ddfc370"
     },
     {
+      "path": "mission/bonus/missions/scramble/scramble.trk",
+      "bytes": 169907,
+      "sha256": "dea13b722eff305eef1f26fbabedf3feca551bd85f825235333273786d862532",
+      "source": "New missions/MISSIONS/SCRAMBLE/SCRAMBLE.TRK",
+      "operation": "copy",
+      "source_sha256": "dea13b722eff305eef1f26fbabedf3feca551bd85f825235333273786d862532"
+    },
+    {
       "path": "mission/bonus/missions/sweep/2ifbysea.mis",
       "bytes": 10219,
       "sha256": "14cdf5cf2450877c18e4553b47aac4b827d55d3e8a5638616e152fe7fe71c9dc",
@@ -1690,12 +2498,28 @@
       "source_sha256": "14cdf5cf2450877c18e4553b47aac4b827d55d3e8a5638616e152fe7fe71c9dc"
     },
     {
+      "path": "mission/bonus/missions/sweep/2ifbysea.trk",
+      "bytes": 335464,
+      "sha256": "9619ef77fa409f9399080a2760df45864077c5d33f7c4351271a8ba9ebe98ffe",
+      "source": "New missions/MISSIONS/SWEEP/2IFBYSEA.TRK",
+      "operation": "copy",
+      "source_sha256": "9619ef77fa409f9399080a2760df45864077c5d33f7c4351271a8ba9ebe98ffe"
+    },
+    {
       "path": "mission/bonus/missions/sweep/4x4sweep.mis",
       "bytes": 532,
       "sha256": "dc009f66ad95333aa21391536b9b3eeb0673b8d03a222b0662e7b8a1e0aa5ab9",
       "source": "New missions/MISSIONS/SWEEP/4X4SWEEP.MIS",
       "operation": "copy",
       "source_sha256": "dc009f66ad95333aa21391536b9b3eeb0673b8d03a222b0662e7b8a1e0aa5ab9"
+    },
+    {
+      "path": "mission/bonus/missions/sweep/durandal.trk",
+      "bytes": 119835,
+      "sha256": "8155981cd3c1f70bd71d024de041efb4cb951006ebb61a080fb774829b21d1ce",
+      "source": "New missions/MISSIONS/SWEEP/DURANDAL.TRK",
+      "operation": "copy",
+      "source_sha256": "8155981cd3c1f70bd71d024de041efb4cb951006ebb61a080fb774829b21d1ce"
     },
     {
       "path": "mission/bonus/missions/sweep/irst_2.mis",
@@ -1770,6 +2594,14 @@
       "source_sha256": "ff6a1852715be6a90c0995e449e37575832a6c8f2aa56412127276975e56e6a3"
     },
     {
+      "path": "mission/bonus/missions/sweep/sweep96.trk",
+      "bytes": 247248,
+      "sha256": "00fdb899ccdc6c2f2559024854c3ef9ffd8acbb15e626543fb81503eda766d4c",
+      "source": "New missions/MISSIONS/SWEEP/SWEEP96.TRK",
+      "operation": "copy",
+      "source_sha256": "00fdb899ccdc6c2f2559024854c3ef9ffd8acbb15e626543fb81503eda766d4c"
+    },
+    {
       "path": "mission/bonus/missions/sweep/t_rev.mis",
       "bytes": 3319,
       "sha256": "6fddf60ea469ce1ae6e691104b55b7ab22bccfc8e66284a66925bef735e2df05",
@@ -1800,6 +2632,62 @@
       "source": "New missions/MISSIONS/SWEEP/YEOW.MIS",
       "operation": "copy",
       "source_sha256": "e8655fb8ccbf891dda633ec040cc5fa90a1f92b237e022aca486411679997d07"
+    },
+    {
+      "path": "mission/cas_1.trk",
+      "bytes": 18011,
+      "sha256": "0b21b5ef58610e08e0b533fa100605e56f0564d01723da624e9b00ec994a2f78",
+      "source": "MISSION/CAS_1.TRK",
+      "operation": "copy",
+      "source_sha256": "0b21b5ef58610e08e0b533fa100605e56f0564d01723da624e9b00ec994a2f78"
+    },
+    {
+      "path": "mission/cas_2.trk",
+      "bytes": 8172,
+      "sha256": "80392028b42a3cd9826ad6bf0b4fabf379f89fe9bf61ec8f8e961278ee7ce70f",
+      "source": "MISSION/CAS_2.TRK",
+      "operation": "copy",
+      "source_sha256": "80392028b42a3cd9826ad6bf0b4fabf379f89fe9bf61ec8f8e961278ee7ce70f"
+    },
+    {
+      "path": "mission/cas_3.trk",
+      "bytes": 8177,
+      "sha256": "901c937ccba3b47ccfc45036dd25efc9564283775b2f2e82d19a009ceed1d431",
+      "source": "MISSION/CAS_3.TRK",
+      "operation": "copy",
+      "source_sha256": "901c937ccba3b47ccfc45036dd25efc9564283775b2f2e82d19a009ceed1d431"
+    },
+    {
+      "path": "mission/gattack1.trk",
+      "bytes": 14586,
+      "sha256": "76ee2676526ba0af73ac6b8a7268877b267b43c248b84811ea3229e7af916d3d",
+      "source": "MISSION/GATTACK1.TRK",
+      "operation": "copy",
+      "source_sha256": "76ee2676526ba0af73ac6b8a7268877b267b43c248b84811ea3229e7af916d3d"
+    },
+    {
+      "path": "mission/gattack2.trk",
+      "bytes": 9150,
+      "sha256": "4cd0bce00703e14f9636196c876edbe49501c86054c849bb0833b63e08cdf5f8",
+      "source": "MISSION/GATTACK2.TRK",
+      "operation": "copy",
+      "source_sha256": "4cd0bce00703e14f9636196c876edbe49501c86054c849bb0833b63e08cdf5f8"
+    },
+    {
+      "path": "mission/gattack3.trk",
+      "bytes": 32747,
+      "sha256": "c2fc12a7d9861e0a3d897135d8166555fb6c10609d41189aefbbef8ed8d01f3d",
+      "source": "MISSION/GATTACK3.TRK",
+      "operation": "copy",
+      "source_sha256": "c2fc12a7d9861e0a3d897135d8166555fb6c10609d41189aefbbef8ed8d01f3d"
+    },
+    {
+      "path": "mission/gattack4.trk",
+      "bytes": 4266,
+      "sha256": "74374373b1b72177382337d7b704147400afaa0a8da2748579df8483f557d598",
+      "source": "MISSION/GATTACK4.TRK",
+      "operation": "copy",
+      "source_sha256": "74374373b1b72177382337d7b704147400afaa0a8da2748579df8483f557d598"
     },
     {
       "path": "mission/general1.mis",
@@ -1848,6 +2736,14 @@
       "source": "MISSION/GENERAL6.MIS",
       "operation": "copy",
       "source_sha256": "97ddb600f0d45e77370fc63c64310d562d8f97198e12721b890a5a0ca14fc314"
+    },
+    {
+      "path": "mission/kvotchur.trk",
+      "bytes": 59179,
+      "sha256": "2ad08a787459eb27562e61468bcf8191d653e48f939c049399d6bdca584f6964",
+      "source": "MISSION/KVOTCHUR.TRK",
+      "operation": "copy",
+      "source_sha256": "2ad08a787459eb27562e61468bcf8191d653e48f939c049399d6bdca584f6964"
     },
     {
       "path": "mission/nc_a2a1.mis",
@@ -2018,6 +2914,14 @@
       "source_sha256": "d63e00322f9d73d03f7144d91a51890aaa37ecd7380ac1de593a20079e38f7c6"
     },
     {
+      "path": "mission/pinpoint.trk",
+      "bytes": 12103,
+      "sha256": "25a93d42f24fb50dfe9776d904cbd3cd684bf722389f67b27b46f4ca1def2d4f",
+      "source": "MISSION/PINPOINT.TRK",
+      "operation": "copy",
+      "source_sha256": "25a93d42f24fb50dfe9776d904cbd3cd684bf722389f67b27b46f4ca1def2d4f"
+    },
+    {
       "path": "mission/s_lead_1.mis",
       "bytes": 6606,
       "sha256": "ff5e7a4d875280accb2d14c8de1eff975065d74e3a09c9af5d92f88d23ec2c2f",
@@ -2088,6 +2992,46 @@
       "source": "MISSION/SHIP1.MIS",
       "operation": "copy",
       "source_sha256": "4d3a8d7338c265ebe1af1ad17ae132989d6d05409974252fc8c4bd2cc1e2ce7e"
+    },
+    {
+      "path": "mission/ship1.trk",
+      "bytes": 23940,
+      "sha256": "8a8c79e070b41b4d402a0a076f093f4bea8e002a139e3dc1c1ca242bdd39c04e",
+      "source": "MISSION/SHIP1.TRK",
+      "operation": "copy",
+      "source_sha256": "8a8c79e070b41b4d402a0a076f093f4bea8e002a139e3dc1c1ca242bdd39c04e"
+    },
+    {
+      "path": "mission/ship2.trk",
+      "bytes": 16967,
+      "sha256": "bfd1761a11b7af61fe6bb578f1151efe554e0aad51980005e5b810f13d7d0fb0",
+      "source": "MISSION/SHIP2.TRK",
+      "operation": "copy",
+      "source_sha256": "bfd1761a11b7af61fe6bb578f1151efe554e0aad51980005e5b810f13d7d0fb0"
+    },
+    {
+      "path": "mission/sweep1.trk",
+      "bytes": 10397,
+      "sha256": "6792c43958ca1408fe0dd3e4f19f91e6384ab1c60877026c09157f0861880ef1",
+      "source": "MISSION/SWEEP1.TRK",
+      "operation": "copy",
+      "source_sha256": "6792c43958ca1408fe0dd3e4f19f91e6384ab1c60877026c09157f0861880ef1"
+    },
+    {
+      "path": "mission/sweep2.trk",
+      "bytes": 23311,
+      "sha256": "30c2062ee7e8449d3c2681f83a824a5b8c4f011b3cbd634947d6f7779721b4e3",
+      "source": "MISSION/SWEEP2.TRK",
+      "operation": "copy",
+      "source_sha256": "30c2062ee7e8449d3c2681f83a824a5b8c4f011b3cbd634947d6f7779721b4e3"
+    },
+    {
+      "path": "mission/sweep3.trk",
+      "bytes": 21186,
+      "sha256": "77119dabed79df8bce46908f0c464242eae93641591bf6e82ce52d6d852dcd23",
+      "source": "MISSION/SWEEP3.TRK",
+      "operation": "copy",
+      "source_sha256": "77119dabed79df8bce46908f0c464242eae93641591bf6e82ce52d6d852dcd23"
     },
     {
       "path": "mission/t_a2a.mis",

@@ -34,7 +34,8 @@ with an empty mission-planning workspace. The folder selector includes the SCE
 bonus missions, your own missions, saved situations, recordings and debriefings.
 Reopen the dialog with **File → Open Mission** (Ctrl+O).
 
-`--mission FILE` launches directly. The display uses nearest-neighbour integer
+`--mission FILE` launches directly; `--replay FILE` plays a supplied demo or saved
+recording. The display uses nearest-neighbour integer
 scaling and square pixels. `--scale N` chooses the window scale;
 `--no-sound` disables audio output.
 
@@ -130,10 +131,23 @@ to the mission editor and **Cancel** resumes. **Save** writes a uniquely named
 saved situation; **Recover** is available when the mission permits it.
 The retained shortcuts O, D and R open preferences, show the debrief or restart.
 
-F saves a flight recording from the pause menu. Open **Recordings** in the
-Open Mission dialog, then choose **Flight → Play** (Ctrl+Y). You can change
-views during replay. Recordings go in the `recordings` subdirectory of the
-application's user-data directory.
+The original demo flights are included. In **Open Mission**, select **Demo
+missions** from the file type list and choose **Run**, or open one and choose
+**Flight → Play** (Ctrl+Y). They include airmanship, solo and formation aerobatics,
+and weapons demonstrations. You can change views during playback.
+
+Launch a specific demo directly by its bundled filename:
+
+```sh
+./build/flanker --replay aeros_s.trk   # Solo aerobatics
+./build/flanker --replay air3.trk      # Landing approach and landing
+```
+
+F saves your own flight recording from the pause menu. Find it under
+**Recordings** in the Open Mission folder selector, then choose **Run** or
+**Flight → Play**. Files use `.trk` and go in the `recordings` subdirectory of
+the application's user-data directory. Previously saved `.mis` recordings also
+remain playable.
 
 They replay the flight from its starting mission; they are not resumable saves.
 Network recordings also load; the original format has weather and timing

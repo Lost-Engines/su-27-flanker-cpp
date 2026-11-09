@@ -1,4 +1,5 @@
 #include "validation.h"
+#include "resources/recording.h"
 #include <format>
 #include "audio/mixer.h"
 #include "resources/editor_catalog.h"
@@ -9,7 +10,7 @@ namespace flanker {
 
 std::string validate_resources(game_data const &data, std::filesystem::path const &directory) {
   /// Decode the complete bundled corpus, including resources used only by the editor or old recordings
-  size_t missions{0}, recordings{0}, images{0}, fonts{0}, sounds{0}, legacy_tiles{0};
+  size_t tracks{0}, complete_tracks{0}, missions{0}, recordings{0}, images{0}, fonts{0}, sounds{0}, legacy_tiles{0};
   editor_catalog const catalogue{data.editor_image};
   for(auto const &aircraft : catalogue.aircraft) {
     if(aircraft.name.empty()) { throw format_error{"missing aircraft catalogue label"}; }
@@ -36,16 +37,27 @@ std::string validate_resources(game_data const &data, std::filesystem::path cons
     if(name.ends_with(".map")) { decode_terrain(content, name); ++legacy_tiles; }
   }
   for(auto const &entry : std::filesystem::recursive_directory_iterator{directory / "mission"}) {
-    if(entry.is_regular_file() && entry.path().extension() == ".mis") {
+    if(!entry.is_regular_file()) { continue; }
+    if(entry.path().extension() == ".mis") {
       auto const mission{decode_mission(read_file(entry.path()))};
       ++missions;
       recordings += !mission.recording.empty();
+    } else if(entry.path().extension() == ".trk") {
+      auto const mission{decode_mission(read_file(entry.path()))};
+      ++tracks;
+      try { decode_recording(mission.recording); ++complete_tracks; }
+      catch(format_error const &) {
+        // Three bonus tracks are truncated on the SCE disc. Preserve their
+        // source bytes; the editor reports the format error when Play is used.
+        auto const name{entry.path().filename().string()};
+        if(name != "me73s27.trk" && name != "spd_rec.trk" && name != "wes's.trk") { throw; }
+      }
     }
   }
-  if(missions != 208 || images < 5 || fonts == 0 || sounds == 0 || data.models.empty() || data.terrain.empty() || legacy_tiles != data.terrain.size()) {
+  if(missions != 208 || tracks != 118 || complete_tracks != 115 || images < 5 || fonts == 0 || sounds == 0 || data.models.empty() || data.terrain.empty() || legacy_tiles != data.terrain.size()) {
     throw format_error{"incomplete SCE 1.5 resource bundle"};
   }
-  return std::format("SCE 1.5 resources: {} models, {} terrain tiles + {} legacy, {} missions ({} recordings), {} images, {} fonts, {} sounds, {} aircraft types", data.models.size(), data.terrain.size(), legacy_tiles, missions, recordings, images, fonts, sounds, catalogue.aircraft.size());
+  return std::format("SCE 1.5 resources: {} models, {} terrain tiles + {} legacy, {} missions ({} embedded recordings), {} tracks ({} complete), {} images, {} fonts, {} sounds, {} aircraft types", data.models.size(), data.terrain.size(), legacy_tiles, missions, recordings, tracks, complete_tracks, images, fonts, sounds, catalogue.aircraft.size());
 }
 
 } // namespace flanker

@@ -3,7 +3,11 @@
 Startup opens the Open Mission dialog over the map workspace. The presentation
 follows the DOS editor: its original 6×8 bitmap font, grey controls, compact blue
 title bars, raised menu selections and two-column toolbox. Cancelling leaves an empty workspace for mission authoring;
-`--mission` and `--replay` continue to launch the supplied file directly.
+`--mission` and `--replay` launch the supplied file directly. `--replay aeros_s.trk`
+selects the bundled solo-aerobatics demo; relative paths below the bundled mission
+folder also work. The browser includes `.mis` and `.trk`; Run automatically plays
+a file containing recorded inputs. Loading a track preserves its original format,
+weather, seed and input stream.
 The original menu tree, command IDs, keyboard accelerators, dialog templates,
 control labels and bitmap artwork drive the controls. DOS and Windows share
 these resource formats. SCE 1.5 remains the reconstruction target, including

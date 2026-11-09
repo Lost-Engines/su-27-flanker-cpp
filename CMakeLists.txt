@@ -386,7 +386,7 @@ if(BUILD_TESTING)
   add_custom_target(flanker_test_binaries DEPENDS
     flanker_core_tests flanker_horizon_check flanker_user_files_check flanker_editor_ui_check
     flanker_editor_workflow_check flanker_input_integration_check flanker_view_flow_check flanker_near_projection_check
-    flanker_network_socket_check flanker_data_check flanker_run_mission flanker)
+    flanker_network_socket_check flanker_data_check flanker_run_mission flanker_replay_check flanker)
   if(FLANKER_TEST_OPENGL)
     add_dependencies(flanker_test_binaries flanker_opengl_scene_check)
   endif()
@@ -563,6 +563,11 @@ target_link_libraries(flanker_recording_check PRIVATE flanker_core)
 add_executable(flanker_replay_check tools/replay_check.cpp)
 configure_first_party(flanker_replay_check)
 target_link_libraries(flanker_replay_check PRIVATE flanker_core)
+if(BUILD_TESTING)
+  add_test(NAME supplied_recording COMMAND flanker_replay_check "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/aeros_s.trk")
+  add_test(NAME supplied_smoke_recording COMMAND flanker_replay_check "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/bonus/missions/flying/stuntx.trk")
+  add_test(NAME supplied_delayed_recording COMMAND flanker_replay_check "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/bonus/missions/campaign/emailcam/sm_vs_mb/mb1-1400.trk" 1200)
+endif()
 
 add_executable(flanker_joystick_check tools/joystick_check.cpp)
 configure_first_party(flanker_joystick_check)

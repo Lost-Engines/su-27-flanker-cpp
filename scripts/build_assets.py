@@ -199,10 +199,10 @@ def collect(source: Path) -> dict[str, bytes]:
         raise ValueError('unexpected map palette size')
     add('tables/map_palette.rgb', colours, 'FSIM.LBB', 'extract RGB immediates; entries 160 through 235')
 
-    missions = 0
+    missions = tracks = 0
     for group, prefix in [('MISSION', 'mission'), ('New missions', 'mission/bonus')]:
         for path in sorted((source / group).rglob('*')):
-            if not path.is_file() or path.suffix.lower() != '.mis':
+            if not path.is_file() or path.suffix.lower() not in ('.mis', '.trk'):
                 continue
             original = path.read_bytes()
             content = original
@@ -214,9 +214,12 @@ def collect(source: Path) -> dict[str, bytes]:
                 operation = 'reverse accidental LF-to-CRLF conversion'
             add(prefix + '/' + path.relative_to(source / group).as_posix().lower(), content,
                 path.relative_to(source).as_posix(), operation, source_sha256=sha(original))
-            missions += 1
+            missions += path.suffix.lower() == '.mis'
+            tracks += path.suffix.lower() == '.trk'
     if missions != 208:
         raise ValueError(f'expected 208 distributed missions, found {missions}')
+    if tracks != 118:
+        raise ValueError(f'expected 118 distributed recordings, found {tracks}')
     manifest = dict(format=1, edition="Su-27 Flanker Squadron Commander's Edition 1.5",
                     sources=SOURCE_HASHES, files=sorted(records, key=lambda r: r['path']))
     files['manifest.json'] = (json.dumps(manifest, indent=2) + '\n').encode()
@@ -253,7 +256,7 @@ def main():
     finally:
         if stage.exists():
             shutil.rmtree(stage)
-    print(f'Wrote {len(files)} files, {sum(map(len, files.values())):,} bytes; 208 missions.')
+    print(f'Wrote {len(files)} files, {sum(map(len, files.values())):,} bytes; 208 missions, 118 recordings.')
 
 
 if __name__ == '__main__':

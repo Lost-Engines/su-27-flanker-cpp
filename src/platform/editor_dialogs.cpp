@@ -194,7 +194,7 @@ void mission_editor::show_dialog(int const id) {
   } else if(id == 117) {
     d.definition.title = saving ? "Save As" : "Open"; d.get(561).visible = !saving;
     d.get(3177).items = {"Missions","New missions","My missions","Saved situations","Recordings","Debriefings"}; d.get(3177).selection = saving ? 2 : 0;
-    d.get(3170).value = saving ? filename()+ (path.empty() ? ".mis" : "") : "*.mis";
+    d.get(3170).value = saving ? filename()+ (path.empty() ? ".mis" : "") : "*.mis;*.trk";
     for(auto &c : d.controls) { if(c.definition.id == 65535 && c.value == "&Drives:") { c.value = "&Folder:"; } }
     file_directory = saving ? user_data_directory()/"missions" : directory/"mission"; refresh_files(); d.set_focus(saving ? 3170 : 3171);
   }
@@ -275,7 +275,7 @@ void mission_editor::handle_dialog(gui::dialog_event const e) {
       } else {
         auto const bytes{read_file(selected)};
         try { opened_debrief = decode_debrief(bytes); close_dialog(false); next = action::debrief; return; } catch(format_error const &) {}
-        auto loaded{decode_mission(bytes)}; close_dialog(false); panels.clear(); scenario = simulation::prepare_live_mission(loaded,data.trigonometry); original = scenario; path = selected; dirty = false; aircraft = waypoint_index = object = 0; history.clear(); select_player(); form();
+        auto loaded{decode_mission(bytes)}; close_dialog(false); panels.clear(); scenario = loaded.recording.empty() ? simulation::prepare_live_mission(loaded,data.trigonometry) : loaded; original = scenario; path = selected; dirty = false; aircraft = waypoint_index = object = 0; history.clear(); select_player(); form();
         if(e.activated == 561) { command(32720); }
       }
     }

@@ -71,11 +71,42 @@ void map_checks(flanker::game_data const &data,std::filesystem::path const &asse
   std::cout << "DOS map placement and waypoint interactions passed\n";
 }
 
+void recording_checks(flanker::game_data const &data,std::filesystem::path const &assets) {
+  using namespace flanker;
+  auto const source{read_file(assets/"mission/air1.trk")}; auto const track{decode_mission(source)};
+  mission_editor editor{data,track,false,assets};
+  require(encode_mission(editor.value()) == source,"planner constructor changed a recorded mission");
+  editor.open(assets/"mission/air1.trk");
+  require(encode_mission(editor.value()) == source,"planner open discarded recording or changed original weather/format");
+  editor.command(32722);
+  require(editor.update(gui::input{}) == mission_editor::action::replay,"Play did not launch a loaded track");
+  editor.command(57601);
+  auto *d{editor.active_dialog()}; auto const &all{d->get(3171).items};
+  require(std::ranges::find(all,std::string{"air1.mis"}) != all.end() && std::ranges::find(all,std::string{"air1.trk"}) != all.end(),"browser omitted mission or demo extension");
+  d->set_focus(3173); gui::input down; down.keys = {GLFW_KEY_DOWN}; editor.update(down);
+  d = editor.active_dialog(); auto const &demos{d->get(3171).items};
+  require(d->get(3173).selection == 1 && std::ranges::find(demos,std::string{"air1.mis"}) == demos.end(),"demo filter includes an unrecorded mission");
+  auto const row{std::ranges::find(demos,std::string{"air1.trk"})}; require(row != demos.end(),"demo filter omitted supplied track");
+  auto const index{std::distance(demos.begin(),row)}; d->set_focus(3171);
+  for(int i=0;i<index;++i) { editor.update(down); }
+  require(d->get(3175).value == "Airmanship","track title was not previewed");
+  d->set_focus(561); gui::input run; run.keys = {GLFW_KEY_ENTER};
+  require(editor.update(run) == mission_editor::action::replay,"Run flew the initial mission instead of playing its recording");
+  require(encode_mission(editor.value()) == source,"Run changed recorded inputs or initial mission state");
+  // Source media contains three incomplete bonus tracks. Report each through
+  // the normal editor error dialog before handing anything to the simulation.
+  for(auto path : {"bonus/missions/dogfight/me73s27.trk","bonus/missions/flying/spd_rec.trk","bonus/missions/flying/wes's.trk"}) {
+    editor.open(assets/"mission"/path); gui::input play; play.ctrl = true; play.keys = {GLFW_KEY_Y};
+    require(editor.update(play) == mission_editor::action::none && editor.active_dialog(),"incomplete original recording reached the flight loop");
+  }
+  std::cout << "Supplied demo browsing, unchanged recording state, Run/Play and malformed track handling passed\n";
+}
+
 }
 auto main(int const argc,char const *const *const argv)->int {
   try {
     if(argc < 2 || argc > 3) { throw std::invalid_argument{"expected ASSETS [CAPTURE_DIRECTORY]"}; }
-    flanker::game_data const data{argv[1]}; map_checks(data,argv[1],argc == 3 ? std::filesystem::path{argv[2]} : std::filesystem::path{}); flanker::mission empty;
+    flanker::game_data const data{argv[1]}; recording_checks(data,std::filesystem::absolute(argv[1])); map_checks(data,argv[1],argc == 3 ? std::filesystem::path{argv[2]} : std::filesystem::path{}); flanker::mission empty;
     flanker::mission_editor editor{data,empty,true,argv[1]}; flanker::framebuffer frame; flanker::game_settings settings; editor.configure(&settings);
     auto capture{[&](char const *name) { if(argc == 3) { std::filesystem::create_directories(argv[2]); editor.draw(frame); frame.save_ppm(std::filesystem::path{argv[2]}/(std::string{name}+".ppm"),editor.palette()); } }};
     auto accept{[&] { flanker::gui::input e; e.keys = {GLFW_KEY_ENTER}; auto *d{editor.active_dialog()}; d->set_focus(1); editor.update(e); }};

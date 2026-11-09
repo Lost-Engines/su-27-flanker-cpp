@@ -12,7 +12,11 @@ void mission_runtime::implementation::destroy_actor(uint32_t const a) {
   bool surface{false};
   switch(type) {
   case 0x45e4b0: release(0xb4); release(0xb0); break;
-  case 0x45e000: release(0xb7); break;
+  case 0x45e000:
+    // The smoke-switch globals are weak handles. A trail can expire after its
+    // parent is retired, before the next recorded smoke toggle arrives.
+    for(uint32_t slot : {0x4621a0U,0x4621a4U}) { if(e.get<uint32_t>(slot) == a) { e.put<uint32_t>(slot,0); } }
+    release(0xb7); break;
   case 0x45ec58: release(0xa2); break;
   case 0x45e858: e.blocks.erase(e.get<uint32_t>(a + 0x17d)); release(0x171); break;
   case 0x45e710: {

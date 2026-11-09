@@ -17,8 +17,8 @@ normal application directories.
   during conversion.
 - The original editor dialogs, menus, accelerators, strings, toolbar/button
   artwork and object-encyclopedia text.
-- All 208 supplied missions, including the bonus collection and recordings
-  embedded in mission files.
+- All 208 supplied missions and 118 `.trk` demo recordings, including the bonus
+  collection and recordings embedded in mission files.
 
 The `terrain_legacy` resources come from SCE's own MAP0 library. They support
 older recordings already understood by that edition; they are not data selected
@@ -41,6 +41,12 @@ Four supplied HMASP bonus missions had accidental LF-to-CRLF conversion applied
 to their binary data. Conversion reverses that damage for the four known source
 hashes, checks the exact inverse, and records both hashes. The original media is
 never modified.
+
+Three bonus tracks (`ME73S27.TRK`, `SPD_REC.TRK` and `WES'S.TRK`) have truncated
+input streams on the source disc. Their original bytes are retained. The editor
+reports a recording-format error if Play is selected for one of them. The other
+115 tracks have complete input streams; all 22 main teaching/demo tracks are
+intact.
 
 ## Reproducing the bundle
 

@@ -17,8 +17,8 @@ select a mission. Keep the accompanying `assets` folder beside the application.
 
 ## Building from source
 
-Use GCC with C++26 support, CMake 3.30 or later and OpenGL development headers. GLFW
-and miniaudio use pinned versions when fetched by CMake. On macOS, use the
+Use GCC with C++26 support, CMake 3.30 or later and OpenGL development headers. CMake builds GLFW from upstream `master`
+and fetches miniaudio from a checksum-verified archive. On macOS, use the
 versioned `g++` from Homebrew GCC rather than Apple's `/usr/bin/g++`.
 
 ```sh

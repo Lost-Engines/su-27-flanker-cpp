@@ -6,7 +6,7 @@ game executable for packaging. All use C++26. Linux uses GCC 14; Windows
 uses MSYS2 UCRT64; macOS uses Homebrew GCC for C++ and Apple Clang for C and
 Objective-C. All game C++ remains on GCC with C++26 enabled. Apple Clang is
 confined to the platform dependencies that include Apple's SDK headers; there
-is no Apple-Clang C++ fallback or reduced language mode. GLFW and miniaudio are
+is no Apple-Clang C++ fallback or reduced language mode. GLFW follows upstream `master`; miniaudio is
 pinned by commit and archive hash.
 
 The Debug stage builds the `flanker_test_binaries` target. It runs the format,
@@ -50,7 +50,7 @@ To build a portable Linux release package:
 
 ```sh
 cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CXX_COMPILER=g++ -DFLANKER_BUNDLED_GLFW=ON -DFLANKER_STATIC_RUNTIME=ON \
+  -DCMAKE_CXX_COMPILER=g++ -DFLANKER_STATIC_RUNTIME=ON \
   -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF
 cmake --build build-release --target flanker --parallel
 cmake --install build-release --prefix "$PWD/package/su-27-flanker-cpp" --component Runtime
@@ -59,7 +59,7 @@ cmake -DPACKAGE_ROOT="$PWD/package" -DOUTPUT_DIR="$PWD/dist" \
   -DPLATFORM=linux-x86_64 -P cmake/package.cmake
 ```
 
-Use a fresh staging directory. Package builds require the bundled GLFW option so
+Use a fresh staging directory. GLFW is bundled so
 its code and licence travel together. Assets are copied beside the executable
 in source builds as well as releases. `FLANKER_TEST_OPENGL=ON`
 adds a display-dependent test; it is off by default for headless developer builds.

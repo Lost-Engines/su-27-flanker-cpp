@@ -12,8 +12,9 @@ uint32_t rgba(uint8_t r,uint8_t g,uint8_t b) { return std::bit_cast<uint32_t>(st
 }
 int main(int argc,char const *const *argv) {
   using namespace flanker;
+  std::cout << std::unitbuf;
   try {
-    window display{1}; opengl_scene renderer;
+    window display{1}; glfwSwapInterval(0); opengl_scene renderer;
     for(auto size : {std::array<int,2>{640,480},std::array<int,2>{128,96},std::array<int,2>{640,480}}) {
       framebuffer frame{size[0],size[1]}; frame.origin = {narrow16(size[0]/2),narrow16(size[1]/2)};
       frame.scene_palette[1] = {10,20,30}; frame.scene_palette[2] = {255,0,0}; frame.scene_palette[3] = {0,255,0}; frame.scene_palette[4] = {0,0,255}; frame.scene_palette[5] = {255,255,255};
@@ -23,7 +24,11 @@ int main(int argc,char const *const *argv) {
       draw_command triangle; triangle.points = {{-30,-30},{30,-30},{0,30}}; triangle.colour = 2; triangle.shades = {2,3,4};
       renderer.draw(frame,std::span{&triangle,size_t{1}});
       auto pixels{frame.rgba(frame.scene_palette)};
-      check(std::set<uint32_t>{pixels.begin(),pixels.end()}.size()>500,"vertex colours were not interpolated");
+      std::set<uint32_t> interpolated;
+      for(int y{size[1]/2-30}; y<=size[1]/2+30; ++y) { for(int x{size[0]/2-30}; x<=size[0]/2+30; ++x) {
+        interpolated.insert(pixels[static_cast<size_t>(y*size[0]+x)]);
+      } }
+      check(interpolated.size()>500,"vertex colours were not interpolated");
       auto const middle{static_cast<size_t>(size[1]/2*size[0]+size[0]/2)};
       auto const colour{std::bit_cast<std::array<uint8_t,4>>(pixels[middle])};
       check(colour[0]>20 && colour[1]>20 && colour[2]>20,"smooth triangle missing from centre");
@@ -40,26 +45,32 @@ int main(int argc,char const *const *argv) {
     // Ground-detail batches may begin outside the viewport while later marks
     // remain visible. Smooth must use the same clipped sample as Flat.
     size_t ground_cases{0};
-    for(auto size : {point2s{640,480},point2s{128,96},point2s{3840,2160}}) {
+    auto const ground_case{[&](point2s size,point2s first,uint8_t background) {
+      int const w{size[0]},h{size[1]},ox{w/2},oy{h/2};
+      framebuffer reference{w,h},smooth{w,h};
+      for(size_t i{0}; i<256; ++i) { reference.scene_palette[i] = {static_cast<uint8_t>(i),static_cast<uint8_t>(255-i),static_cast<uint8_t>(i*71)}; }
+      smooth.scene_palette = reference.scene_palette; reference.clear(background); smooth.clear(background);
+      draw_command marks; marks.kind = drawing_kind::ground_detail;
+      marks.ground_bitmaps[1] = {3,0,3,0,1,0,1,0,1,0,0xe0,0xa0,0xe0};
+      marks.ground_marks = {{0,first[0],first[1]},{0,0,0},
+        {1,narrow16(-ox),narrow16(-oy)},{1,narrow16(w-ox-1),narrow16(-oy)},
+        {1,narrow16(-ox),narrow16(h-oy-1)},{1,narrow16(w-ox-1),narrow16(h-oy-1)}};
+      reference.draw(std::span{&marks,size_t{1}}); renderer.draw(smooth,std::span{&marks,size_t{1}});
+      check(smooth.rgba(smooth.scene_palette)==reference.rgba(reference.scene_palette),"Smooth ground-detail edge pixels differ from Flat");
+      ++ground_cases;
+    }};
+    // Exercise every sample direction/background at main-view and mirror sizes.
+    // One 4K case retains the large-stride check without repeating full image
+    // uploads, readbacks and RGBA comparisons for the entire matrix at 4K.
+    for(auto size : {point2s{640,480},point2s{128,96}}) {
       int const w{size[0]},h{size[1]},ox{w/2},oy{h/2};
       for(auto first : {point2s{narrow16(-ox-1),0},point2s{narrow16(w-ox),0},
                         point2s{0,narrow16(-oy-1)},point2s{0,narrow16(h-oy)},
                         point2s{narrow16(220-ox),narrow16(-oy-1)},point2s{narrow16(226-ox),narrow16(h-oy)},point2s{0,0}}) {
-        for(uint8_t background : {uint8_t{8},uint8_t{220},uint8_t{226}}) {
-          framebuffer reference{w,h},smooth{w,h};
-          for(size_t i{0}; i<256; ++i) { reference.scene_palette[i] = {static_cast<uint8_t>(i),static_cast<uint8_t>(255-i),static_cast<uint8_t>(i*71)}; }
-          smooth.scene_palette = reference.scene_palette; reference.clear(background); smooth.clear(background);
-          draw_command marks; marks.kind = drawing_kind::ground_detail;
-          marks.ground_bitmaps[1] = {3,0,3,0,1,0,1,0,1,0,0xe0,0xa0,0xe0};
-          marks.ground_marks = {{0,first[0],first[1]},{0,0,0},
-            {1,narrow16(-ox),narrow16(-oy)},{1,narrow16(w-ox-1),narrow16(-oy)},
-            {1,narrow16(-ox),narrow16(h-oy-1)},{1,narrow16(w-ox-1),narrow16(h-oy-1)}};
-          reference.draw(std::span{&marks,size_t{1}}); renderer.draw(smooth,std::span{&marks,size_t{1}});
-          check(smooth.rgba(smooth.scene_palette)==reference.rgba(reference.scene_palette),"Smooth ground-detail edge pixels differ from Flat");
-          ++ground_cases;
-        }
+        for(uint8_t background : {uint8_t{8},uint8_t{220},uint8_t{226}}) { ground_case(size,first,background); }
       }
     }
+    ground_case({3840,2160},{-1921,0},226);
     std::cout << ground_cases << " ground-detail edge cases match Flat rendering\n";
     if(argc>1) {
       game_data const data{argv[1],false,true}; auto const directory{std::filesystem::path{argv[1]}};
@@ -101,11 +112,14 @@ int main(int argc,char const *const *argv) {
       auto orbit{p}; orbit.position = {-78400,1024,-38400};
       flight_view orbit_view{data}; orbit_view.select(flight_camera::outside);
       auto const clipped_before{backend.clipped_ground_batches};
-      for(int key : {0x4b,0x4d}) { for(int angle{0}; angle<32; ++angle) {
-        orbit_view.key(key,0x3c); orbit_view.draw(frame,orbit,0);
-      } }
+      // The offending pose is eleven left steps from the initial outside view.
+      // Render it, then a right step, rather than drawing all 64 intermediate
+      // frames of the original interactive reproduction.
+      for(int step{0}; step<11; ++step) { orbit_view.key(0x4b,0x3c); }
+      orbit_view.draw(frame,orbit,0);
       check(backend.clipped_ground_batches>clipped_before,"camera orbit did not exercise off-screen ground sampling");
-      std::cout << "64 paused orbit views passed with " << backend.clipped_ground_batches-clipped_before << " clipped ground samples\n";
+      orbit_view.key(0x4d,0x3c); orbit_view.draw(frame,orbit,0);
+      std::cout << "2 paused orbit views passed with " << backend.clipped_ground_batches-clipped_before << " clipped ground samples\n";
       check(backend.subviews>3,"mirror and TV scenes were not rendered");
       std::cout << "18 integrated views, " << backend.subviews << " mirror/TV scene calls passed\n";
     }

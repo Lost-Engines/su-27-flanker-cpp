@@ -2073,3 +2073,26 @@ solo-aerobatic and smoke-toggle replays plus a bounded campaign replay through
 the pre-launch target-view input. The complete two-hour campaign tracks are
 checked separately from CI. Sweep results and window captures are local under
 `work/supplied-recordings/` in the analysis repository.
+
+### OpenGL CI test workload
+
+The Linux job for `8eb67cc` timed out `opengl_scene` at 30.02 seconds. The test
+had repeated its complete seven-position/three-background ground-detail matrix
+at 4K, converting and comparing both full framebuffers for each tiny batch of
+marks. It also rendered all 64 intermediate orbit frames from an interactive
+crash reproduction. These checks run in Debug with Mesa software rendering in CI.
+
+The complete matrix remains at native and mirror sizes, with one additional 4K
+case for the large-stride/off-screen-sample path: 43 full-image comparisons.
+The interpolation test counts colours inside the triangle instead of inserting
+the entire background into a set. Vsync is disabled for this test. Orbit coverage
+renders the offending pose (eleven left steps) and a following right step, with
+an assertion that the first pose includes an off-screen ground sample. The test
+flushes its existing progress output so a failure retains useful context.
+
+The 30-second test timeout is unchanged. Locally, with GCC Debug, two CPUs and
+Mesa software rendering (`LP_NUM_THREADS=2`), the revised C++ test passes in
+5.18 seconds; Release passes in 0.77 seconds. Debug builds, profiler timings and
+CI log excerpts are local intermediates under `work/opengl-ci/` in the analysis
+repository. Native image transfer, interpolation, painter ordering, clipped
+marks, subview copies, cockpit/TV modes and presentation checks are retained.

@@ -134,7 +134,10 @@ void camera_state::outside_key(uint32_t const c, int const key) {
 }
 
 std::array<int32_t, 12> camera_state::chase_target(uint32_t const c) const {
-  auto const p{u(c + 8)}, pose{p + 0x31}; auto const direction{transform(pose, vector(0x482348))}; auto pos{position(pose + 18)}; int const span{h(0x482358)};
+  // Virtual get-pose (vtable + 0x48) returns simulation state, not the
+  // extrapolated drawing pose. The player's aircraft has a separate pose.
+  auto const p{u(c + 8)}, pose{p + (u(p) == 0x45e0e8 ? 0x21cU : 0x13U)};
+  auto const direction{transform(pose, vector(0x482348))}; auto pos{position(pose + 18)}; int const span{h(0x482358)};
   for(size_t i{0}; i < 3; ++i) { pos[i] = narrow32(int64_t{pos[i]} - narrow16(direction[i] * span >> 14)); }
   pos[1] = std::max(58, pos[1]); auto const forward{vector(pose)}, up{vector(pose + 6)}, velocity{vector(p + 0x95)};
   std::array<int32_t, 12> result;
@@ -242,7 +245,7 @@ void camera_state::chase_frame(uint32_t const c) {
   auto pos{position(0x482418)}; auto const forward_long{position(0x482424)}, up_long{position(0x482430)}; vector3s forward, up;
   for(size_t i{0}; i < 3; ++i) { pos[i] >>= 3; forward[i] = narrow16(forward_long[i] >> 3); up[i] = narrow16(up_long[i] >> 3); }
   put(0x463d20, pos[1]);
-  if(h(0x462ba8)) { auto const velocity{vector(p + 0x95)}; for(size_t i{0}; i < 3; ++i) { pos[i] = narrow32(int64_t{pos[i]} + divide(narrow32(int64_t{velocity[i]} * get(0x462b98) * 16), 1000)); } }
+  if(h(0x462ba8)) { auto const type{u(p)}; auto const velocity{vector(p + (type == 0x45e0e8 || type == 0x45e710 ? 0x9bU : 0x95U))}; for(size_t i{0}; i < 3; ++i) { pos[i] = narrow32(int64_t{pos[i]} + divide(narrow32(int64_t{velocity[i]} * get(0x462b98) * 16), 1000)); } }
   commit(pos, forward, up);
 }
 

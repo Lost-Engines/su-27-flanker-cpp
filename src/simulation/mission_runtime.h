@@ -39,7 +39,8 @@ public:
   void key(uint32_t scan_code);
   void release_keys();
   void joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile);
-  void prepare_frame(int16_t milliseconds = 0);
+  void prepare_frame();
+  void prepare_frame(int16_t milliseconds);
   void prepare_cockpit();
   int speed() const;
   bool fast_forward() const;
@@ -64,6 +65,8 @@ public:
   mission saved_mission(); // Original tactical save, not a suspended-machine snapshot.
   bool replaying() const;
   bool replay_finished() const;
+  bool can_take_control() const;
+  void take_control();
   bool network_ready() const;
   void network_join_request();
   void network_update();

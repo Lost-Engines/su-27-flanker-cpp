@@ -2096,3 +2096,44 @@ Mesa software rendering (`LP_NUM_THREADS=2`), the revised C++ test passes in
 CI log excerpts are local intermediates under `work/opengl-ci/` in the analysis
 repository. Native image transfer, interpolation, painter ordering, clipped
 marks, subview copies, cockpit/TV modes and presentation checks are retained.
+
+
+## Legacy demo camera timing and taking control
+
+Sweep 2 exposed a presentation integration error: the R-77 drawing position
+updated at 16 Hz while its chase controller advanced on the 128 Hz clock.
+Within one coarse tick the displayed follow distance cycled between roughly
+2 and 67 metres. This exceeds fixed-point rounding by several orders of
+magnitude. The original compatibility timer (0x42adf2, 0x416b9a–0x416c16) uses
+a coarse camera clock with the same capped, 20 ms render-time extrapolation
+for the camera and subject. That timing is now connected to legacy recordings.
+
+The original chase target (0x42d050) obtains a simulation pose through virtual
+slot +0x48: ordinary actors return +0x13 (0x4017e0), and the player returns
++0x21c (0x4080a0). The C++ controller had used the extrapolated drawing pose
+at +0x31. Its final fractional-frame velocity also needs the aircraft getter
+(+0x9b), rather than every actor's base velocity (+0x95). Both are corrected.
+The earlier synthetic camera comparisons supplied identical simulated/drawing
+poses and a common velocity getter, leaving those distinctions untested.
+
+Twenty-four consecutive R-77 camera transitions captured from Sweep 2 now
+match the original x86 controller byte-for-byte, including nonzero
+extrapolation. All 16,000 retained camera/tower/clock comparisons still pass.
+The existing view-flow test adds 148 actual R-77 chase samples and requires an
+identical relative camera/subject position within each coarse tick.
+
+Escape during playback follows 0x43827e: the original asks “Do you want to take
+control?” (0x424380, text at 0x464170). Yes closes playback through 0x437de0;
+No resumes the demo. The portable frontend now presents that question instead
+of the ordinary interrupt dialog. Ctrl+Q retains the interrupt menu. Takeover
+keeps the world, clock, camera, controls, terrain and recorded physics version.
+Network recordings are excluded. A new FM15 input stream cannot describe the
+already-played legacy segment, so recording export is disabled after takeover;
+tactical situation saving remains available.
+
+Regression checks exercise the prompt request, declining/resuming, takeover
+continuity, preserved throttle/version, live steering and tactical saving.
+A private Xvfb application test presses Escape/No, then Escape/Yes, checks the
+recording/paused window-title transitions, and closes cleanly. All sixteen
+CTest checks pass. Captures, exact state dumps and diagnostic programs are local
+intermediates under `work/sweep-visuals/` in the analysis repository.

@@ -87,6 +87,9 @@ void mission_runtime::implementation::populate(bool const client) {
   if(playback) {
     version = 0; for(size_t j{0}; j < 4; ++j) { version |= uint32_t{static_cast<uint8_t>(scenario.format.at(j))} << (8 * j); }
   }
+  // 0x42adf2: older recordings use the coarse camera clock and render-time
+  // extrapolation, rather than advancing the camera between stationary poses.
+  e.put<uint8_t>(0x462b9c,version < 0x35314d46);
   e.put<uint32_t>(0x4643f8,version); if(!client) { initialise_mission_rules(e); } start_tick = e.get<uint32_t>(0x462b70);
   if(playback) { e.put<uint16_t>(0x464404,e.get<uint16_t>(0x464404) | 1); }
   // 0x42ac20 dispatches records in file order. Aircraft can launch immediately,
@@ -212,9 +215,25 @@ mission_runtime::~mission_runtime() = default;
 debrief_log const &mission_runtime::debrief() const { return state->flight_log; }
 bool mission_runtime::replaying() const { return state->playback.has_value(); }
 bool mission_runtime::replay_finished() const { return state->playback_complete; }
+bool mission_runtime::can_take_control() const {
+  return state->playback && !state->playback_complete && !state->scenario.network_slot && !state->playback->has_network_packets();
+}
+void mission_runtime::take_control() {
+  if(!can_take_control()) { throw format_error{"this recording cannot be taken over"}; }
+  auto &s{*state}; auto &e{s.e};
+  // 0x437de0 closes playback without reloading the mission or changing its
+  // recorded physics version. Keep the current controls and selected view.
+  e.put<uint16_t>(0x464404,(e.get<uint16_t>(0x464404) & 0x1000) ? 0x1001 : 0);
+  s.playback.reset(); s.host_modifiers = 0; s.keys.release_all(); s.read_input();
+  s.input.pitch = e.get<int16_t>(0x462a34); s.input.roll = e.get<int16_t>(0x462a36); s.input.rudder = e.get<int16_t>(0x462a38);
+  // A fresh FM15 input stream cannot reproduce the already-played legacy
+  // segment. Tactical situation saves remain available after takeover.
+  s.recording_interrupted = true; resume();
+}
+
 bool mission_runtime::can_save_recording() const { return !state->recording_interrupted; }
 mission mission_runtime::recorded_mission() const {
-  if(!can_save_recording()) { throw format_error{"the original recording format does not capture aircraft recovery; save a situation instead"}; }
+  if(!can_save_recording()) { throw format_error{"this flight cannot be exported as a new recording; save a situation instead"}; }
   auto result{state->scenario};
   if(!state->playback) { result.format = "FM15"; result.recording_source.clear(); result.recording = state->recorder.finish(); if(state->online) { result.network_slot = state->online->slot; } }
   return result;
@@ -242,6 +261,15 @@ void mission_runtime::key(uint32_t const raw) {
   }
 }
 bool mission_runtime::player_crashed() const { return player_present() && !(state->e.get<uint32_t>(detail::player_aircraft::address + 0x87) & 0x8000); }
+void mission_runtime::prepare_frame() {
+  int16_t milliseconds{0};
+  if(state->e.get<uint8_t>(0x462b9c) && ticks() > 0) {
+    // The original compatibility timer clamps extrapolation to 20 ms (416bf9).
+    milliseconds = static_cast<int16_t>(std::min(20,int(state->fine ? state->fine : 8)*1000/128));
+  }
+  prepare_frame(milliseconds);
+}
+
 void mission_runtime::prepare_frame(int16_t const milliseconds) {
   auto &e{state->e};
   // 0x44bd8a: once the followed pilot/aircraft is gone, F1 becomes Outside.
@@ -250,6 +278,7 @@ void mission_runtime::prepare_frame(int16_t const milliseconds) {
     e.put<uint32_t>(0x465978,0x484dc0);
     if(e.get<uint32_t>(0x46596c) == 0x51ae94) { e.put<uint32_t>(0x46596c,0x484dc0); state->keys.switch_camera(); }
   }
+  e.put(0x462b98,milliseconds);
   detail::prepare_presentation(e,milliseconds);
 }
 void mission_runtime::prepare_cockpit() {

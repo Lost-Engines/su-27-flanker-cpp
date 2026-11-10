@@ -149,7 +149,9 @@ void flight_view::update_camera(flight::player_telemetry const &p, int32_t const
     c.put<uint32_t>(subject_address + 0x87, p.visuals.actor_flags | 0x8000); c.put<uint8_t>(subject_address + 18, p.visuals.side);
   }
   c.put<uint8_t>(0x4643fc, p.visuals.side); c.put(0x462b70, tick);
-  c.put(0x462b90, sub_tick ? tick - 1 : tick); c.put(0x462b94, sub_tick);
+  bool const compatibility{world && world->get<uint8_t>(0x462b9c)};
+  c.put(0x462b90, compatibility || sub_tick ? tick - 1 : tick); c.put(0x462b94, compatibility ? 0 : sub_tick);
+  if(world) { c.put(0x462b98,world->get(0x462b98)); c.put<int16_t>(0x462ba8,world->get<int16_t>(0x462ba8)); }
   auto const address{controller()}; c.put<uint32_t>(0x462da0,selection_modifiers);
   auto const command{[&](int code) {
     if(chase_camera()) { c.chase_key(address, code); }

@@ -220,8 +220,13 @@ int main(int const argc, char const *const *const argv) {
   }};
   if(command_network) { launch_network(*command_network); }
   start_audio();
-  bool exit_menu{false}, debrief_from_planner{false};
+  bool exit_menu{false}, takeover_prompt{false}, debrief_from_planner{false};
   flanker::gui::dialog interrupt_dialog{data.editor_ui,100135};
+  flanker::gui::dialog_definition takeover_definition;
+  takeover_definition.title = "Flanker"; takeover_definition.bounds = {0,0,240,70};
+  takeover_definition.controls = {{0x50000000,{12,12,216,20},65535,"#130","Do you want to take control?"},
+    {0x50010001,{52,43,50,14},1,"#128","Yes"},{0x50010000,{138,43,50,14},2,"#128","No"}};
+  flanker::gui::dialog takeover_dialog{std::move(takeover_definition)};
   double accumulated{0};
   double camera_pitch{-1000}, camera_yaw{0};
   flanker::model_renderer renderer{data, {}};
@@ -309,7 +314,16 @@ int main(int const argc, char const *const *const argv) {
       if(runtime->player_crashed() && display.pressed(GLFW_KEY_ESCAPE)) {
         disconnect(); browsing = true; exit_menu = false; audio.reset(); display.capture(false); continue;
       }
-      if(exit_menu) {
+      if(exit_menu && takeover_prompt) {
+        auto const control{takeover_dialog.update(flanker::gui::input::read(display))};
+        if(control.activated == 1 || display.pressed(GLFW_KEY_Y)) {
+          runtime->take_control(); takeover_prompt = exit_menu = false; accumulated = 0; previous = glfwGetTime(); continue;
+        }
+        if(control.activated == 2 || display.pressed(GLFW_KEY_N)) {
+          runtime->resume(); takeover_prompt = exit_menu = false; accumulated = 0; previous = glfwGetTime(); continue;
+        }
+        accumulated = 0;
+      } else if(exit_menu) {
         interrupt_dialog.get(1026).enabled = !runtime->replaying() && !peer && !network_ended;
         interrupt_dialog.get(1015).enabled = runtime->can_recover() && !peer;
         interrupt_dialog.get(2).enabled = !network_ended && !runtime->replay_finished();
@@ -341,7 +355,10 @@ int main(int const argc, char const *const *const argv) {
         runtime->joystick(glfwGetWindowAttrib(display.get(),GLFW_FOCUSED) ? flanker::sample_joystick(settings) : std::nullopt,settings.profile());
         for(auto const &event : display.keys) {
           if(event.key == GLFW_KEY_PAUSE) { if(event.action == GLFW_PRESS) { runtime->pause(); } continue; }
-          if(auto const code = flanker::flight_key_code(event.key)) { runtime->key(*code | (event.action == GLFW_RELEASE ? 128U : 0U)); }
+          if(auto const code = flanker::flight_key_code(event.key)) {
+            if(event.action != GLFW_RELEASE && *code == 1 && runtime->can_take_control()) { takeover_prompt = true; takeover_dialog.set_focus(1); }
+            runtime->key(*code | (event.action == GLFW_RELEASE ? 128U : 0U));
+          }
         }
         if(display.focus_lost) { runtime->release_keys(); }
         if(runtime->world().get(0x47bac0) == 7) { exit_menu = true; runtime->release_keys(); accumulated = 0; if(peer) { runtime->resume(); } }
@@ -380,10 +397,10 @@ int main(int const argc, char const *const *const argv) {
       flight->draw(frame,*runtime);
       if(exit_menu) {
         // Keep the flight palette intact; only the dialog rectangle uses UI colours.
-        flanker::framebuffer overlay; flanker::gui::painter paint{overlay}; interrupt_dialog.draw(paint);
+        flanker::framebuffer overlay; flanker::gui::painter paint{overlay}; auto const &dialog{takeover_prompt ? takeover_dialog : interrupt_dialog}; dialog.draw(paint);
         auto const colours{flanker::gui::palette(data.palette)}; auto const pixels{overlay.rgba(colours)};
         frame.colour_pixels.resize(frame.pixels.size()); frame.colour_coverage.resize(frame.pixels.size());
-        auto const box{interrupt_dialog.area};
+        auto const box{dialog.area};
         for(int y{box.y}; y < box.y+box.height; ++y) { for(int x{box.x}; x < box.x+box.width; ++x) { size_t const at{static_cast<size_t>(y*640+x)}; frame.colour_pixels[at] = pixels[at]; frame.colour_coverage[at] = 1; } }
         if(!flight_notice.empty()) { font.draw(frame,8,464,flight_notice,15); }
       }

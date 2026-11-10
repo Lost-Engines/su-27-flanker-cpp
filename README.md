@@ -136,6 +136,11 @@ missions** from the file type list and choose **Run**, or open one and choose
 **Flight → Play** (Ctrl+Y). They include airmanship, solo and formation aerobatics,
 and weapons demonstrations. You can change views during playback.
 
+Press **Escape** during a single-player demo to take control. Choose **Yes** to
+continue flying from its current state, or **No** to keep watching. **Ctrl+Q**
+opens the flight menu. After takeover, you can save a situation; exporting a new
+recording is unavailable.
+
 Launch a specific demo directly by its bundled filename:
 
 ```sh

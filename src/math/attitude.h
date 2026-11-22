@@ -28,7 +28,9 @@ template<typename basis_type>
 basis_type transpose(basis_type const &basis) {
   basis_type result;
   for(size_t i{0}; i < 3; ++i) {
-    for(size_t j{0}; j < 3; ++j) { result[i][j] = basis[j][i]; }
+    for(size_t j{0}; j < 3; ++j) {
+      result[i][j] = basis[j][i];
+    }
   }
   return result;
 }

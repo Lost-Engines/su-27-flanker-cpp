@@ -9,7 +9,15 @@ namespace flanker::instruments {
 
 using point = std::array<int32_t, 2>;
 using rectangle = std::array<int32_t, 4>;
-enum class command_kind { line, bitmap, text, polygon, image, polyline, world };
+enum class command_kind {
+  line,
+  bitmap,
+  text,
+  polygon,
+  image,
+  polyline,
+  world
+};
 
 struct command {
   command_kind kind{command_kind::line};

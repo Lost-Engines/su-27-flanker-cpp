@@ -11,7 +11,18 @@
 
 namespace flanker {
 
-enum class flight_camera { cockpit, outside, tower, chase, ground, stores, stores_chase, ships, tactical_map, launch_clock };
+enum class flight_camera {
+  cockpit,
+  outside,
+  tower,
+  chase,
+  ground,
+  stores,
+  stores_chase,
+  ships,
+  tactical_map,
+  launch_clock
+};
 
 class flight_view {
 public:
@@ -22,7 +33,7 @@ public:
   void key(int scan_code, uint32_t modifiers = 0);
   flight_camera selected() const;
   void event(simulation::runtime_event const &event);
-  void click(simulation::mission_runtime &mission,int x,int y);
+  void click(simulation::mission_runtime &mission, int x, int y);
   std::array<rgb, 256> const &palette() const;
   void draw(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick = 0);
   void draw(framebuffer &target, simulation::mission_runtime &mission);
@@ -49,7 +60,7 @@ private:
   void draw_scene(framebuffer &target, flight::player_telemetry const &player, int32_t tick, unsigned sub_tick, simulation::mission_runtime *mission);
   void camera_world(simulation::detail::world_state const &world);
   uint32_t followed_actor{subject_address};
-  void status_strip(framebuffer &target,int32_t tick) const;
+  void status_strip(framebuffer &target, int32_t tick) const;
   editor_catalog catalogue;
   bitmap_font status_font;
   cockpit_renderer cockpit;

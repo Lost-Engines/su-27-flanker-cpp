@@ -65,9 +65,12 @@ basis3s identity_basis() {
 
 void rotate(basis3s &basis, size_t const axis, int32_t const angle, sine_table const &table) {
   /// The original rounds each product before adding the rotation terms.
-  int32_t const s{sine(angle, table)}, c{sine(angle + 0x1000, table)};
-  size_t const a{(axis + 1) % 3}, b{(axis + 2) % 3};
-  auto const left{basis[a]}, right{basis[b]};
+  int32_t const s{sine(angle, table)};
+  int32_t const c{sine(angle + 0x1000, table)};
+  size_t const a{(axis + 1) % 3};
+  size_t const b{(axis + 2) % 3};
+  auto const left{basis[a]};
+  auto const right{basis[b]};
   for(size_t i{0}; i < 3; ++i) {
     basis[a][i] = narrow16((left[i] * c >> 14) + (right[i] * s >> 14));
     basis[b][i] = narrow16((right[i] * c >> 14) - (left[i] * s >> 14));

@@ -40,12 +40,18 @@ materials::materials(data_tables const &image) {
 }
 
 void materials::remap(data_tables const &image, uint32_t mapping_address, uint32_t gains_address) {
-  if(!mapping_address) { mapping_address = 0x4647e0; }
-  auto const bytes{image.read(mapping_address,32)}; std::copy(bytes.begin(),bytes.end(),mapping.begin());
+  if(!mapping_address) {
+    mapping_address = 0x4647e0;
+  }
+  auto const bytes{image.read(mapping_address, 32)};
+  std::copy(bytes.begin(), bytes.end(), mapping.begin());
   shade_gains.reset();
-  if(mapping_address == 0x4647e0) { return; }
-  auto const gains{image.read(gains_address,32)}; shade_gains.emplace();
-  std::copy(gains.begin(),gains.end(),shade_gains->begin());
+  if(mapping_address == 0x4647e0) {
+    return;
+  }
+  auto const gains{image.read(gains_address, 32)};
+  shade_gains.emplace();
+  std::copy(gains.begin(), gains.end(), shade_gains->begin());
   // Five-bit family indices can reach the pointers after the sixteen-byte table.
   // Read a bounded window and supply the original active pointer values.
   for(uint32_t i{0}; i < shade_gains->size(); ++i) {
@@ -59,11 +65,13 @@ void materials::remap(data_tables const &image, uint32_t mapping_address, uint32
 
 uint8_t materials::shade(uint8_t family, int16_t brightness) const {
   if(shade_gains) {
-    if(family >= shade_gains->size()) { throw format_error{"TV shade family outside the original five-bit lookup"}; }
+    if(family >= shade_gains->size()) {
+      throw format_error{"TV shade family outside the original five-bit lookup"};
+    }
     brightness = narrow16(int32_t{shade_gains->at(family)} * 64 * brightness >> 14);
     family = mapping.at(family);
   }
-  return shade_palette(family,brightness,base);
+  return shade_palette(family, brightness, base);
 }
 
 uint8_t materials::flat(uint16_t const material, int16_t const ambient) const {
@@ -72,7 +80,7 @@ uint8_t materials::flat(uint16_t const material, int16_t const ambient) const {
   if((material & 16) || level == 0) {
     return static_cast<uint8_t>(family + base);
   }
-  return shade(family,narrow16(ambient * level >> 14));
+  return shade(family, narrow16(ambient * level >> 14));
 }
 
 uint8_t materials::normal(uint16_t const material, view_context const &view, basis3s const &basis, vector3s const &normal) const {
@@ -97,17 +105,20 @@ uint8_t materials::normal(uint16_t const material, view_context const &view, bas
     level = levels[material & 15];
     family = families[material & 15];
   }
-  return shade(static_cast<uint8_t>(family),narrow16(brightness * level >> 14));
+  return shade(static_cast<uint8_t>(family), narrow16(brightness * level >> 14));
 }
 
 void set_projection(view_context &view, point2s const viewport, vector3s const frustum) {
   if(viewport[0] <= 0 || viewport[1] <= 0 || frustum[0] <= 0 || frustum[1] <= 0 || frustum[2] <= 0) {
     throw std::invalid_argument{"projection dimensions must be positive"};
   }
-  int32_t const near{std::min(frustum[0],frustum[1]) * 16384};
-  view.viewport_size = viewport; view.frustum = frustum;
-  view.centre = {narrow16(viewport[0] / 2 + 1),narrow16(viewport[1] / 2 + 1)};
-  for(size_t i{0}; i < 3; ++i) { view.scales[i] = narrow16(divide(near,frustum[i])); }
+  int32_t const near{std::min(frustum[0], frustum[1]) * 16384};
+  view.viewport_size = viewport;
+  view.frustum = frustum;
+  view.centre = {narrow16(viewport[0] / 2 + 1), narrow16(viewport[1] / 2 + 1)};
+  for(size_t i{0}; i < 3; ++i) {
+    view.scales[i] = narrow16(divide(near, frustum[i]));
+  }
 }
 
 prepared_model prepare(model_transform const &model, view_context const &view, int16_t const coordinate_shift) {
@@ -185,7 +196,9 @@ std::vector<clip_point> project_vertices(prepared_model &model, std::span<vector
     clip_point output;
     if(model.fast) {
       auto const z{narrow16((dot[2] >> 14) + model.projected_position[2])};
-      if(z < 2) { return clipped_projection(); }
+      if(z < 2) {
+        return clipped_projection();
+      }
       for(size_t i{0}; i < 2; ++i) {
         int32_t const value{divide(narrow32(int64_t{dot[i]} + model.projected_position[i]), z)};
         if(value < -32767 || value > 32767) {

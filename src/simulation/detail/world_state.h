@@ -27,16 +27,16 @@ public:
   std::function<void(uint32_t, actor_event const &)> dispatch_event;
 
   // Original network side effects; absent interfaces fail only when used.
-  std::function<void(uint32_t)> send_created_actor = [](uint32_t){ throw format_error{"actor creation transport is not connected"}; };
-  std::function<void(uint16_t)> send_removed_actor = [](uint16_t){ throw format_error{"actor removal transport is not connected"}; };
-  std::function<void(actor_event const &,bool)> send_event = [](auto const &,bool){ throw format_error{"actor event transport is not connected"}; };
+  std::function<void(uint32_t)> send_created_actor = [](uint32_t){throw format_error{"actor creation transport is not connected"};};
+  std::function<void(uint16_t)> send_removed_actor = [](uint16_t){throw format_error{"actor removal transport is not connected"};};
+  std::function<void(actor_event const &, bool)> send_event = [](auto const &, bool){throw format_error{"actor event transport is not connected"};};
 
   static uint8_t bucket(int16_t identifier);
   void reference(uint32_t address, uint32_t value);
   uint32_t find(int16_t identifier) const;
   uint32_t next_actor(uint32_t &cursor, uint32_t mask) const;
   void register_actor(uint32_t actor);
-  void register_remote_actor(uint32_t actor,uint16_t identifier);
+  void register_remote_actor(uint32_t actor, uint16_t identifier);
   void remove_actor(uint32_t actor);
   void deactivate(uint32_t actor);
   uint32_t enqueue(actor_event const &event);
@@ -44,7 +44,7 @@ public:
   void main_tick(uint32_t guard_address);
   int32_t ownership_check(uint32_t task);
 private:
-  void insert_actor(uint32_t actor,std::optional<uint16_t> identifier);
+  void insert_actor(uint32_t actor, std::optional<uint16_t> identifier);
   uint32_t next_address{0x20000000};
   uint32_t u(uint32_t address) const {
     return get<uint32_t>(address);

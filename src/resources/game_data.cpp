@@ -2,16 +2,31 @@
 #include <sstream>
 
 namespace flanker {
-game_data::game_data(std::filesystem::path const &directory,bool const legacy_terrain,bool const alternate_terrain)
-  : image{directory / "tables/flight.tbl"}, editor_image{directory / "tables/editor.tbl"}, editor_ui{read_file(directory / "editor/ui.bin")},
-    model_resources{directory / "models"}, terrain_resources{directory / (legacy_terrain ? "terrain_legacy" : "terrain")},
-    cockpit_resources{directory / "cockpit"}, asset_root{directory}, legacy_terrain{legacy_terrain}, alternate_terrain{alternate_terrain} {
+game_data::game_data(std::filesystem::path const &directory, bool const legacy_terrain, bool const alternate_terrain)
+  : image{directory / "tables/flight.tbl"},
+    editor_image{directory / "tables/editor.tbl"},
+    editor_ui{read_file(directory / "editor/ui.bin")},
+    model_resources{directory / "models"},
+    terrain_resources{directory / (legacy_terrain ? "terrain_legacy" : "terrain")},
+    cockpit_resources{directory / "cockpit"},
+    asset_root{directory},
+    legacy_terrain{legacy_terrain},
+    alternate_terrain{alternate_terrain} {
   auto const text{read_file(directory / "editor/tech.dat")};
-  std::istringstream information{std::string{text.begin(),text.end()}}; std::string line; int index{};
-  while(std::getline(information,line)) {
-    if(!line.empty() && line.back() == '\r') { line.pop_back(); }
-    if(line.starts_with('#')) { std::istringstream header{line.substr(1)}; header >> index; } else if(index > 0 && index < 363) {
-      for(char c : line) { editor_information[index] += c == '\t' ? "  " : std::string(1,c); }
+  std::istringstream information{std::string{text.begin(), text.end()}};
+  std::string line;
+  int index{0};
+  while(std::getline(information, line)) {
+    if(!line.empty() && line.back() == '\r') {
+      line.pop_back();
+    }
+    if(line.starts_with('#')) {
+      std::istringstream header{line.substr(1)};
+      header >> index;
+    } else if(index > 0 && index < 363) {
+      for(char c : line) {
+        editor_information[index] += c == '\t' ? "  " : std::string(1, c);
+      }
       editor_information[index] += '\n';
     }
   }
@@ -22,7 +37,7 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
   }
   for(auto const &[name, data] : terrain_resources.members()) {
     if(name.ends_with(".map")) {
-      terrain.emplace(name, decode_terrain(data, name,alternate_terrain));
+      terrain.emplace(name, decode_terrain(data, name, alternate_terrain));
     }
   }
   auto const &raw{model_resources.at("shplib.bin")};
@@ -37,7 +52,9 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
     if(models.contains(name)) {
       registry.emplace(static_cast<uint16_t>(i + 1), name);
       auto &entry{metadata.at(i + 1)};
-      for(size_t j{0}; j < 3; ++j) { entry.extents[j] = records.read<int16_t>(i * 29 + 9 + j * 2); }
+      for(size_t j{0}; j < 3; ++j) {
+        entry.extents[j] = records.read<int16_t>(i * 29 + 9 + j * 2);
+      }
       entry.radius = records.read<int16_t>(i * 29 + 15);
       entry.field_02 = records.read<int16_t>(i * 29 + 17);
       entry.maximum_distance = records.read<int16_t>(i * 29 + 19);
@@ -58,18 +75,29 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
   }
   map_colours = palette;
   auto const map_rgb{read_file(directory / "tables/map_palette.rgb")};
-  if(map_rgb.size() != 76 * 3) { throw format_error{"incorrect map palette size"}; }
+  if(map_rgb.size() != 76 * 3) {
+    throw format_error{"incorrect map palette size"};
+  }
   for(size_t i{0}; i < 76; ++i) {
     map_colours[160 + i] = {map_rgb[i * 3], map_rgb[i * 3 + 1], map_rgb[i * 3 + 2]};
   }
 }
 
 void game_data::select_terrain(bool const legacy, bool const alternate) {
-  if(legacy == legacy_terrain && alternate == alternate_terrain) { return; }
+  if(legacy == legacy_terrain && alternate == alternate_terrain) {
+    return;
+  }
   resource_bank replacement{asset_root / (legacy ? "terrain_legacy" : "terrain")};
-  std::map<std::string,terrain_tile> decoded;
-  for(auto const &[name,raw] : replacement.members()) { if(name.ends_with(".map")) { decoded.emplace(name,decode_terrain(raw,name,alternate)); } }
-  terrain_resources = std::move(replacement); terrain = std::move(decoded); legacy_terrain = legacy; alternate_terrain = alternate;
+  std::map<std::string, terrain_tile> decoded;
+  for(auto const &[name, raw] : replacement.members()) {
+    if(name.ends_with(".map")) {
+      decoded.emplace(name, decode_terrain(raw, name, alternate));
+    }
+  }
+  terrain_resources = std::move(replacement);
+  terrain = std::move(decoded);
+  legacy_terrain = legacy;
+  alternate_terrain = alternate;
 }
 
 } // namespace flanker

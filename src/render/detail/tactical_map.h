@@ -13,8 +13,8 @@ public:
   explicit tactical_map_state(address_space &state);
   void reset();
   void key(int scan_code);
-  void click(int x,int y);
-  std::optional<std::array<int32_t,4>> marker(uint32_t actor,uint32_t type);
+  void click(int x, int y);
+  std::optional<std::array<int32_t, 4>> marker(uint32_t actor, uint32_t type);
   std::vector<uint32_t> visible(std::function<uint32_t(int16_t)> const &lookup) const;
 private:
   address_space &e;

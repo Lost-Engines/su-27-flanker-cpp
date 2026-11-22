@@ -6,8 +6,10 @@ namespace flanker::simulation::detail {
 
 class shape_effect {
 public:
-  shape_effect(world_state &world, uint32_t actor) : e{world}, a{actor} {}
-  std::function<int32_t(uint16_t)> random = [](uint16_t)->int32_t { throw format_error{"effect random source is not connected"}; };
+  shape_effect(world_state &world, uint32_t actor)
+    : e{world},
+      a{actor} {}
+  std::function<int32_t(uint16_t)> random = [](uint16_t)->int32_t {throw format_error{"effect random source is not connected"};};
   void initialise(effect_request const &request);
   int32_t tick();
   void render_state(uint32_t state) const;
@@ -18,7 +20,9 @@ private:
 
 class blast_actor {
 public:
-  blast_actor(world_state &world, uint32_t actor) : e{world}, a{actor} {}
+  blast_actor(world_state &world, uint32_t actor)
+    : e{world},
+      a{actor} {}
   void initialise(uint32_t parent, int16_t radius);
   void initialise(vector3i const &position, int16_t radius, int32_t age);
   int32_t tick();
@@ -29,7 +33,9 @@ private:
 
 class trail_actor {
 public:
-  trail_actor(world_state &world, uint32_t actor) : e{world}, a{actor} {}
+  trail_actor(world_state &world, uint32_t actor)
+    : e{world},
+      a{actor} {}
   void initialise(uint32_t parent, uint8_t colour, uint8_t width, int32_t extent, uint8_t flags, std::optional<vector3s> offset = {});
   void rebase();
   int32_t tick();

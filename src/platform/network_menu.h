@@ -6,7 +6,11 @@
 namespace flanker {
 class network_menu {
 public:
-  enum class action { none, connect, cancel };
+  enum class action {
+    none,
+    connect,
+    cancel
+  };
   explicit network_menu(game_data const &data);
   auto update(window const &input)->action;
   void draw(framebuffer &target) const;

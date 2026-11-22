@@ -50,7 +50,14 @@ struct prepared_model {
   bool fast{false};
 };
 
-enum class drawing_kind { fill, line, sprite, point, ground_detail, image };
+enum class drawing_kind {
+  fill,
+  line,
+  sprite,
+  point,
+  ground_detail,
+  image
+};
 
 struct draw_command {
   drawing_kind kind{drawing_kind::fill};

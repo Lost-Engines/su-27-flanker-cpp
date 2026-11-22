@@ -14,8 +14,10 @@ public:
 
 private:
   struct section {
-    uint32_t address{}, extent{}, stored{};
-    size_t offset{};
+    uint32_t address{0};
+    uint32_t extent{0};
+    uint32_t stored{0};
+    size_t offset{0};
   };
   bytes data;
   std::vector<section> sections;

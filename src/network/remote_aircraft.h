@@ -5,7 +5,9 @@ namespace flanker::network {
 
 class remote_aircraft {
 public:
-  remote_aircraft(simulation::detail::world_state &world,uint32_t address) : e{world},a{address} {}
+  remote_aircraft(simulation::detail::world_state &world, uint32_t address)
+    : e{world},
+      a{address} {}
   void initialise();
   int32_t tick();
   void move(bool fine = true);

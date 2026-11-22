@@ -6,7 +6,8 @@
 namespace flanker {
 
 binary_view::binary_view(std::span<uint8_t const> const data, std::string name)
-  : data{data}, name{std::move(name)} {
+  : data{data},
+    name{std::move(name)} {
 }
 
 size_t binary_view::size() const {

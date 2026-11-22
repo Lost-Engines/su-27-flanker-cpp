@@ -7,7 +7,7 @@ namespace flanker {
 /// Native 11,025-Hz unsigned mono blocks, converted by the host audio backend.
 class audio_output {
 public:
-  explicit audio_output(game_data const &data, bool null_device = false,int options = 0);
+  explicit audio_output(game_data const &data, bool null_device = false, int options = 0);
   uint64_t mixed_blocks() const;
   void options(int mode);
   int options() const;

@@ -12,7 +12,18 @@
 namespace flanker::simulation {
 
 struct runtime_event {
-  enum class kind { sound, sound_start, camera, contact, log, blast, crater, feedback, camera_input, settings };
+  enum class kind {
+    sound,
+    sound_start,
+    camera,
+    contact,
+    log,
+    blast,
+    crater,
+    feedback,
+    camera_input,
+    settings
+  };
   kind type;
   int32_t tick{0};
   std::array<int32_t, 8> values{};
@@ -30,7 +41,7 @@ struct mission_network {
 /// Shared mission simulation. Presentation consumes events without advancing time.
 class mission_runtime {
 public:
-  mission_runtime(game_data const &data, mission const &scenario,bool replay = false,uint8_t detail = 3,std::optional<mission_network> online = {});
+  mission_runtime(game_data const &data, mission const &scenario, bool replay = false, uint8_t detail = 3, std::optional<mission_network> online = {});
   ~mission_runtime();
   mission_runtime(mission_runtime const &) = delete;
   mission_runtime &operator=(mission_runtime const &) = delete;
@@ -38,7 +49,7 @@ public:
   void step();                                                                 // One 1/128-second movement step; actors update every eight steps.
   void key(uint32_t scan_code);
   void release_keys();
-  void joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile);
+  void joystick(std::optional<flight::joystick_sample> sample, flight::joystick_profile const &profile);
   void prepare_frame();
   void prepare_frame(int16_t milliseconds);
   void prepare_cockpit();
@@ -71,7 +82,7 @@ public:
   void network_join_request();
   void network_update();
   void network_advance();                                                      // Advance to the synchronised clock, with bounded catch-up.
-  void network_receive(uint8_t sender,std::span<uint8_t const> payload);
+  void network_receive(uint8_t sender, std::span<uint8_t const> payload);
   void network_leave();
 private:
   friend struct mission_probe;

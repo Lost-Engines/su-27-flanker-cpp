@@ -9,10 +9,14 @@ namespace {
 template<typename table_type>
 size_t segment(table_type const &table, int32_t const value, size_t index) {
   while(value < table.at(index)[0]) {
-    if(index == 0) { throw format_error{"value below original coefficient table"}; }
+    if(index == 0) {
+      throw format_error{"value below original coefficient table"};
+    }
     --index;
   }
-  while(table.at(index + 1)[0] < value) { ++index; }
+  while(table.at(index + 1)[0] < value) {
+    ++index;
+  }
   return index;
 }
 
@@ -21,7 +25,9 @@ void read_table(table_type &table, data_tables const &image, uint32_t const addr
   auto const raw{image.read(address, table.size() * table[0].size() * 4)};
   binary_reader reader{binary_view{raw}};
   for(auto &row : table) {
-    for(auto &value : row) { value = reader.read<int32_t>(); }
+    for(auto &value : row) {
+      value = reader.read<int32_t>();
+    }
   }
 }
 
@@ -40,15 +46,19 @@ aerodynamic_result aerodynamic_coefficients(engine_tables const &tables, int32_t
   auto const &q{tables.aerodynamic_secondary[segments[1]]};
   int32_t const delta{mach - p[0]};
   /// Both interpolations use the primary grid's origin, including the original mismatch.
-  auto const interpolate{[delta](int32_t const base, int32_t const slope) {
-    return narrow32(int64_t{base} + (narrow32(int64_t{slope} * delta) >> 12));
-  }};
+  auto const interpolate {
+    [delta](int32_t const base, int32_t const slope) {
+      return narrow32(int64_t{base} + (narrow32(int64_t{slope} * delta) >> 12));
+    }
+  }
+  ;
   return {{interpolate(p[1], p[2]), interpolate(p[5], p[6]), interpolate(p[3], p[4]), interpolate(q[1], q[2]), interpolate(q[3], q[4])}, segments};
 }
 
 int32_t engines::limits_and_fuel(engine_tables const &tables, int32_t const mach, int32_t const altitude_metres, weather_words const &weather) {
   if(fuel < 1) {
-    dry_limit = 0; wet_limit = 0;
+    dry_limit = 0;
+    wet_limit = 0;
     return 0;
   }
   segment_index = segment(tables.thrust, mach, segment_index);
@@ -72,14 +82,16 @@ int32_t engines::limits_and_fuel(engine_tables const &tables, int32_t const mach
 }
 
 bool engines::running_tick(size_t const index, int32_t const throttle, int32_t const home_distance) {
-  int32_t target_rpm{0}, target_thrust{0};
+  int32_t target_rpm{0};
+  int32_t target_thrust{0};
   if(throttle < 819) {
     target_rpm = 2700;
   } else if(throttle < 3560) {
     target_rpm = 2700 + divide(throttle * 1396, 3560);
     target_thrust = divide(int64_t{dry_limit} * throttle, 3560);
   } else if(throttle < 3750) {
-    target_rpm = 4096; target_thrust = dry_limit;
+    target_rpm = 4096;
+    target_thrust = dry_limit;
   } else {
     target_rpm = divide(shift_left(throttle, 12), 3560);
     target_thrust = divide(int64_t{wet_limit} * throttle, 4096);
@@ -96,9 +108,13 @@ bool engines::running_tick(size_t const index, int32_t const throttle, int32_t c
   temperature[index] = ((std::min(4096, rpm[index]) - 2700) >> 2) + 320;
   bool warning{false};
   if(fuel <= 0) {
-    running[index] = false; fuel = 0; thrust[index] = 0; flags = (flags & ~0x600U) | 0x40;
+    running[index] = false;
+    fuel = 0;
+    thrust[index] = 0;
+    flags = (flags & ~0x600U) | 0x40;
   } else if((fuel >> 11) - (home_distance >> 15) - 400 < 0) {
-    warning = !(flags & 0x40); flags |= 0x40;
+    warning = !(flags & 0x40);
+    flags |= 0x40;
   } else {
     flags &= ~0x40U;
   }

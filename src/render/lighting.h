@@ -40,8 +40,15 @@ public:
 
 private:
   game_data const &data;
-  struct endpoint { int32_t tick; std::string name; };
-  struct interval { int32_t start; int32_t end; uint16_t flags; };
+  struct endpoint {
+    int32_t tick;
+    std::string name;
+  };
+  struct interval {
+    int32_t start;
+    int32_t end;
+    uint16_t flags;
+  };
   std::array<endpoint, 19> times;
   std::vector<interval> intervals;
   std::array<int32_t, 4> daylight;

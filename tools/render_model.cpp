@@ -14,7 +14,8 @@ int main(int const argc, char const *const *const argv) {
   }
   try {
     flanker::game_data const data{argv[1]};
-    bool shadows{false}, all{false};
+    bool shadows{false};
+    bool all{false};
     for(int i{4}; i < argc; ++i) {
       shadows |= std::string{argv[i]} == "--shadow";
       all |= std::string{argv[i]} == "--all";
@@ -43,16 +44,21 @@ int main(int const argc, char const *const *const argv) {
       std::array<int16_t, 256> parameters{};
       auto const &defaults{model.nodes.at(0).parameters};
       std::copy_n(defaults.begin(), std::min(defaults.size(), parameters.size()), parameters.begin());
-      parameters[0] = 64; parameters[1] = 32; parameters[2] = 48; parameters[3] = 1;
+      parameters[0] = 64;
+      parameters[1] = 32;
+      parameters[2] = 48;
+      parameters[3] = 1;
       renderer.draw(name, transform, parameters, 0, true);
       flanker::framebuffer frame;
-      frame.clear(8); frame.draw(renderer.commands);
+      frame.clear(8);
+      frame.draw(renderer.commands);
       std::filesystem::path path{argv[3]};
       if(all) {
         path = path.parent_path() / (name + ".ppm");
       }
       frame.save_ppm(path, data.palette);
-      path.replace_extension("raw"); frame.save_indices(path);
+      path.replace_extension("raw");
+      frame.save_indices(path);
       std::cout << name << ": " << renderer.commands.size() << " drawing commands\n";
     }
   } catch(std::exception const &error) {

@@ -25,8 +25,10 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
   node.stored_size = size_t{length} + 2;
   node.kind = payload.read<uint16_t>();
   switch(node.kind) {
-  case 0x2003: {
-    auto const count{payload.read<uint16_t>()}, stored{payload.read<uint16_t>()};
+  case 0x2003:
+    {
+    auto const count{payload.read<uint16_t>()};
+    auto const stored{payload.read<uint16_t>()};
     size_t actual{0};
     for(size_t i{0}; i < count; ++i) {
       auto child{read_node(payload, offset + 2, alternate, depth + 1)};
@@ -38,11 +40,20 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     if(alternate) {
       std::vector<terrain_node> converted;
       for(auto &child : node.children) {
-        if(child.kind != 0x2005) { converted.push_back(std::move(child)); continue; }
-        std::vector<point2s> points; for(auto p : child.vertices) { points.push_back({p[0],p[1]}); }
+        if(child.kind != 0x2005) {
+          converted.push_back(std::move(child));
+          continue;
+        }
+        std::vector<point2s> points;
+        for(auto p : child.vertices) {
+          points.push_back({p[0], p[1]});
+        }
         for(auto const &part : partition_flat_terrain(points)) {
-          auto piece{child}; piece.vertices.clear();
-          for(auto i : part) { piece.vertices.push_back(child.vertices[i]); }
+          auto piece{child};
+          piece.vertices.clear();
+          for(auto i : part) {
+            piece.vertices.push_back(child.vertices[i]);
+          }
           converted.push_back(std::move(piece));
         }
       }
@@ -50,7 +61,8 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     }
     break;
   }
-  case 0x2004: {
+  case 0x2004:
+    {
     auto const count{payload.read<uint16_t>()};
     for(size_t i{0}; i < count; ++i) {
       scenery_placement placement;
@@ -63,7 +75,8 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     }
     break;
   }
-  case 0x2005: {
+  case 0x2005:
+    {
     node.material = payload.read<int16_t>();
     node.radius = payload.read<uint16_t>();
     node.cutoff = payload.read<int16_t>();
@@ -74,7 +87,8 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     }
     break;
   }
-  case 0x200e: {
+  case 0x200e:
+    {
     node.colour = payload.read<uint8_t>();
     auto const count{payload.read<uint16_t>()};
     for(size_t i{0}; i < count; ++i) {
@@ -82,7 +96,8 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     }
     break;
   }
-  case 0x2006: {
+  case 0x2006:
+    {
     data.require(payload.read<uint16_t>() == length - 2, "incorrect mesh payload size");
     node.radius = payload.read<uint16_t>();
     for(auto &value : node.bounds) {
@@ -140,7 +155,8 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     payload.take(payload.remaining());
     break;
   }
-  default: throw format_error{"unsupported terrain node kind " + std::to_string(node.kind)};
+  default:
+    throw format_error{"unsupported terrain node kind " + std::to_string(node.kind)};
   }
   payload.done();
   return node;

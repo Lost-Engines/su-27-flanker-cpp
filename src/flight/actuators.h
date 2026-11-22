@@ -5,7 +5,12 @@
 namespace flanker::flight {
 
 using actuator_values = std::array<int16_t, 7>;
-enum class actuator_change { replace, set, clear, toggle };
+enum class actuator_change {
+  replace,
+  set,
+  clear,
+  toggle
+};
 
 struct actuators {
   uint16_t desired{0};

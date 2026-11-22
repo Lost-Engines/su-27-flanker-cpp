@@ -61,7 +61,7 @@ void mission_editor::validate() {
     put(r.payload,19,shape);
   } }
   scenario = simulation::prepare_live_mission(scenario,data.trigonometry);
-  form(); // Preparation replaces record storage; refresh callbacks into it.
+  form();                                                                       // Preparation replaces record storage; refresh callbacks into it.
 }
 void mission_editor::add_aircraft() {
   aircraft_definition a; a.side = 0; a.skills = {1,1,1,1}; a.sortie = 0;

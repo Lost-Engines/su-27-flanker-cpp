@@ -5,7 +5,7 @@
 namespace flanker::audio {
 
 bytes normalise(std::span<uint8_t const> sample);
-std::array<uint8_t,256> gain_table(int32_t gain);
+std::array<uint8_t, 256> gain_table(int32_t gain);
 bytes resample(std::span<uint8_t const> sample, size_t length);
 
 struct voice {
@@ -23,8 +23,8 @@ struct mix_state {
   int32_t right{0};
   uint16_t warnings{0};
 };
-using sample_bank = std::map<uint32_t,bytes>;
-using curve = std::vector<std::array<int16_t,2>>;
+using sample_bank = std::map<uint32_t, bytes>;
+using curve = std::vector<std::array<int16_t, 2>>;
 
 class mixer {
 public:
@@ -34,7 +34,7 @@ public:
   void mix(uint32_t identity, std::span<uint8_t> output, mix_state const &state);
   void cycle_options();
   sample_bank samples;
-  std::array<std::optional<voice>,5> loops;
+  std::array<std::optional<voice>, 5> loops;
   std::vector<voice> queue;
   uint32_t flags{7};
   uint32_t requested{0};
@@ -47,7 +47,7 @@ private:
   bytes original_engine;
   curve pitch;
   curve gain;
-  bool update_engine(int32_t left,int32_t right);
+  bool update_engine(int32_t left, int32_t right);
   bool mix_voice(std::span<uint8_t> output, voice &source, bool loop);
 };
 

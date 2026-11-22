@@ -1,8 +1,8 @@
 #pragma once
 #include <array>
 #include <cstdint>
-#include "flight/input.h"
 #include "math/fixed.h"
+#include "flight/input.h"
 
 namespace flanker::flight {
 

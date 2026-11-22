@@ -1,6 +1,6 @@
 #pragma once
-#include "flight/detail/player_state.h"
 #include "math/attitude.h"
+#include "flight/detail/player_state.h"
 #include "resources/data_tables.h"
 
 namespace flanker::flight::detail {

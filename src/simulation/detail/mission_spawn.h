@@ -1,7 +1,7 @@
 #pragma once
 #include <functional>
-#include "flight/airports.h"
 #include "math/attitude.h"
+#include "flight/airports.h"
 #include "resources/mission.h"
 #include "simulation/detail/aircraft.h"
 

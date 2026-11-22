@@ -5,9 +5,9 @@
 #include <string>
 #include "math/fixed.h"
 #include "gui/resources.h"
-#include "resources/resource_bank.h"
 #include "resources/data_tables.h"
 #include "resources/image.h"
+#include "resources/resource_bank.h"
 #include "resources/shape.h"
 #include "resources/terrain.h"
 
@@ -15,9 +15,11 @@ namespace flanker {
 
 class game_data {
 public:
-  explicit game_data(std::filesystem::path const &directory,bool legacy_terrain = false,bool alternate_terrain = false);
+  explicit game_data(std::filesystem::path const &directory, bool legacy_terrain = false, bool alternate_terrain = false);
   void select_terrain(bool legacy, bool alternate = false);
-  bool uses_legacy_terrain() const { return legacy_terrain; }
+  bool uses_legacy_terrain() const {
+    return legacy_terrain;
+  }
   struct model_metadata {
     vector3s extents{};
     int16_t radius{0};
@@ -29,7 +31,7 @@ public:
   data_tables image;
   data_tables editor_image;
   gui::resources editor_ui;
-  std::map<int,std::string> editor_information;
+  std::map<int, std::string> editor_information;
   resource_bank model_resources;
   resource_bank terrain_resources;
   resource_bank cockpit_resources;
@@ -42,7 +44,8 @@ public:
   std::array<rgb, 256> map_colours;
 private:
   std::filesystem::path asset_root;
-  bool legacy_terrain{false},alternate_terrain{false};
+  bool legacy_terrain{false};
+  bool alternate_terrain{false};
 };
 
 } // namespace flanker

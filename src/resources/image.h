@@ -22,7 +22,10 @@ struct indexed_image {
   bytes coverage;
 };
 
-struct palette_marker { rgb colour; uint8_t index; };
+struct palette_marker {
+  rgb colour;
+  uint8_t index;
+};
 
 indexed_image remap_image(std::span<uint8_t const> data, std::array<rgb, 256> const &palette,
   std::span<palette_marker const> markers = {}, int32_t brightness = 16384);

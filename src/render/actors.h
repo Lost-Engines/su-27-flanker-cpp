@@ -16,7 +16,11 @@ struct actor_view {
   uint32_t address{0};
 };
 
-enum class actor_drawing { model, point, sprite };
+enum class actor_drawing {
+  model,
+  point,
+  sprite
+};
 
 struct actor_projection {
   actor_drawing kind{actor_drawing::model};

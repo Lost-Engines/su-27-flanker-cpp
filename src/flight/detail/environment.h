@@ -8,7 +8,11 @@
 
 namespace flanker::flight::detail {
 
-enum class event_kind : uint32_t { sound, mission_event, detach_engine_effect };
+enum class event_kind : uint32_t {
+  sound,
+  mission_event,
+  detach_engine_effect
+};
 
 struct simulation_event {
   event_kind kind;
@@ -35,7 +39,9 @@ public:
   template<typename value_type = int32_t>
   value_type get(uint32_t const address) const {
     auto it{blocks.upper_bound(address)};
-    if(it == blocks.begin()) { throw format_error{"unmapped flight state"}; }
+    if(it == blocks.begin()) {
+      throw format_error{"unmapped flight state"};
+    }
     --it;
     return binary_view{it->second}.read<value_type>(address - it->first);
   }
@@ -43,11 +49,15 @@ public:
   template<typename value_type = int32_t>
   void put(uint32_t const address, int64_t const value) {
     auto it{blocks.upper_bound(address)};
-    if(it == blocks.begin()) { throw format_error{"unmapped flight state"}; }
+    if(it == blocks.begin()) {
+      throw format_error{"unmapped flight state"};
+    }
     --it;
     size_t const offset{address - it->first};
     binary_view{it->second}.range(offset, sizeof(value_type));
-    for(size_t i{0}; i < sizeof(value_type); ++i) { it->second[offset + i] = static_cast<uint8_t>(static_cast<uint64_t>(value) >> (i * 8)); }
+    for(size_t i{0}; i < sizeof(value_type); ++i) {
+      it->second[offset + i] = static_cast<uint8_t>(static_cast<uint64_t>(value) >> (i * 8));
+    }
   }
 
   int32_t impact();

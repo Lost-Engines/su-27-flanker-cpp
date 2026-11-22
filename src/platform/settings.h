@@ -1,21 +1,27 @@
 #pragma once
 #include <string>
-#include "flight/input.h"
 #include "platform/window.h"
-#include "resources/game_data.h"
+#include "flight/input.h"
 #include "resources/font.h"
+#include "resources/game_data.h"
 
 namespace flanker {
 struct game_settings {
-  bool joystick{false}, mirrors{true}, smooth{false};
-  int sound{0}, detail{3}, device_index{-1}, dead_zone{2};
-  std::string device_guid,device_name;
-  std::array<int,4> units{1,0,0,0};                                             // Speed, weight, altitude, distance (editor only).
-  std::array<uint8_t,10> side_colours{231,221,222,220,227,232,223,233,224,225};
-  std::array<int,4> axes{0,1,-1,-1};
-  std::array<bool,4> invert{false,false,false,true};
-  std::array<int16_t,3> centres{};
-  std::array<uint16_t,4> buttons{1,16,2,32};
+  bool joystick{false};
+  bool mirrors{true};
+  bool smooth{false};
+  int sound{0};
+  int detail{3};
+  int device_index{-1};
+  int dead_zone{2};
+  std::string device_guid;
+  std::string device_name;
+  std::array<int, 4> units{1, 0, 0, 0};                                        // Speed, weight, altitude, distance (editor only).
+  std::array<uint8_t, 10> side_colours{231, 221, 222, 220, 227, 232, 223, 233, 224, 225};
+  std::array<int, 4> axes{0, 1, -1, -1};
+  std::array<bool, 4> invert{false, false, false, true};
+  std::array<int16_t, 3> centres{};
+  std::array<uint16_t, 4> buttons{1, 16, 2, 32};
   flight::joystick_profile profile() const;
 };
 game_settings load_settings();
@@ -26,10 +32,14 @@ std::optional<flight::joystick_sample> sample_joystick(game_settings const &sett
 class mission_editor;
 class settings_menu {
 public:
-  enum class action { none, apply, cancel };
-  settings_menu(game_data const &data,game_settings const &current);
+  enum class action {
+    none,
+    apply,
+    cancel
+  };
+  settings_menu(game_data const &data, game_settings const &current);
   ~settings_menu();
-  auto palette() const->std::array<rgb,256>;
+  auto palette() const->std::array<rgb, 256>;
   action update(window const &input);
   void draw(framebuffer &target) const;
   game_settings value;

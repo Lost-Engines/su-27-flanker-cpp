@@ -20,7 +20,10 @@ public:
 
 std::optional<uint8_t> flight_key_code(int key);
 
-struct key_event { int key; int action; };
+struct key_event {
+  int key;
+  int action;
+};
 
 class window {
 public:
@@ -48,7 +51,7 @@ private:
   std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> handle{nullptr, glfwDestroyWindow};
   GLuint texture{0};
   std::array<bool, GLFW_KEY_LAST + 1> presses{};
-  std::array<int,4> viewport() const;
+  std::array<int, 4> viewport() const;
   bool captured{false};
   bool previous_cursor_valid{false};
   std::array<double, 2> previous_cursor{};

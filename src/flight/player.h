@@ -84,16 +84,28 @@ struct player_telemetry {
 
 };
 
-enum class player_action { gear, flaps, airbrake, cobra, autopilot, altitude_hold, navigation, navigation_mode, next_waypoint };
+enum class player_action {
+  gear,
+  flaps,
+  airbrake,
+  cobra,
+  autopilot,
+  altitude_hold,
+  navigation,
+  navigation_mode,
+  next_waypoint
+};
 
-namespace detail { struct player_probe; }
+namespace detail {
+struct player_probe;
+}
 
 class player {
 public:
   player(game_data const &data, mission const &mission);
   ~player();
-  player(player const &) = delete;
-  player &operator=(player const &) = delete;
+  player(player const&) = delete;
+  player &operator=(player const&) = delete;
   controls input;
   void main_tick();
   void movement_step();

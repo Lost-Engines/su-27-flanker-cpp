@@ -50,7 +50,12 @@ private:
 };
 
 void effect_pose(shape_pose &pose, int16_t age, std::optional<int16_t> scale);
-struct mount_pose { uint16_t flags{0}; int16_t yaw{0}; int16_t pitch{0}; int16_t tick{0}; };
+struct mount_pose {
+  uint16_t flags{0};
+  int16_t yaw{0};
+  int16_t pitch{0};
+  int16_t tick{0};
+};
 void slew_mount(mount_pose &mount, shape_pose &pose, int32_t tick, int16_t yaw, int16_t pitch, bool target);
 
 } // namespace flanker

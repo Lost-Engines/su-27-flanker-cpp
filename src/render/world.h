@@ -5,8 +5,8 @@
 #include "render/actors.h"
 #include "render/models.h"
 #include "render/raster.h"
-#include "render/trails.h"
 #include "render/scene.h"
+#include "render/trails.h"
 
 namespace flanker {
 
@@ -57,7 +57,7 @@ private:
   std::array<std::array<uint8_t, 4>, 17> mesh_styles;
   std::array<uint16_t, 7> radii;
   std::array<uint8_t, 32> mapping;
-  std::optional<std::array<uint8_t,32>> shade_gains;
+  std::optional<std::array<uint8_t, 32>> shade_gains;
   uint32_t selected_materials{0};
   uint32_t random_state{1};
 };

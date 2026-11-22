@@ -3,8 +3,8 @@
 #include <numeric>
 #include <stdexcept>
 #include <utility>
-#include "render/clip.h"
 #include "math/attitude.h"
+#include "render/clip.h"
 
 namespace flanker {
 namespace {
@@ -31,7 +31,8 @@ std::optional<int32_t> curve_value(shape_curve const &curve, std::span<int16_t c
     }
   }
   for(size_t i{1}; i < pairs.size(); ++i) {
-    auto const &a{pairs[i - 1]}, &b{pairs[i]};
+    auto const &a{pairs[i - 1]};
+    auto const &b{pairs[i]};
     if(a[0] < value && value < b[0]) {
       return a[1] + divide(narrow32(int64_t{value - a[0]} * (b[1] - a[1])), b[0] - a[0]);
     }
@@ -57,9 +58,12 @@ std::vector<point2s> coordinates(shape_surface const &surface, std::span<clip_po
   return clip_project(points, centre, surface.kind != 0);
 }
 
-} // namespace
+} // anonymous namespace
 
-model_renderer::model_renderer(game_data const &data, view_context view) : view{std::move(view)}, data{data}, colours{data.image} {
+model_renderer::model_renderer(game_data const &data, view_context view)
+  : view{std::move(view)},
+    data{data},
+    colours{data.image} {
 }
 
 void model_renderer::reset() {
@@ -78,8 +82,12 @@ uint16_t model_renderer::resolve(uint16_t const material, std::span<int16_t cons
 
 void model_renderer::command(drawing_kind const kind, std::vector<point2s> points, uint8_t const colour, uint8_t const mode, uint32_t const pattern_address, bool const closed) {
   draw_command item;
-  item.kind = kind; item.points = std::move(points); item.colour = colour;
-  item.mode = mode; item.background = background; item.closed = closed;
+  item.kind = kind;
+  item.points = std::move(points);
+  item.colour = colour;
+  item.mode = mode;
+  item.background = background;
+  item.closed = closed;
   if(pattern_address != 0) {
     auto const pattern{data.image.read(pattern_address, kind == drawing_kind::sprite ? 16 : 8)};
     std::copy(pattern.begin(), pattern.end(), item.pattern.begin());
@@ -115,9 +123,14 @@ void model_renderer::child(std::string const &name, model_transform const &trans
     uint16_t const argument{command.argument};
     unsigned const op{command.word & 31U};
     switch(command.word & 0x700) {
-    case 0: value = argument; break;
-    case 0x100: value = parameter((argument & 0x8000) ? std::span<int16_t const>{globals} : parameters, argument & 63); break;
-    case 0x200: {
+    case 0:
+      value = argument;
+      break;
+    case 0x100:
+      value = parameter((argument & 0x8000) ? std::span<int16_t const>{globals} : parameters, argument & 63);
+      break;
+    case 0x200:
+      {
       auto const resolved{curve_value(*command.curve, parameters, globals)};
       if(!resolved) {
         flags = saved & ~3;
@@ -126,29 +139,50 @@ void model_renderer::child(std::string const &name, model_transform const &trans
       value = *resolved;
       break;
     }
-    case 0x300: value = random.next(argument); break;
+    case 0x300:
+      value = random.next(argument);
+      break;
     case 0x400:
       if((argument & 63U) > parameters.size()) {
         throw format_error{"invalid shape parameter window"};
       }
       parameters = parameters.subspan(argument & 63);
       break;
-    default: break;
+    default:
+      break;
     }
     if(command.word & 0x8000) {
       value = narrow32(-int64_t{value});
     }
     switch(op) {
-    case 10: case 18: case 26: rotate(transformed.basis, (op - 10) / 8, value, data.trigonometry); break;
-    case 11: case 19: case 27: rotate(transformed.basis, (op - 11) / 8, 4096, data.trigonometry); break;
-    case 12: case 20: case 28: rotate(transformed.basis, (op - 12) / 8, -4096, data.trigonometry); break;
-    case 9: case 17: case 25: {
+    case 10:
+    case 18:
+    case 26:
+      rotate(transformed.basis, (op - 10) / 8, value, data.trigonometry);
+      break;
+    case 11:
+    case 19:
+    case 27:
+      rotate(transformed.basis, (op - 11) / 8, 4096, data.trigonometry);
+      break;
+    case 12:
+    case 20:
+    case 28:
+      rotate(transformed.basis, (op - 12) / 8, -4096, data.trigonometry);
+      break;
+    case 9:
+    case 17:
+    case 25:
+      {
       vector3i delta{};
       delta[(op - 9) / 8] = shift_left(value, static_cast<unsigned>(node.coordinate_shift));
       translate(transformed.basis, transformed.position, delta);
       break;
     }
-    case 5: case 13: case 21: case 29:
+    case 5:
+    case 13:
+    case 21:
+    case 29:
       for(size_t axis{0}; axis < 3; ++axis) {
         if(op == 5 || axis == (op - 13) / 8) {
           for(auto &component : transformed.basis[axis]) {
@@ -157,8 +191,12 @@ void model_renderer::child(std::string const &name, model_transform const &trans
         }
       }
       break;
-    case 0: case 6: break;
-    default: flags = saved & ~3; return;
+    case 0:
+    case 6:
+      break;
+    default:
+      flags = saved & ~3;
+      return;
     }
     unsigned mirror{(command.word >> 5) & 7U};
     if(op == 6 && !(flags & 16)) {
@@ -252,7 +290,8 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
     }
   }
   uint8_t detail_flags{6};
-  size_t surface_count{node.surfaces.size()}, vertex_count{node.vertices.size()};
+  size_t surface_count{node.surfaces.size()};
+  size_t vertex_count{node.vertices.size()};
   if(!node.lod.empty()) {
     shape_lod const *selected{nullptr};
     for(auto const &level : node.lod) {
@@ -287,7 +326,8 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
       }
       int16_t const score{narrow16(narrow32(sum) >> 14)};
       if(score > best) {
-        best = score; order = entry.surfaces;
+        best = score;
+        order = entry.surfaces;
       }
     }
     if(order.empty()) {
@@ -295,8 +335,8 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
     }
   }
   flags &= ~1;
-  std::array<uint8_t,256> shade_buffer{};
-  std::array<bool,256> shade_written{};
+  std::array<uint8_t, 256> shade_buffer{};
+  std::array<bool, 256> shade_written{};
   for(auto const index : order) {
     if(index >= surface_count) {
       continue;
@@ -344,23 +384,33 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
       if(!xy.empty()) {
         bool varied{false};
         if(vertex_shading && (material & 0x4000) && (detail_flags & 4)) {
-          auto const count{surface.indices.size()-1};
-          if(count > shade_buffer.size() || xy.size() > shade_buffer.size()) { throw format_error{"excessive vertex shade count"}; }
-          for(size_t i{0}; i<count; ++i) {
-            auto normal{normalise14(node.vertices.at(static_cast<size_t>(surface.indices[i])+1)).first};
-            if(sign < 0) { for(auto &v : normal) { v = narrow16(-v); } }
-            colour = colours.normal(material,view,transform.basis,normal);
-            shade_buffer[i] = colour; shade_written[i] = true;
+          auto const count{surface.indices.size() - 1};
+          if(count > shade_buffer.size() || xy.size() > shade_buffer.size()) {
+            throw format_error{"excessive vertex shade count"};
+          }
+          for(size_t i{0}; i < count; ++i) {
+            auto normal{normalise14(node.vertices.at(static_cast<size_t>(surface.indices[i]) + 1)).first};
+            if(sign < 0) {
+              for(auto &v : normal) {
+                v = narrow16(-v);
+              }
+            }
+            colour = colours.normal(material, view, transform.basis, normal);
+            shade_buffer[i] = colour;
+            shade_written[i] = true;
             varied |= colour != shade_buffer[0];
           }
         }
         command(drawing_kind::fill, std::move(xy), colour, varied ? 6 : 0);
         if(varied) {
-          auto &out{commands.back().shades}; out.resize(commands.back().points.size());
+          auto &out{commands.back().shades};
+          out.resize(commands.back().points.size());
           // The native clipped shape reuses authored shades and can read beyond
           // them. Retain previously assigned slots; define unwritten ones using
           // the final authored colour instead of uninitialised stack memory.
-          for(size_t i{0}; i<out.size(); ++i) { out[i] = shade_written[i] ? shade_buffer[i] : colour; }
+          for(size_t i{0}; i < out.size(); ++i) {
+            out[i] = shade_written[i] ? shade_buffer[i] : colour;
+          }
         }
       }
     } else if(surface.kind == 3) {
@@ -377,7 +427,8 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
         } else {
           auto const back{resolve(surface.pattern_colour, parameters)};
           if(back != material) {
-            mode = 1; background = colours.flat(back, view.ambient);
+            mode = 1;
+            background = colours.flat(back, view.ambient);
           }
         }
         command(drawing_kind::fill, xy, colour, mode, 0x465ea8 + uint32_t{surface.pattern} * 8);

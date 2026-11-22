@@ -1,8 +1,8 @@
 #pragma once
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <vector>
-#include <cstdint>
 
 namespace flanker::network {
 
@@ -11,7 +11,7 @@ public:
   // Original 1..1023 sequence space; zero is accepted on input, but never sent.
   // Values beyond the window are rejected instead of indexing past the peer.
   bool observe(uint16_t sequence);
-  std::array<uint32_t,32> words{};
+  std::array<uint32_t, 32> words{};
 };
 
 struct pending_packet {
@@ -26,11 +26,11 @@ struct retry_batch {
 
 class pending_packets {
 public:
-  void add(uint16_t sequence,uint32_t now);
+  void add(uint16_t sequence, uint32_t now);
   // Retains the original non-head acknowledgement bug; see validation notes.
   bool acknowledge(uint16_t sequence);
   retry_batch retry(uint32_t now);
-  std::vector<pending_packet> packets; // Newest first, matching the native chain.
+  std::vector<pending_packet> packets;                                         // Newest first, matching the native chain.
 };
 
 } // namespace flanker::network

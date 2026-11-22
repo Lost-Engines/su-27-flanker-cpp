@@ -25,7 +25,7 @@ indexed_image decode_image(std::span<uint8_t const> const data) {
   }
   image.pixels.resize(size_t{image.width} * image.height);
   image.coverage.resize(image.pixels.size());
-  auto const span{[&](size_t const row, size_t const column, std::span<uint8_t const> const pixels) {
+  auto const span{[&](size_t const row, size_t const column, std::span<uint8_t const> const pixels){
     file.require(column <= image.width && pixels.size() <= image.width - column, "span outside image");
     for(auto const value : pixels) {
       file.require(defined[value], "undefined palette index");
@@ -73,13 +73,21 @@ indexed_image remap_image(std::span<uint8_t const> const raw, std::array<rgb, 25
     for(size_t j{0}; j < 160; ++j) {
       auto const d{palette[j]};
       int const distance{std::abs((c.red & 252) - (d.red & 252)) + std::abs((c.green & 252) - (d.green & 252)) + std::abs((c.blue & 252) - (d.blue & 252))};
-      if(distance < best) { best = distance; mapping[i] = static_cast<uint8_t>(j); }
+      if(distance < best) {
+        best = distance;
+        mapping[i] = static_cast<uint8_t>(j);
+      }
     }
     for(auto const &marker : markers) {
-      if(original.red == marker.colour.red && original.green == marker.colour.green && original.blue == marker.colour.blue) { mapping[i] = marker.index; break; }
+      if(original.red == marker.colour.red && original.green == marker.colour.green && original.blue == marker.colour.blue) {
+        mapping[i] = marker.index;
+        break;
+      }
     }
   }
-  for(auto &pixel : result.pixels) { pixel = mapping[pixel]; }
+  for(auto &pixel : result.pixels) {
+    pixel = mapping[pixel];
+  }
   return result;
 }
 

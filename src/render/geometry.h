@@ -1,7 +1,7 @@
 #pragma once
 #include <array>
-#include <span>
 #include <optional>
+#include <span>
 #include <vector>
 #include "render/types.h"
 #include "resources/data_tables.h"
@@ -16,7 +16,7 @@ public:
   uint8_t normal(uint16_t material, view_context const &view, basis3s const &basis, vector3s const &normal) const;
   std::array<uint8_t, 32> mapping;
   uint8_t base{0};
-  std::optional<std::array<uint8_t,32>> shade_gains;
+  std::optional<std::array<uint8_t, 32>> shade_gains;
 
 private:
   uint8_t shade(uint8_t family, int16_t brightness) const;

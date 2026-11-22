@@ -1,30 +1,30 @@
 #pragma once
 #include <deque>
-#include "simulation/mission_runtime.h"
 #include "flight/keyboard.h"
-#include "resources/recording.h"
+#include "network/session_actions.h"
+#include "network/session_flow.h"
 #include "render/actor_animation.h"
 #include "render/detail/cockpit_views.h"
+#include "resources/recording.h"
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/collision_schedule.h"
 #include "simulation/detail/damage.h"
-#include "simulation/detail/scenery_history.h"
 #include "simulation/detail/destruction.h"
 #include "simulation/detail/ejection.h"
 #include "simulation/detail/mission_spawn.h"
 #include "simulation/detail/mission_tasks.h"
 #include "simulation/detail/player_aircraft.h"
 #include "simulation/detail/player_sensors.h"
+#include "simulation/detail/scenery_history.h"
 #include "simulation/detail/surface_batteries.h"
 #include "simulation/detail/task_queue.h"
 #include "simulation/detail/weapon_deployment.h"
-#include "network/session_flow.h"
-#include "network/session_actions.h"
+#include "simulation/mission_runtime.h"
 
 namespace flanker::simulation {
 
 struct mission_runtime::implementation {
-  implementation(game_data const &data, mission const &scenario, flight::controls &input,bool replay,uint8_t detail,std::optional<mission_network> online = {});
+  implementation(game_data const &data, mission const &scenario, flight::controls &input, bool replay, uint8_t detail, std::optional<mission_network> online = {});
   game_data const &data;
   mission scenario;
   flight::controls &input;
@@ -70,7 +70,7 @@ struct mission_runtime::implementation {
   std::optional<input_playback> playback;
   uint32_t start_tick{0};
   uint32_t host_modifiers{0};
-  std::array<bool,128> held_keys{};
+  std::array<bool, 128> held_keys{};
   bool playback_complete{false};
   bool recording_interrupted{false};
   std::optional<flight::joystick_sample> stick;
@@ -79,13 +79,13 @@ struct mission_runtime::implementation {
   std::vector<waypoint> display_route;
   uint32_t guard{0};
   uint8_t fine{0};
-  static constexpr uint32_t player_address{detail::player_aircraft::address};
+  static uint32_t constexpr player_address{detail::player_aircraft::address};
 
   void initialise();
   void populate(bool client = false);
   void connect_network();
   void set_network_time(uint32_t milliseconds);
-  void receive_network(uint8_t sender,uint32_t received_at,std::span<uint8_t const> payload);
+  void receive_network(uint8_t sender, uint32_t received_at, std::span<uint8_t const> payload);
   void connect();
   void connect_combat();
   void connect_input();
@@ -101,7 +101,7 @@ struct mission_runtime::implementation {
   uint32_t run_task(uint32_t task);
   void release_task(uint32_t task);
   int32_t tick_actor(uint32_t actor);
-  void move_actor(uint32_t actor,bool fine = true);
+  void move_actor(uint32_t actor, bool fine = true);
   void event(uint32_t actor, detail::actor_event const &event);
   int32_t player_call(detail::player_request kind, std::span<int32_t const> args);
   detail::ai_aircraft ai(uint32_t actor);

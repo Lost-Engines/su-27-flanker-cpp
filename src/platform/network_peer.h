@@ -10,8 +10,9 @@ namespace flanker {
 struct peer_options {
   bool host{true};
   std::string server;
-  uint16_t port{10325}, local_port{10325};
-  std::string bind_address; // Empty means all local IPv4 interfaces.
+  uint16_t port{10325};
+  uint16_t local_port{10325};
+  std::string bind_address;                                                    // Empty means all local IPv4 interfaces.
 };
 
 // Owns one non-blocking IPv4 socket. No threads and no discovery broadcasts.

@@ -1,9 +1,17 @@
+#include <cstdlib>
 #include <iostream>
 #include "render/geometry.h"
 #include "resources/game_data.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::basis3s;
+  using flanker::binary_view;
+  using flanker::format_error;
+  using flanker::game_data;
+  using flanker::materials;
+  using flanker::read_file;
+  using flanker::vector3s;
+  using flanker::view_context;
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_material_check ASSETS FIXTURE"}; }
     game_data const data{argv[1]}; auto const bytes{read_file(argv[2])}; binary_view const input{bytes};
@@ -25,5 +33,5 @@ int main(int argc,char **argv) {
       ++count;
     }
     std::cout << count * 2 << " flat/normal material results matched original code\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

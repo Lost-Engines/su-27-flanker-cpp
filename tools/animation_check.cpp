@@ -1,11 +1,27 @@
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include "io/state_record.h"
 #include "render/animation.h"
 #include "render/instruments/state.h"
 
 namespace {
-using namespace flanker;
+using flanker::aircraft_appearance;
+using flanker::binary_reader;
+using flanker::binary_view;
+using flanker::bytes;
+using flanker::effect_pose;
+using flanker::format_error;
+using flanker::game_data;
+using flanker::model_animation;
+using flanker::model_transform;
+using flanker::mount_pose;
+using flanker::narrow16;
+using flanker::player_appearance;
+using flanker::read_file;
+using flanker::shape_pose;
+using flanker::slew_mount;
+using flanker::state_record;
 model_transform read_transform(state_record const &s, size_t offset) {
   model_transform t;
   for(auto &c : t.basis) { for(auto &v : c) { v = s.get<int16_t>(offset); offset += 2; } }
@@ -25,7 +41,7 @@ void write_pose(state_record &s, shape_pose const &p) {
   write_transform(s, 10, p.transform); s.put<int16_t>(40, p.count);
   for(size_t i{0}; i < std::min(p.parameters.size(), (s.data.size() - 42) / 2); ++i) { s.put<int16_t>(42 + i * 2, p.parameters[i]); }
 }
-}
+} // anonymous namespace
 
 int main(int const argc, char const *const *const argv) {
   try {
@@ -36,7 +52,7 @@ int main(int const argc, char const *const *const argv) {
     while(r.remaining()) {
       auto const kind{r.read<uint32_t>()}, size{r.read<uint32_t>()}, expected_size{r.read<uint32_t>()}; auto const raw{r.take(size)}; binary_reader input{binary_view{raw}}; auto const expected{r.take(expected_size)}; bytes actual;
       if(kind <= 2) {
-        auto const actor_address{input.read<uint32_t>()}, pose_address{input.read<uint32_t>()}, n{input.read<uint32_t>()}; instruments::state e{data.image}; e.blocks.clear();
+        auto const actor_address{input.read<uint32_t>()}, pose_address{input.read<uint32_t>()}, n{input.read<uint32_t>()}; flanker::instruments::state e{data.image}; e.blocks.clear();
         if(n > 64) { throw format_error{"too many animation blocks"}; }
         for(size_t i{0}; i < n; ++i) { auto const address{input.read<uint32_t>()}, length{input.read<uint32_t>()}; auto const b{input.take(length)}; e.blocks.emplace(address, bytes{b.begin(), b.end()}); }
         state_record a{e.blocks.at(actor_address)}, s{e.blocks.at(pose_address)}; aircraft_appearance appearance; auto pose{read_pose(s)};
@@ -48,9 +64,7 @@ int main(int const argc, char const *const *const argv) {
         appearance.damaged = (a.get<uint8_t>(0x17c) & 128) != 0; appearance.airborne = a.get(0x1d8) != 0;
         auto const count{e.get<int16_t>(a.get<uint32_t>(0x125))};
         for(int j{1}; j < count; ++j) { auto const weapon{a.get<uint32_t>(0x12b + static_cast<size_t>(j) * 6)}; appearance.stores.push_back(weapon ? narrow16(e.get(weapon + 35)) : 0); }
-        if(kind == 0) { animation.common(appearance, pose); }
-        else if(kind == 1) { animation.ai(appearance, pose, e.get(0x462b70)); }
-        else {
+        if(kind == 0) { animation.common(appearance, pose); } else if(kind == 1) { animation.ai(appearance, pose, e.get(0x462b70)); } else {
           player_appearance controls; controls.damaged = (e.get(0x463820) & 32768) != 0; controls.controls = {e.get<int16_t>(0x481b72), e.get<int16_t>(0x481b70), e.get<int16_t>(0x481b74)};
           controls.nozzle = e.get(0x463824); controls.rpm = e.get(0x463c84); controls.indicated_alpha = e.get<int16_t>(0x481e3b);
           auto const pointer{e.get<uint32_t>(0x4645c8)}; model_transform cache;
@@ -74,10 +88,10 @@ int main(int const argc, char const *const *const argv) {
       if(!std::ranges::equal(actual, expected)) {
         size_t i{0}; while(i < actual.size() && i < expected.size() && actual[i] == expected[i]) { ++i; }
         std::cerr << "animation kind " << kind << " case " << counts.at(kind) << " differs at " << i << " (" << actual.size() << '/' << expected.size() << ")\n";
-        for(size_t j{i}; j < std::min(i + 12, std::min(actual.size(), expected.size())); ++j) { std::cerr << j << ": " << int{actual[j]} << '/' << int{expected[j]} << '\n'; } return 1;
+        for(size_t j{i}; j < std::min(i + 12, std::min(actual.size(), expected.size())); ++j) { std::cerr << j << ": " << int{actual[j]} << '/' << int{expected[j]} << '\n'; } return EXIT_FAILURE;
       }
       ++counts.at(kind);
     }
     for(size_t i{0}; i < counts.size(); ++i) { std::cout << "kind " << i << ": " << counts[i] << " matched\n"; }
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

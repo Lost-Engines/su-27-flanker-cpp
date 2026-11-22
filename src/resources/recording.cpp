@@ -1,6 +1,6 @@
 #include "recording.h"
-#include <limits>
 #include <algorithm>
+#include <limits>
 
 namespace flanker {
 recording decode_recording(std::span<uint8_t const> const data) {
@@ -39,7 +39,7 @@ void input_recorder::flush(recorded_packet const *const packet) {
   data.push_back(delta); data.push_back(tag | 0x60 | (packet ? 16 : 0));
   data.insert(data.end(),keys.begin(),keys.end()); data.insert(data.end(),changes.begin(),changes.end());
   if(packet) {
-    auto const add{[&](auto value) { for(size_t j{0}; j<sizeof(value); ++j) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value)>>(8*j))); } }};
+    auto const add{[&](auto value){ for(size_t j{0}; j < sizeof(value); ++j) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value) >> (8 * j))); } }};
     add(static_cast<uint16_t>(packet->payload.size())); add(packet->first); add(packet->second); data.insert(data.end(),packet->payload.begin(),packet->payload.end());
   }
   delta = tag = 0; keys.clear(); changes.clear();
@@ -50,7 +50,7 @@ void input_recorder::key(uint8_t const code,uint32_t const modifiers) {
 }
 void input_recorder::controls(recorded_controls const &values) {
   uint8_t mask{0}; bytes words;
-  auto const add{[&](size_t j,uint8_t bit) {
+  auto const add{[&](size_t j,uint8_t bit){
     last[j] = values[j]; mask |= bit; words.push_back(static_cast<uint8_t>(values[j])); words.push_back(static_cast<uint8_t>(static_cast<uint16_t>(values[j]) >> 8));
   }};
   for(size_t j{0}; j < 6; ++j) { if(last[j] != values[j]) { add(j,static_cast<uint8_t>(1U << j)); } }
@@ -60,23 +60,24 @@ void input_recorder::controls(recorded_controls const &values) {
   if(mask) { tag |= 128; changes = {mask}; changes.insert(changes.end(),words.begin(),words.end()); }
 }
 void input_recorder::packet(recorded_packet const &value) {
-  if(value.first>=16 || value.payload.size()>500) { throw format_error{"invalid recorded network packet"}; }
+  if(value.first >= 16 || value.payload.size() > 500) { throw format_error{"invalid recorded network packet"}; }
   flush(&value);
 }
 void input_recorder::tick() {
-  if(tag) { flush(); delta = 1; }
-  else if(++delta == 255) { data.push_back(255); delta = 0; }
+  if(tag) { flush(); delta = 1; } else if(++delta == 255) { data.push_back(255); delta = 0; }
 }
 bytes input_recorder::finish() const {
   auto copy{*this}; if(copy.tag) { copy.flush(); } copy.data.push_back(copy.delta); return copy.data;
 }
 input_playback::input_playback(recording source) : source{std::move(source)} {}
-bool input_playback::has_network_packets() const { return std::ranges::any_of(source.frames,[](auto const &f) { return f.packet.has_value(); }); }
+bool input_playback::has_network_packets() const {
+  return std::ranges::any_of(source.frames,[](auto const &f){ return f.packet.has_value(); });
+}
 void input_playback::initial_network_packets(std::function<bool()> const &ready) {
   while(!ready()) {
     if(cursor >= source.frames.size()) { throw format_error{"network recording has no start command"}; }
     auto const &frame{source.frames[cursor++]};
-    if(frame.tick || !frame.packet || !frame.keys.empty() || std::ranges::any_of(frame.controls,[](auto const &v) { return v.has_value(); })) {
+    if(frame.tick || !frame.packet || !frame.keys.empty() || std::ranges::any_of(frame.controls,[](auto const &v){ return v.has_value(); })) {
       throw format_error{"invalid network recording startup"};
     }
     packet(*frame.packet);

@@ -24,8 +24,7 @@ int16_t bounds_segment(std::array<int16_t, 6> const &bounds, vector3s const &sta
   for(size_t j{0}; j < 2; ++j) {
     auto const &point{j == 0 ? start : end};
     for(size_t i{0}; i < 3; ++i) {
-      if(point[i] > bounds[3 + i]) { codes[j] |= 2 << (2 * i); }
-      else if(point[i] < bounds[i]) { codes[j] |= 1 << (2 * i); }
+      if(point[i] > bounds[3 + i]) { codes[j] |= 2 << (2 * i); } else if(point[i] < bounds[i]) { codes[j] |= 1 << (2 * i); }
     }
   }
   auto const source{codes[0]}; auto dest{codes[1]};
@@ -49,7 +48,7 @@ int16_t bounds_segment(std::array<int16_t, 6> const &bounds, vector3s const &sta
   return best;
 }
 
-} // namespace
+} // anonymous namespace
 
 terrain_queries::terrain_queries(std::map<std::string, terrain_tile> const &tiles) : tiles{tiles} {
 }
@@ -201,7 +200,9 @@ std::optional<vector3i> terrain_queries::trace_meshes(vector3i const &start, vec
   throw format_error{"terrain segment crosses the complete coordinate range"};
 }
 
-bool terrain_queries::visible(vector3i const &start, vector3i const &end) const { return !trace_meshes(start,end); }
+bool terrain_queries::visible(vector3i const &start, vector3i const &end) const {
+  return !trace_meshes(start,end);
+}
 
 terrain_contact terrain_queries::segment(vector3i const &start, vector3i const &end) const {
   if(start[1] < 1) { return {0, vector3i{start[0], 0, start[2]}}; }

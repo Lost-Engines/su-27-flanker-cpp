@@ -1,17 +1,17 @@
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include "flight/detail/player_probe.h"
 
 namespace {
-using namespace flanker;
 
 template<typename value_type>
 void write(std::ostream &out, value_type const value) {
   for(size_t i{0}; i < sizeof(value_type); ++i) { out.put(static_cast<char>(static_cast<uint64_t>(value) >> (i * 8))); }
 }
 
-void snapshot(std::ostream &out, flight::player const &player) {
-  auto const s{flight::detail::player_probe::snapshot(player)};
+void snapshot(std::ostream &out, flanker::flight::player const &player) {
+  auto const s{flanker::flight::detail::player_probe::snapshot(player)};
   write(out, s.tick); out.write(reinterpret_cast<char const *>(s.aircraft.data.data()), s.aircraft.data.size());
   write<uint32_t>(out, static_cast<uint32_t>(s.blocks.size()));
   for(auto const &[address, data] : s.blocks) {
@@ -21,7 +21,7 @@ void snapshot(std::ostream &out, flight::player const &player) {
   write<uint32_t>(out, static_cast<uint32_t>(s.events.size()));
   for(auto const &e : s.events) { write<uint32_t>(out, static_cast<uint32_t>(e.kind)); write(out, e.first); write(out, e.second); }
 }
-}
+} // anonymous namespace
 
 int main(int const argc, char const *const *const argv) {
   try {
@@ -37,9 +37,9 @@ int main(int const argc, char const *const *const argv) {
     for(int tick{0}; tick <= count; ++tick) {
       if(tick) {
         if(profile == "route" || profile == "return" || profile == "modes") {
-          if(tick == 1 || (profile == "return" && tick == 2) || (profile == "modes" && (tick == 160 || tick == 320 || tick == 480 || tick == 640))) { player.action(flight::player_action::navigation_mode); }
-          if(tick == 2) { player.action(flight::player_action::autopilot); }
-          if((profile == "route" || profile == "modes") && tick % 400 == 0) { player.action(flight::player_action::next_waypoint); }
+          if(tick == 1 || (profile == "return" && tick == 2) || (profile == "modes" && (tick == 160 || tick == 320 || tick == 480 || tick == 640))) { player.action(flanker::flight::player_action::navigation_mode); }
+          if(tick == 2) { player.action(flanker::flight::player_action::autopilot); }
+          if((profile == "route" || profile == "modes") && tick % 400 == 0) { player.action(flanker::flight::player_action::next_waypoint); }
         }
         if(profile == "takeoff") {
           player.input.held = 16;
@@ -62,5 +62,5 @@ int main(int const argc, char const *const *const argv) {
       if(s.impacted) { break; }
     }
     if(trace.is_open() && !trace) { throw std::runtime_error{"simulation trace write failed"}; }
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

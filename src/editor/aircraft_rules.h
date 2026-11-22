@@ -1,6 +1,6 @@
 #pragma once
-#include "resources/editor_catalog.h"
 #include "math/fixed.h"
+#include "resources/editor_catalog.h"
 
 namespace flanker::editor {
 struct route_validation {

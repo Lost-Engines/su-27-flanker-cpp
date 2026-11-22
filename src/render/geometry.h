@@ -1,7 +1,7 @@
 #pragma once
 #include <array>
-#include <span>
 #include <optional>
+#include <span>
 #include <vector>
 #include "render/types.h"
 #include "resources/data_tables.h"

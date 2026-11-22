@@ -10,8 +10,7 @@ game_data::game_data(std::filesystem::path const &directory,bool const legacy_te
   std::istringstream information{std::string{text.begin(),text.end()}}; std::string line; int index{};
   while(std::getline(information,line)) {
     if(!line.empty() && line.back() == '\r') { line.pop_back(); }
-    if(line.starts_with('#')) { std::istringstream header{line.substr(1)}; header >> index; }
-    else if(index > 0 && index < 363) {
+    if(line.starts_with('#')) { std::istringstream header{line.substr(1)}; header >> index; } else if(index > 0 && index < 363) {
       for(char c : line) { editor_information[index] += c == '\t' ? "  " : std::string(1,c); }
       editor_information[index] += '\n';
     }

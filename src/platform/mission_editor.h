@@ -1,11 +1,11 @@
 #pragma once
 #include <functional>
-#include "flight/airports.h"
-#include "resources/debrief.h"
-#include "gui/widgets.h"
 #include "platform/settings.h"
-#include "resources/editor_catalog.h"
+#include "flight/airports.h"
+#include "gui/widgets.h"
 #include "render/world.h"
+#include "resources/debrief.h"
+#include "resources/editor_catalog.h"
 
 namespace flanker {
 class mission_editor {
@@ -15,13 +15,19 @@ public:
   auto update(window const &input)->action;
   auto update(gui::input const &input)->action;
   void draw(framebuffer &target);
-  auto value() const->mission const & { return scenario; }
+  auto value() const->mission const & {
+    return scenario;
+  }
   auto palette() const->std::array<rgb,256>;
   void command(int id);
   void open(std::filesystem::path const &path);
   void configure(game_settings *settings);
-  auto active_dialog()->gui::dialog * { return dialog ? &*dialog : nullptr; }
-  auto modified() const->bool { return dirty; }
+  auto active_dialog()->gui::dialog * {
+    return dialog ? &*dialog : nullptr;
+  }
+  auto modified() const->bool {
+    return dirty;
+  }
   auto filename() const->std::string;
   bool debrief_available{false};
   std::optional<debrief_log> opened_debrief;

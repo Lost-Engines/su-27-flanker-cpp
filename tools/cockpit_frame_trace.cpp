@@ -1,21 +1,45 @@
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include "render/cockpit.h"
 #include "simulation/detail/mission_runtime_state.h"
 
 namespace flanker::simulation {
-struct mission_probe { static auto &state(mission_runtime &run) { return *run.state; } };
+struct mission_probe { static auto &state(mission_runtime &run) {
+  return *run.state;
+} };
 }
 
 namespace {
-void word(std::ostream &out,uint32_t v) { for(int j{0}; j < 4; ++j) { out.put(static_cast<char>(v >> (j * 8))); } }
-void blob(std::ostream &out,std::span<uint8_t const> data) { out.write(reinterpret_cast<char const *>(data.data()),static_cast<std::streamsize>(data.size())); }
+void word(std::ostream &out,uint32_t v) {
+  for(int j{0}; j < 4; ++j) { out.put(static_cast<char>(v >> (j * 8))); }
+}
+void blob(std::ostream &out,std::span<uint8_t const> data) {
+  out.write(reinterpret_cast<char const *>(data.data()),static_cast<std::streamsize>(data.size()));
+}
 }
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::basis3s;
+  using flanker::binary_view;
+  using flanker::camera_transform;
+  using flanker::cockpit_renderer;
+  using flanker::decode_mission;
+  using flanker::format_error;
+  using flanker::framebuffer;
+  using flanker::game_data;
+  using flanker::narrow16;
+  using flanker::narrow32;
+  using flanker::normalise14;
+  using flanker::read_file;
+  using flanker::rotate;
+  using flanker::set_projection;
+  using flanker::vector3i;
+  using flanker::vector3s;
+  using flanker::view_context;
+  using flanker::world_renderer;
   try {
     if(argc < 9 || argc > 11) { throw std::invalid_argument{"usage: flanker_cockpit_frame_trace ASSETS MISSION OUTPUT TICKS MODE HEAD_X HEAD_Y BRIGHTNESS [FLAGS: world=1 mirrors=2 seeker=4 target-TV=8] [FRAMES]"}; }
-    game_data const data{argv[1]}; simulation::mission_runtime run{data,decode_mission(read_file(argv[2]))};
+    game_data const data{argv[1]}; flanker::simulation::mission_runtime run{data,decode_mission(read_file(argv[2]))};
     int const ticks{std::stoi(argv[4])},mode{std::stoi(argv[5])},x{std::stoi(argv[6])},y{std::stoi(argv[7])},brightness{std::stoi(argv[8])};
     unsigned const flags{argc > 9 ? static_cast<unsigned>(std::stoul(argv[9])) : 0};
     int const frames{argc > 10 ? std::stoi(argv[10]) : 1};
@@ -40,7 +64,7 @@ int main(int argc,char **argv) {
       std::ofstream out{path,std::ios::binary}; out.write("CPF3",4); word(out,static_cast<uint32_t>(brightness)); word(out,flags);
       word(out,static_cast<uint32_t>(e.blocks.size()));
       for(auto const &[a,b] : e.blocks) { word(out,a); word(out,static_cast<uint32_t>(b.size())); blob(out,b); }
-      auto const &cells{simulation::mission_probe::state(run).scenery.cells}; word(out,static_cast<uint32_t>(cells.size()));
+      auto const &cells{flanker::simulation::mission_probe::state(run).scenery.cells}; word(out,static_cast<uint32_t>(cells.size()));
       for(auto const &[cell,address] : cells) { word(out,cell[0]); word(out,cell[1]); word(out,address); }
       framebuffer frame; frame.clear(8);
       view_context view; set_projection(view,{640,480},{10000,7500,17320}); vector3s const light{0,12000,-10000};
@@ -57,5 +81,5 @@ int main(int argc,char **argv) {
       blob(out,frame.pixels); word(out,e.get<uint32_t>(0x462d04)); if(!out) { throw format_error{"cannot write cockpit frame trace"}; }
     }
     std::cout << frames << " frame(s), cockpit mode " << mode << ", head " << hx << ',' << hy << ", " << 640 * 480 << " indexed pixels\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

@@ -1,8 +1,12 @@
+#include <cstdlib>
 #include <iostream>
 #include "editor/mission_rules.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::format_error;
+  using flanker::read_file;
   try {
     if(argc != 2) { throw std::invalid_argument{"usage: flanker_editor_permissions_check FIXTURE"}; }
     auto const raw{read_file(argv[1])}; binary_reader r{binary_view{raw}};
@@ -11,13 +15,13 @@ int main(int argc,char **argv) {
     while(r.remaining()) {
       if(r.read<uint8_t>() == 0) {
         auto const flags{r.read<uint16_t>()}; auto const kind{r.read<uint8_t>()},side{r.read<uint8_t>()},leader{r.read<uint8_t>()},own{r.read<uint8_t>()},classification{r.read<uint8_t>()};
-        if(editor::classify_object(flags,kind,side,leader,own,classification) != r.read<uint16_t>()) { throw format_error{"classification differs"}; }
+        if(flanker::editor::classify_object(flags,kind,side,leader,own,classification) != r.read<uint16_t>()) { throw format_error{"classification differs"}; }
       } else {
         auto const length{r.read<uint8_t>()}; auto const source{r.take(length)}, expected{r.take(length)};
-        if(!std::ranges::equal(editor::encode_password(std::string{source.begin(),source.end()}),expected)) { throw format_error{"password differs"}; }
+        if(!std::ranges::equal(flanker::editor::encode_password(std::string{source.begin(),source.end()}),expected)) { throw format_error{"password differs"}; }
       }
       ++count;
     }
     std::cout << count << " native classification and password cases matched\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

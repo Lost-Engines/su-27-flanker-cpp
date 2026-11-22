@@ -1,12 +1,13 @@
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <string>
-#include "render/world.h"
-#include "render/lighting.h"
-#include "render/animation.h"
 #include "math/attitude.h"
+#include "render/animation.h"
+#include "render/lighting.h"
+#include "render/world.h"
 
 int main(int const argc, char const *const *const argv) {
   if(argc < 8 || argc > 17) {
@@ -66,7 +67,7 @@ int main(int const argc, char const *const *const argv) {
         appearance.actuators.tick = environment * 16; appearance.actuators.desired = j % 2 ? 8 : 1;
         appearance.actuators.values[0] = j % 2 ? 0 : animation.limits[0]; appearance.actuators.values[1] = flanker::narrow16(k * 4);
         appearance.angular_rates[0] = flanker::narrow16((k - 2) * 8); appearance.alpha = flanker::narrow16(k * 32); appearance.mach = flanker::narrow16(environment * 200);
-        a.compose = [&, j](flanker::model_transform &transform, std::vector<int16_t> &parameters) {
+        a.compose = [&, j](flanker::model_transform &transform, std::vector<int16_t> &parameters){
           flanker::shape_pose pose; pose.transform = transform; animation.ai(appearances[j], pose, environment * 16);
           transform = pose.transform; parameters.assign(pose.parameters.begin(), pose.parameters.begin() + pose.count);
         };
@@ -86,7 +87,7 @@ int main(int const argc, char const *const *const argv) {
     std::cout << renderer.queued_count << " queue records, " << renderer.command_count << " drawing commands\n";
   } catch(std::exception const &error) {
     std::cerr << error.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
-  return 0;
+  return EXIT_SUCCESS;
 }

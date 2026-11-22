@@ -1,6 +1,6 @@
-#include "ai_aircraft.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ai_aircraft.h"
 #include "simulation/detail/formation.h"
 
 namespace flanker::simulation::detail {
@@ -41,7 +41,7 @@ int32_t ai_aircraft::stable_follow(uint32_t const leader, flight::terrain_querie
   }
   vector3s delta; auto const our_position{e.vector<int32_t>(a + 0x25)}, their_position{e.vector<int32_t>(leader + 0x25)};
   for(size_t j{0}; j < 3; ++j) { delta[j] = narrow16(int64_t{their_position[j]} - our_position[j]); }
-  auto const distance{[](vector3s const &v) { return approximate_distance({v[0], v[1], v[2]}); }};
+  auto const distance{[](vector3s const &v){ return approximate_distance({v[0], v[1], v[2]}); }};
   int32_t const separation{distance(delta)}; auto const body{e.basis(leader + 0x13)};
   if(!(get<uint8_t>(0x17b) & 4)) {
     int const shift{(get<uint16_t>(0x107) & 1) ? 2 : 1};
@@ -50,8 +50,7 @@ int32_t ai_aircraft::stable_follow(uint32_t const leader, flight::terrain_querie
   } else {
     for(size_t j{0}; j < 3; ++j) { delta[j] = narrow16(delta[j] + (narrow16((body[2][j] >> 2) - (body[1][j] >> 4) - (body[0][j] >> 2) - (body[0][j] >> 1) + body[2][j]) >> 4)); }
     vector3s local; for(size_t j{0}; j < 3; ++j) { local[j] = narrow16(dot14(body[j], delta)); }
-    if(local[2] < 961) { int const decay{std::min(4, distance(local) >> 10) + 5}; for(auto &x : local) { x = narrow16(x >> decay); } }
-    else { local = {-16, 0, narrow16(local[0] > 1600 ? local[2] >> 6 : 0)}; }
+    if(local[2] < 961) { int const decay{std::min(4, distance(local) >> 10) + 5}; for(auto &x : local) { x = narrow16(x >> decay); } } else { local = {-16, 0, narrow16(local[0] > 1600 ? local[2] >> 6 : 0)}; }
     for(size_t j{0}; j < 3; ++j) {
       int64_t sum{0}; for(size_t k{0}; k < 3; ++k) { sum += int64_t{body[k][j]} * local[k]; } delta[j] = narrow16(narrow32(sum) >> 14);
     }
@@ -61,8 +60,7 @@ int32_t ai_aircraft::stable_follow(uint32_t const leader, flight::terrain_querie
     if(!(get<uint8_t>(0x17b) & 4)) { delta[1] = narrow16((int64_t{e.get(leader + 0x29)} - get(0x29)) >> 2); } delta[1] = std::min<int16_t>(10, delta[1]);
     if(get(0x29) < height - 8) {
       leave(0);
-      if(!(get<uint16_t>(0x107) & 1) || get<int16_t>(0x15) < -2844 || !airports.landing_surface(our_position)) { enter_waypoint(15); }
-      else { put(0x29, height); put(0x77, int64_t{height} * 8); enter_waypoint(2); put(0x1d8, 13); actuate(true, 0x17); }
+      if(!(get<uint16_t>(0x107) & 1) || get<int16_t>(0x15) < -2844 || !airports.landing_surface(our_position)) { enter_waypoint(15); } else { put(0x29, height); put(0x77, int64_t{height} * 8); enter_waypoint(2); put(0x1d8, 13); actuate(true, 0x17); }
       put<int16_t>(0x97, 0); put<int16_t>(0xff, get<int16_t>(0x101)); put(0x216, get(0x216) | 4); return 0;
     }
   }
@@ -73,15 +71,14 @@ int32_t ai_aircraft::stable_follow(uint32_t const leader, flight::terrain_querie
     difference[1] = std::max<int16_t>(0, difference[1]); for(size_t j{0}; j < 3; ++j) { velocity[j] = narrow16(ours[j] + difference[j]); }
   } else { for(size_t j{0}; j < 3; ++j) { velocity[j] = narrow16(ours[j] + (narrow16(difference[j] + delta[j]) >> 2)); } }
   set_vector(0x95, velocity); uint32_t square{0}; for(auto x : velocity) { square += static_cast<uint32_t>(x * x); } put(0x91, narrow16(integer_sqrt(square)));
-  if(e.get<int16_t>(leader + 0xef) < get(0x1d0) || e.get<int16_t>(leader + 0xeb) > 1365 || e.get<int16_t>(leader + 0xeb) < -682) { put(0x1e4, 4); put(0x1ec, 0); }
-  else { put<int16_t>(0xef, e.get<int16_t>(leader + 0xef)); if(separation > 24000) { put(0x1e4, 1); } }
+  if(e.get<int16_t>(leader + 0xef) < get(0x1d0) || e.get<int16_t>(leader + 0xeb) > 1365 || e.get<int16_t>(leader + 0xeb) < -682) { put(0x1e4, 4); put(0x1ec, 0); } else { put<int16_t>(0xef, e.get<int16_t>(leader + 0xef)); if(separation > 24000) { put(0x1e4, 1); } }
   put<uint8_t>(0x17b, get<uint8_t>(0x17b) | 64); return 0;
 }
 
 int32_t ai_aircraft::follow_formation(flight::terrain_queries const &terrain, flight::airports const &airports) {
   auto const leader{get<uint32_t>(0x171)};
-  auto const enter_current{[&] { enter_waypoint(e.get<int16_t>(get<uint32_t>(0x103) + static_cast<uint32_t>(get<int16_t>(0xff)) * 18 + 14)); }};
-  auto const inherit_waypoint{[&] {
+  auto const enter_current{[&]{ enter_waypoint(e.get<int16_t>(get<uint32_t>(0x103) + static_cast<uint32_t>(get<int16_t>(0xff)) * 18 + 14)); }};
+  auto const inherit_waypoint{[&]{
     auto const head{formation_root(e, a)}; put<int16_t>(0xff, e.get<int16_t>(head + 0xff));
     if(e.get<uint32_t>(head) == 0x45e710 && (get<uint8_t>(0x17b) & 32)) { put<int16_t>(0xff, get<int16_t>(0xff) + 1); }
     int32_t const index{get<int16_t>(0xff)}; put<int16_t>(0xff, index < 1 ? 1 : std::min(index, get<int16_t>(0x101) - 1));
@@ -102,10 +99,8 @@ int32_t ai_aircraft::follow_formation(flight::terrain_queries const &terrain, fl
     if(flags & 16) {
       put<uint8_t>(0x17b, get<uint8_t>(0x17b) & 0xe5); inherit_waypoint(); auto const target{get<uint32_t>(0x24a)};
       if(!target) { leave(0); enter_current(); return 0; } leave(e.get<int16_t>(target + 0x10));
-      if(e.get<uint32_t>(target + 0x87) & 0x1000) { put(0x242, 3); put(0x1e4, 2); }
-      else { put(0x242, 7); put(0x1e4, 3); put(0x236, 1); }
-    } else if(!(flags & 8)) { put(0x1e4, 2); }
-    else {
+      if(e.get<uint32_t>(target + 0x87) & 0x1000) { put(0x242, 3); put(0x1e4, 2); } else { put(0x242, 7); put(0x1e4, 3); put(0x236, 1); }
+    } else if(!(flags & 8)) { put(0x1e4, 2); } else {
       put<uint16_t>(0x17b, flags & 0xfff5); auto const next{formation_follower(e, a)}; inherit_waypoint(); enter_current();
       if(next && (e.get<uint8_t>(next + 0x17b) & 2)) {
         e.reference(next + 0x171, leader); e.reference(a + 0x171, formation_tail(e, a)); e.put<int16_t>(formation_root(e, a) + 0x177, get<int16_t>(0x10));

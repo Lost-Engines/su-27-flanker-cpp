@@ -17,7 +17,7 @@ vector3s shorten(vector3i const &v, bool const up = true) {
 cockpit_views::cockpit_views(address_space &state, sine_table const &sines) : e{state}, sines{sines} {
   // 0x462658 is the original quarter-circle arctangent table.
   for(uint32_t i{0}; i < atans.size(); ++i) { atans[i] = e.get<uint16_t>(0x462658 + i * 2); }
-  reference = [this](uint32_t slot,uint32_t value) {
+  reference = [this](uint32_t slot,uint32_t value){
     auto const old{e.get<uint32_t>(slot)};
     if(value) { e.put(value + 4,int64_t{e.get(value + 4)} + 1); }
     if(old) { e.put(old + 4,int64_t{e.get(old + 4)} - 1); }
@@ -26,11 +26,10 @@ cockpit_views::cockpit_views(address_space &state, sine_table const &sines) : e{
 }
 
 void cockpit_views::select(int const key) {
-  auto const h{[&](uint32_t p) { return int{e.get<int16_t>(p)}; }};
-  auto const u{[&](uint32_t p) { return e.get<uint32_t>(p); }};
+  auto const h{[&](uint32_t p){ return int{e.get<int16_t>(p)}; }};
+  auto const u{[&](uint32_t p){ return e.get<uint32_t>(p); }};
   int flags{e.get<uint8_t>(0x4631b4)}, x{h(0x4631a0)}, y{h(0x4631a4)}, height{1000};
-  if(key == 1) { reference(0x481420,0); flags &= 248; }
-  else if(key == 0x37) {
+  if(key == 1) { reference(0x481420,0); flags &= 248; } else if(key == 0x37) {
     auto const actor{u(0x51ae7c)};
     // A delayed-launch replay can contain target-view keys before there is a
     // followed aircraft. There is no cockpit position to select a target from.
@@ -69,9 +68,7 @@ void cockpit_views::select(int const key) {
   } else if(key == 0x48 || key == 0x50) {
     int const delta{key == 0x48 ? 160 : -160};
     if(flags & 7) { flags &= 248; x = 0; y = delta; } else { y = narrow16(y + delta); }
-  } else if(key == 0x4c || key == 0x52 || key == 0x53) { flags &= 248; x = 0; y = key == 0x4c ? 0 : key == 0x52 ? -400 : -240; }
-  else if(key == 0x74) { flags &= 248; reference(0x481420,0); }
-  else if(key != 0) { return; }
+  } else if(key == 0x4c || key == 0x52 || key == 0x53) { flags &= 248; x = 0; y = key == 0x4c ? 0 : key == 0x52 ? -400 : -240; } else if(key == 0x74) { flags &= 248; reference(0x481420,0); } else if(key != 0) { return; }
   flags = (flags & 207) | 16; x = std::clamp(x,-1280,1280); y = std::clamp(y,-240,780);
   if(!(flags & 7)) {
     int const index{x / 320}; height = h(0x4631b8 + static_cast<uint32_t>(std::abs(index)) * 2); x = index * 320;
@@ -87,8 +84,7 @@ void cockpit_views::select(int const key) {
   int const yaw{x * 5461 / 1280}, pitch{(y - (240 - h(0x48149e))) * 3727 / 780}; e.put<int16_t>(0x4631a8,yaw); e.put<int16_t>(0x4631ac,pitch);
   if(!(flags & 7)) {
     e.put<int16_t>(0x481c04,yaw); e.put<int16_t>(0x481c06,pitch);
-    if(y < 117) { if(std::abs(x) < 321) { e.put<int16_t>(0x481c04,0); e.put<int16_t>(0x481c06,0); } }
-    else if(y < 233) { e.put<int16_t>(0x481c06,pitch + 204); }
+    if(y < 117) { if(std::abs(x) < 321) { e.put<int16_t>(0x481c04,0); e.put<int16_t>(0x481c06,0); } } else if(y < 233) { e.put<int16_t>(0x481c06,pitch + 204); }
   }
   flags &= 247; int horizontal{std::abs(x) * 100 / 139}, vertical{std::abs(y)};
   if(vertical < horizontal) { vertical >>= 1; } else { horizontal >>= 1; }
@@ -105,14 +101,12 @@ void cockpit_views::follow() {
       local[j] = narrow16(narrow32(sum) >> 14);
     }
     int const yaw{angle_atan2(local[2],local[0],atans)}, pitch{angle_atan2(local[1],integer_sqrt(static_cast<uint32_t>(local[0] * local[0] + local[2] * local[2])),atans)}; bool apply{false};
-    if(yaw > -5462 && yaw < 5462 && pitch > -911 && approximate_distance(delta) < 288001) { e.put(0x482334,flags & 4 ? 2400 : 80); if(!(flags & 7)) { return; } apply = true; }
-    else if(!(flags & 7) || e.get<uint32_t>(0x4643f8) < 0x32314d46) {
+    if(yaw > -5462 && yaw < 5462 && pitch > - 911 && approximate_distance(delta) < 288001) { e.put(0x482334,flags & 4 ? 2400 : 80); if(!(flags & 7)) { return; } apply = true; } else if(!(flags & 7) || e.get<uint32_t>(0x4643f8) < 0x32314d46) {
       if(flags & 7) { e.put(0x482334,int64_t{e.get(0x482334)} - 1); }
       if(!(flags & 7) || e.get(0x482334) > 0) {
         if(!(flags & 4)) { return; } e.put<int16_t>(0x4631a0,0); e.put<int16_t>(0x4631a4,0); select(0); return;
       }
-    } else if(yaw > -6827 && yaw < 6827) { apply = true; }
-    else { e.put(0x482334,int64_t{e.get(0x482334)} - 1); apply = e.get(0x482334) > 0; }
+    } else if(yaw > -6827 && yaw < 6827) { apply = true; } else { e.put(0x482334,int64_t{e.get(0x482334)} - 1); apply = e.get(0x482334) > 0; }
     if(apply) {
       e.put<int16_t>(0x481c04,yaw); e.put<int16_t>(0x481c06,pitch);
       if(e.get<uint32_t>(0x4643f8) > 0x31314d46) { e.put<int16_t>(0x481c04,std::clamp(yaw,-5461,5461)); e.put<int16_t>(0x481c06,std::max(-910,pitch)); }

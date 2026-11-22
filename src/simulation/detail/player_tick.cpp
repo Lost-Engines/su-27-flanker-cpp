@@ -1,7 +1,7 @@
-#include "player_aircraft.h"
 #include <algorithm>
 #include "flight/controller.h"
 #include "flight/detail/navigation.h"
+#include "player_aircraft.h"
 #include "simulation/detail/ai_vectors.h"
 
 namespace flanker::simulation::detail {
@@ -22,8 +22,12 @@ void player_aircraft::automatic_control() {
   e.put(0x481b78, control.target_altitude); e.put<int16_t>(0x462a34, manual.pitch);
 }
 
-void player_aircraft::navigation_tick() { flight::detail::update_navigation(state_record{e.mutable_bytes(0x482090, 76)}, environment); }
-void player_aircraft::next_navigation() { flight::detail::next_navigation_mode(state_record{e.mutable_bytes(0x482090, 76)}, environment); }
+void player_aircraft::navigation_tick() {
+  flight::detail::update_navigation(state_record{e.mutable_bytes(0x482090, 76)}, environment);
+}
+void player_aircraft::next_navigation() {
+  flight::detail::next_navigation_mode(state_record{e.mutable_bytes(0x482090, 76)}, environment);
+}
 
 bool player_aircraft::ground_warning() const {
   using flight::detail::mul;
@@ -77,9 +81,7 @@ int32_t player_aircraft::main_tick() {
   if(!result) { result = state.get(0x1ba) < 0 ? environment.impact() : flight::detail::dynamics(state, environment); }
   std::ranges::copy(state.data, storage.begin());
   for(auto const &event : environment.events) {
-    if(event.kind == flight::detail::event_kind::sound) { call(player_request::sound, {event.first, event.second}); }
-    else if(event.kind == flight::detail::event_kind::mission_event) { call(player_request::group_departure, {event.first, event.second}); }
-    else if(release_engine_trail) {
+    if(event.kind == flight::detail::event_kind::sound) { call(player_request::sound, {event.first, event.second}); } else if(event.kind == flight::detail::event_kind::mission_event) { call(player_request::group_departure, {event.first, event.second}); } else if(release_engine_trail) {
       if(event.first < 0 || event.first > 1) { throw format_error{"invalid detached engine trail"}; }
       release_engine_trail(engine_trails[static_cast<size_t>(event.first)]);
     } else { call(player_request::detach_engine_effect, {event.first}); }

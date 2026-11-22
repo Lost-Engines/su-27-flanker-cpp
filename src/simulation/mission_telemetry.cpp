@@ -1,12 +1,12 @@
-#include "mission_runtime.h"
 #include <algorithm>
-#include "simulation/detail/mission_runtime_state.h"
 #include "flight/detail/player_state.h"
+#include "mission_runtime.h"
+#include "simulation/detail/mission_runtime_state.h"
 
 namespace flanker::simulation {
 
 flight::player_telemetry mission_runtime::telemetry() const {
-  auto &e{state->e}; constexpr uint32_t a{detail::player_aircraft::address};
+  auto &e{state->e}; uint32_t constexpr a{detail::player_aircraft::address};
   flight::detail::player_state p;
   auto const bytes{e.mutable_bytes(a,p.data.size())}; std::copy(bytes.begin(),bytes.end(),p.data.begin());
   auto &route{state->display_route}; route.clear();

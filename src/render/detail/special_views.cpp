@@ -28,4 +28,4 @@ void repeat_special_view(address_space &e,uint32_t const controller) {
     e.put<uint8_t>(0x462ba0,!e.get<uint8_t>(0x462ba0));
   }
 }
-}
+} // namespace flanker::detail

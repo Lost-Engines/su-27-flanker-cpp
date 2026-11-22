@@ -1,6 +1,6 @@
 #include "mission_tasks.h"
-#include "simulation/detail/actor_reference.h"
 #include <algorithm>
+#include "simulation/detail/actor_reference.h"
 
 namespace flanker::simulation::detail {
 void mission_tasks::load_failure(uint32_t const task,std::span<uint8_t const> const payload) {
@@ -34,4 +34,4 @@ uint32_t mission_tasks::target(uint32_t const task) {
   }
   return 0;
 }
-}
+} // namespace flanker::simulation::detail

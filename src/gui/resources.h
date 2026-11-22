@@ -7,7 +7,9 @@
 namespace flanker::gui {
 struct rectangle {
   int x{}, y{}, width{}, height{};
-  auto contains(int px,int py) const->bool { return px >= x && py >= y && px < x+width && py < y+height; }
+  auto contains(int px,int py) const->bool {
+    return px >= x && py >= y && px < x + width && py < y + height;
+  }
 };
 struct control_definition {
   uint32_t style{};

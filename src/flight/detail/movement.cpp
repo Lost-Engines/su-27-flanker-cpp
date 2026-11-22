@@ -9,7 +9,7 @@ int32_t scaled(int32_t const a, int32_t const b, unsigned const shift) {
   return narrow32(int64_t{a} * b) >> shift;
 }
 
-} // namespace
+} // anonymous namespace
 
 motion_environment::motion_environment(data_tables const &image) {
   auto const sines{image.read(0x462454, 514)}, atans{image.read(0x462658, 514)};

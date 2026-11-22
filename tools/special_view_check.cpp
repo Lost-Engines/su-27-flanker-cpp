@@ -1,10 +1,16 @@
+#include <cstdlib>
 #include <iostream>
 #include "render/detail/special_views.h"
 #include "render/detail/tactical_map.h"
 #include "resources/game_data.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::address_space;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::format_error;
+  using flanker::game_data;
+  using flanker::read_file;
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_special_view_check ASSETS FIXTURE"}; }
     game_data data{argv[1]}; auto const bytes{read_file(argv[2])}; binary_reader input{binary_view{bytes}};
@@ -14,11 +20,11 @@ int main(int argc,char **argv) {
       auto const n{input.read<uint32_t>()}, m{input.read<uint32_t>()}; binary_reader before{binary_view{input.take(n)}}, after{binary_view{input.take(m)}};
       auto const kind{before.read<uint32_t>()}, blocks{before.read<uint32_t>()}; address_space state{data.image};
       for(uint32_t j{0}; j < blocks; ++j) { auto const p{before.read<uint32_t>()}, size{before.read<uint32_t>()}; auto const b{before.take(size)}; state.blocks.emplace(p,flanker::bytes{b.begin(),b.end()}); }
-      before.done(); auto const controller{kind < 2 ? detail::launch_clock_controller : detail::tactical_map_state::controller};
+      before.done(); auto const controller{kind < 2 ? flanker::detail::launch_clock_controller : flanker::detail::tactical_map_state::controller};
       switch(kind) {
-      case 0: case 2: detail::enter_special_view(state,controller); break;
-      case 1: case 3: detail::leave_special_view(state,controller); break;
-      case 4: detail::repeat_special_view(state,controller); break;
+      case 0: case 2: flanker::detail::enter_special_view(state,controller); break;
+      case 1: case 3: flanker::detail::leave_special_view(state,controller); break;
+      case 4: flanker::detail::repeat_special_view(state,controller); break;
       default: throw format_error{"unknown view operation"};
       }
       // Fixture fields are written in this order, independently of map sorting.
@@ -28,5 +34,5 @@ int main(int argc,char **argv) {
       after.done(); ++count;
     }
     std::cout << count << " native map/launch-clock transitions matched\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

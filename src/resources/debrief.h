@@ -40,9 +40,9 @@ struct debrief_results {
   std::array<int32_t,8> totals{};
 };
 struct debrief_filter {
-  int side{5}; // 0..4: side, 5: all.
-  int initiator{2}; // Player, flight, all.
-  int status{0}; // All, hit, destroyed, expired missile.
+  int side{5};                                                                 // 0..4: side, 5: all.
+  int initiator{2};                                                            // Player, flight, all.
+  int status{0};                                                               // All, hit, destroyed, expired missile.
 };
 
 debrief_results associate_debrief(std::span<debrief_event const> events,std::span<uint8_t const> categories,uint8_t mission_side,debrief_filter filter = {});

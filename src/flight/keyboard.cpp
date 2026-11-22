@@ -60,7 +60,7 @@ void keyboard::event(uint32_t const raw_code) {
   }
   if((modifiers & 0x1000) && (code & 128)) { e.put<uint32_t>(0x462da0, modifiers & ~0x1000U); return; }
   bool const active{e.get(0x462428) && !(e.get<uint8_t>(0x463821) & 128) && e.get(0x481dd3) > 0};
-  auto const trim{[&](uint8_t bit, bool down) { auto const old{e.get<uint8_t>(0x462a43)}; e.put<uint8_t>(0x462a43, down ? old | bit : old & ~bit); }};
+  auto const trim{[&](uint8_t bit, bool down){ auto const old{e.get<uint8_t>(0x462a43)}; e.put<uint8_t>(0x462a43, down ? old | bit : old & ~bit); }};
   if(modifiers & 48) {
     switch(code) {
     case 0x10: e.put(0x462da0, 0); e.put(0x47bac0, 7); return;
@@ -94,8 +94,8 @@ void keyboard::event(uint32_t const raw_code) {
     default: break;
     }
   } else if(active) {
-    auto const held{[&](uint16_t bit, bool down) { auto const old{e.get<uint16_t>(0x462a32)}; e.put<uint16_t>(0x462a32, down ? old | bit : old & ~bit); }};
-    auto const axis{[&](uint8_t bit, bool down) { auto const old{e.get<uint8_t>(0x462a42)}; e.put<uint8_t>(0x462a42, down ? old | bit : old & ~bit); }};
+    auto const held{[&](uint16_t bit, bool down){ auto const old{e.get<uint16_t>(0x462a32)}; e.put<uint16_t>(0x462a32, down ? old | bit : old & ~bit); }};
+    auto const axis{[&](uint8_t bit, bool down){ auto const old{e.get<uint8_t>(0x462a42)}; e.put<uint8_t>(0x462a42, down ? old | bit : old & ~bit); }};
     switch(code) {
     case 1: e.put(0x462da0, 0); e.put(0x47bac0, 7); break;
     case 2: case 3: case 4: case 5: case 6: case 7: held(64, true); e.put(0x481d2c, code - 2); break;
@@ -152,7 +152,7 @@ void keyboard::event(uint32_t const raw_code) {
     auto const zoom{std::clamp<int16_t>(e.get<int16_t>(0x481c1c), 0, 2)}; e.put<int16_t>(0x481c1c, zoom);
     if(e.get(0x481d2c) == 3 && zoom == 2) { e.put<int16_t>(0x481c2c, 0); }
   }
-  auto const switch_if_needed{[&] { if(e.get<uint32_t>(0x4643f8) != 0x30314d46 && e.get<uint32_t>(0x46596c) != e.get<uint32_t>(0x465970)) { switch_camera(); } }};
+  auto const switch_if_needed{[&]{ if(e.get<uint32_t>(0x4643f8) != 0x30314d46 && e.get<uint32_t>(0x46596c) != e.get<uint32_t>(0x465970)) { switch_camera(); } }};
   switch(code) {
   case 0x14: smoke(); break;
   case 0x1f: if(!(e.get<uint8_t>(0x482860) & 4)) { e.put<uint16_t>(0x462ba8, e.get<uint16_t>(0x462ba8) == 1 ? 0 : 1); } break;

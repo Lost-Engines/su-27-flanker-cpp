@@ -36,8 +36,7 @@ void player_aircraft::system_key(uint32_t const key) {
     call(operation::eject, {0}); call(operation::group_departure, {12, 0}); e.put(0x47bac0, 4); e.put(0x46382c, int64_t{e.get(0x46382c)} + 1); break;
   case 0x2d:
     if(!(e.get<uint16_t>(0x481b80) & 36)) {
-      if(e.get(0x481d2c) == 3) { e.put<int16_t>(0x481c2c, 0); e.put<int16_t>(0x481c2e, -455); }
-      else { call(operation::sensor_recentre); e.put<int16_t>(0x481c2e, 0); e.put<int16_t>(0x481c2c, 0); }
+      if(e.get(0x481d2c) == 3) { e.put<int16_t>(0x481c2c, 0); e.put<int16_t>(0x481c2e, -455); } else { call(operation::sensor_recentre); e.put<int16_t>(0x481c2e, 0); e.put<int16_t>(0x481c2c, 0); }
     } break;
   case 0x2e:
     e.put<uint16_t>(0x481b80, e.get<uint16_t>(0x481b80) ^ 8);
@@ -62,9 +61,7 @@ void player_aircraft::system_key(uint32_t const key) {
         }
       }
     } else if(!(e.get(0x4820e0) & 16)) { actuate(flight::actuator_change::toggle, 1); call(operation::sound, {5, 0}); }
-  } else if(key == 0x67 || key == 0x72) { call(operation::all_order, {key == 0x67 ? 9 : 11, 0}); }
-  else if(key == 0x6f || key == 0x73) { call(operation::one_order, {key == 0x6f ? 16 : 10, 0}); }
-  else if((key == 0x1a || key == 0x1b) && e.get<int16_t>(address + 0x177)) {
+  } else if(key == 0x67 || key == 0x72) { call(operation::all_order, {key == 0x67 ? 9 : 11, 0}); } else if(key == 0x6f || key == 0x73) { call(operation::one_order, {key == 0x6f ? 16 : 10, 0}); } else if((key == 0x1a || key == 0x1b) && e.get<int16_t>(address + 0x177)) {
     uint32_t target{0};
     if((key == 0x1a && e.get(0x481d2c) == 1 && e.get<int8_t>(0x481c54) == 1 && (e.get<uint16_t>(0x481b80) & 16)) || (e.get<uint16_t>(0x481b80) & 64)) {
       auto const index{e.get<int16_t>(0x481b84)}; if(index < 0 || index >= 25) { throw format_error{"selected sensor contact outside table"}; }

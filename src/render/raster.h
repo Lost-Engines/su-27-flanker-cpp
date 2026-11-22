@@ -20,10 +20,16 @@ public:
   explicit framebuffer(int width = 640, int height = 480);
   void clear(uint8_t colour);
   void tint_colours(int32_t strength,std::array<int32_t,3> const &colour);
-  void write(size_t at,uint8_t colour) { pixels[at] = colour; if(!colour_coverage.empty()) { colour_coverage[at] = 0; } }
+  void write(size_t at,uint8_t colour) {
+    pixels[at] = colour;
+    if(!colour_coverage.empty()) { colour_coverage[at] = 0; }
+  }
   void fill(size_t at,size_t count,uint8_t colour);
   void copy_span(size_t at,framebuffer const &source,size_t from,size_t count);
-  void inherit_backend(framebuffer const &source) { backend = source.backend; scene_palette = source.scene_palette; }
+  void inherit_backend(framebuffer const &source) {
+    backend = source.backend;
+    scene_palette = source.scene_palette;
+  }
   scene_backend *backend{nullptr};
   std::array<rgb,256> scene_palette{};
   std::vector<uint32_t> colour_pixels;

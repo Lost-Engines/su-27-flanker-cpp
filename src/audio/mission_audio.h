@@ -14,9 +14,15 @@ public:
   void update(address_space &world,std::span<simulation::runtime_event const> events,bool paused);
   void render(std::span<uint8_t> output);
   void options(int mode);
-  int options() const { return preferred_options; }
-  uint64_t mixed_blocks() const { return blocks; }
-  mixer const &mixing_state() const { return mix; }
+  int options() const {
+    return preferred_options;
+  }
+  uint64_t mixed_blocks() const {
+    return blocks;
+  }
+  mixer const &mixing_state() const {
+    return mix;
+  }
 private:
   void apply_options();
   mixer mix;

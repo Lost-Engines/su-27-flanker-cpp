@@ -1,9 +1,13 @@
+#include <cstdlib>
 #include <iostream>
-#include "network/reliability.h"
 #include "io/binary.h"
+#include "network/reliability.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::format_error;
+  using flanker::read_file;
   try {
     if(argc != 2) { throw std::invalid_argument{"usage: flanker_reliability_check FIXTURE"}; }
     auto const bytes{read_file(argv[1])}; binary_reader input{binary_view{bytes}};
@@ -12,12 +16,12 @@ int main(int argc,char **argv) {
     while(input.remaining()) {
       auto const operation{input.read<uint32_t>()};
       if(operation == 0) {
-        network::duplicate_window window; for(auto &v : window.words) { v = input.read<uint32_t>(); }
+        flanker::network::duplicate_window window; for(auto &v : window.words) { v = input.read<uint32_t>(); }
         auto const sequence{input.read<uint16_t>()}; auto const expected{input.read<uint8_t>()};
         if(window.observe(sequence) != (expected != 0)) { throw format_error{"native duplicate decision mismatch"}; }
         for(auto v : window.words) { if(v != input.read<uint32_t>()) { throw format_error{"native duplicate window mismatch"}; } }
       } else if(operation == 1 || operation == 2) {
-        network::pending_packets queue;
+        flanker::network::pending_packets queue;
         auto const n{input.read<uint32_t>()};
         for(uint32_t i{0}; i < n; ++i) { queue.packets.push_back({input.read<uint16_t>(),input.read<uint32_t>(),input.read<uint32_t>()}); }
         if(operation == 1) {
@@ -38,5 +42,5 @@ int main(int argc,char **argv) {
       ++count;
     }
     std::cout << count << " reliability decisions and complete states matched original code\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

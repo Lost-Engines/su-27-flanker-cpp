@@ -9,7 +9,7 @@ namespace flanker {
 std::optional<uint8_t> flight_key_code(int const key) {
   if(key >= GLFW_KEY_1 && key <= GLFW_KEY_9) { return static_cast<uint8_t>(key - GLFW_KEY_1 + 2); }
   if(key >= GLFW_KEY_F1 && key <= GLFW_KEY_F10) { return static_cast<uint8_t>(key - GLFW_KEY_F1 + 0x3b); }
-  constexpr std::array<uint8_t,26> letters{0x1e,0x30,0x2e,0x20,0x12,0x21,0x22,0x23,0x17,0x24,0x25,0x26,0x32,0x31,0x18,0x19,0x10,0x13,0x1f,0x14,0x16,0x2f,0x11,0x2d,0x15,0x2c};
+  std::array<uint8_t,26> constexpr letters{0x1e,0x30,0x2e,0x20,0x12,0x21,0x22,0x23,0x17,0x24,0x25,0x26,0x32,0x31,0x18,0x19,0x10,0x13,0x1f,0x14,0x16,0x2f,0x11,0x2d,0x15,0x2c};
   if(key >= GLFW_KEY_A && key <= GLFW_KEY_Z) { return letters[static_cast<size_t>(key - GLFW_KEY_A)]; }
   switch(key) {
   case GLFW_KEY_ESCAPE: return 1; case GLFW_KEY_0: return 0x0b;
@@ -31,7 +31,7 @@ std::optional<uint8_t> flight_key_code(int const key) {
 }
 
 glfw_runtime::glfw_runtime() {
-  glfwSetErrorCallback([](int const code, char const *const message) {
+  glfwSetErrorCallback([](int const code, char const *const message){
     std::cerr << "GLFW " << code << ": " << message << '\n';
   });
   if(!glfwInit()) {
@@ -61,7 +61,7 @@ window::window(int const scale) {
     throw std::runtime_error{"cannot create the Flanker window"};
   }
   glfwSetWindowUserPointer(handle.get(), this);
-  glfwSetKeyCallback(handle.get(), [](GLFWwindow *const target, int const key, int, int const action, int const mods) {
+  glfwSetKeyCallback(handle.get(), [](GLFWwindow *const target, int const key, int, int const action, int const mods){
     // Compositors usually handle this, but some pass Alt+F4 to the client.
     if(key == GLFW_KEY_F4 && (mods & GLFW_MOD_ALT)) {
       if(action == GLFW_PRESS) { glfwSetWindowShouldClose(target,GLFW_TRUE); }
@@ -73,18 +73,18 @@ window::window(int const scale) {
       if(action == GLFW_PRESS) { self.presses[static_cast<size_t>(key)] = true; }
     }
   });
-  glfwSetCharCallback(handle.get(), [](GLFWwindow *const target,unsigned int const codepoint) {
+  glfwSetCharCallback(handle.get(), [](GLFWwindow *const target,unsigned int const codepoint){
     static_cast<window *>(glfwGetWindowUserPointer(target))->characters.push_back(codepoint);
   });
-  glfwSetMouseButtonCallback(handle.get(), [](GLFWwindow *const target, int const button, int const action, int) {
+  glfwSetMouseButtonCallback(handle.get(), [](GLFWwindow *const target, int const button, int const action, int){
     if(button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
       static_cast<window *>(glfwGetWindowUserPointer(target))->clicked = true;
     }
   });
-  glfwSetScrollCallback(handle.get(), [](GLFWwindow *const target, double, double const y) {
+  glfwSetScrollCallback(handle.get(), [](GLFWwindow *const target, double, double const y){
     static_cast<window *>(glfwGetWindowUserPointer(target))->wheel_delta += y;
   });
-  glfwSetCursorPosCallback(handle.get(), [](GLFWwindow *const target, double const x, double const y) {
+  glfwSetCursorPosCallback(handle.get(), [](GLFWwindow *const target, double const x, double const y){
     auto &self{*static_cast<window *>(glfwGetWindowUserPointer(target))};
     if(self.captured && self.previous_cursor_valid) {
       self.mouse_delta[0] += x - self.previous_cursor[0];
@@ -93,7 +93,7 @@ window::window(int const scale) {
     self.previous_cursor = {x, y};
     self.previous_cursor_valid = true;
   });
-  glfwSetWindowFocusCallback(handle.get(), [](GLFWwindow *const target, int const focused) {
+  glfwSetWindowFocusCallback(handle.get(), [](GLFWwindow *const target, int const focused){
     if(!focused) {
       auto &self{*static_cast<window *>(glfwGetWindowUserPointer(target))}; self.capture(false); self.focus_lost = true;
     }
@@ -105,7 +105,7 @@ window::window(int const scale) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   // OpenGL 1.2 token omitted by the Windows system GL 1.1 header.
-  constexpr GLint clamp_to_edge{0x812f};
+  GLint constexpr clamp_to_edge{0x812f};
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, clamp_to_edge);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, clamp_to_edge);
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 640, 480, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);

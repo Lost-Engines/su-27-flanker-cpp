@@ -28,6 +28,6 @@ int main(int argc,char **argv) {
     if(flanker::encode_debrief(flanker::decode_debrief(log)) != log) { throw flanker::format_error{"live debrief roundtrip failed"}; }
     std::cout << "Debrief events: " << runtime.debrief().events.size() << '\n';
     if(argc > 4) { std::ofstream out{argv[4],std::ios::binary}; out.write(reinterpret_cast<char const *>(log.data()),static_cast<std::streamsize>(log.size())); if(!out) { throw flanker::format_error{"could not write debrief"}; } }
-    return 0;
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+    return EXIT_SUCCESS;
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

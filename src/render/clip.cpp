@@ -13,7 +13,7 @@ std::pair<clip_point, int16_t> intersect(clip_point const &a, clip_point const &
     if(!(mask & bit)) {
       continue;
     }
-    auto const distance{[bit](clip_point const &p) {
+    auto const distance{[bit](clip_point const &p){
       switch(bit) {
       case 16: return narrow16(p[2] - 1);
       case 2: return narrow16(p[2] - p[0]);
@@ -47,7 +47,7 @@ std::pair<clip_point, int16_t> intersect(clip_point const &a, clip_point const &
   return {result, static_cast<int16_t>(mask & (code | chosen))};
 }
 
-} // namespace
+} // anonymous namespace
 
 std::vector<point2s> clip_project(std::span<clip_point const> const points, point2s const scales, bool const closed) {
   /// Walk the original boundary and reuse its scratch endpoint across near-plane bridges.
@@ -60,18 +60,18 @@ std::vector<point2s> clip_project(std::span<clip_point const> const points, poin
   ptrdiff_t index{0}, remaining{static_cast<ptrdiff_t>(points.size())};
   clip_point const *a{closed ? &points.back() : &points.front()}, *b{&points.front()}, *q{a};
   clip_point scratch{}, start_clip{}, enter_point{}, zero{};
-  auto const crossing{[&](clip_point const &first, clip_point const &second, int16_t const mask) {
+  auto const crossing{[&](clip_point const &first, clip_point const &second, int16_t const mask){
     auto const result{intersect(first, second, mask)};
     scratch = result.first;
     q = &scratch;
     return result.second;
   }};
-  auto const advance{[&] {
+  auto const advance{[&]{
     a = b; ++index; --remaining;
     b = index >= 0 && static_cast<size_t>(index) < points.size() ? &points[static_cast<size_t>(index)] : &zero;
     return remaining > 0;
   }};
-  auto const emit{[&](clip_point const &p) {
+  auto const emit{[&](clip_point const &p){
     int16_t const code{static_cast<int16_t>(p[3] & 15)};
     if(code == 0) {
       border.clear();

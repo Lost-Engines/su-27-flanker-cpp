@@ -1,7 +1,7 @@
 #include "bomb.h"
 #include "simulation/ballistics.h"
-#include "simulation/detail/aircraft.h"
 #include "simulation/detail/ai_vectors.h"
+#include "simulation/detail/aircraft.h"
 
 namespace flanker::simulation::detail {
 
@@ -21,8 +21,7 @@ void bomb_actor::release(uint32_t const parent, vector3s const &offset, uint32_t
   if(!target) {
     auto motion{velocity}; for(size_t j{0}; j < 3; ++j) { motion[j] = narrow16(motion[j] - (basis[1][j] >> 13)); } e.set_vector(a + 0x95, motion);
     e.set_vector(a + 0xa8, normalise14({basis[0][0], 0, basis[0][2]}).first); auto const flags{e.get<uint32_t>(definition + 1)};
-    if(flags == 0x221 || flags == 0x224) { put(0xb6, -70); put(0xba, 102); put<int16_t>(0xa6, 1); drag = flags == 0x224 ? 40180 : 80360; }
-    else { drag = 2511; }
+    if(flags == 0x221 || flags == 0x224) { put(0xb6, -70); put(0xba, 102); put<int16_t>(0xa6, 1); drag = flags == 0x224 ? 40180 : 80360; } else { drag = 2511; }
   } else {
     auto const ticks{predict_bomb(position, velocity, e.get<uint32_t>(definition + 1)).ticks}; put(0xca, ticks);
     vector3i const delta{narrow32(int64_t{e.get(target + 0x25)} - position[0]), 0, narrow32(int64_t{e.get(target + 0x2d)} - position[2])};
@@ -64,8 +63,7 @@ int32_t bomb_actor::tick() {
     auto const travelled{narrow32(int64_t{narrow32(int64_t{get(0xc2)} * age)} - (narrow32(int64_t{narrow32(int64_t{get(0xbe)} * age) >> 4} * age) >> 11))};
     put<int16_t>(0x95, int64_t{narrow32(int64_t{travelled} * get<int16_t>(0xa8) >> 14)} - get(0x25) + get(0xce));
     put<int16_t>(0x99, int64_t{narrow32(int64_t{travelled} * get<int16_t>(0xac) >> 14)} - get(0x2d) + get(0xd2));
-    if(age == get(0xca)) { put<int16_t>(0x95, 0); put<int16_t>(0x99, 0); basis[0] = {0, -16384, 0}; }
-    else {
+    if(age == get(0xca)) { put<int16_t>(0x95, 0); put<int16_t>(0x99, 0); basis[0] = {0, -16384, 0}; } else {
       auto const direction{normalise14(e.vector(a + 0x95)).first}; auto const amount{narrow16(16384 - narrow16(dot14(basis[0], direction)))};
       if(get(0xba) < amount) {
         vector3s delta; for(size_t j{0}; j < 3; ++j) { delta[j] = narrow16(direction[j] - basis[0][j]); } delta = normalise14(delta).first;

@@ -21,7 +21,9 @@ void surface_weapons::initialise(uint32_t const p, uint32_t const layout, uint32
   e.put<uint32_t>(p, owner); e.put<uint32_t>(p + 44, layout); e.put<int16_t>(p + 8, 510); e.put<int16_t>(p + 10, 0); e.put<int16_t>(p + 12, 0); e.put<int16_t>(p + 14, e.get(0x462b70));
   auto const d{e.get<uint32_t>(layout)}; e.put(p + 28, 0); e.put(p + 16, e.get(d + 8)); assign(p, 0); e.put<uint32_t>(p + 52, (e.get<uint32_t>(d) & 1) ? 0x457da0 : 0x457a60);
 }
-bool surface_weapons::available(uint32_t const p) const { return e.get(p + 16) != 0 && !e.get<uint32_t>(p + 4); }
+bool surface_weapons::available(uint32_t const p) const {
+  return e.get(p + 16) != 0 && !e.get<uint32_t>(p + 4);
+}
 surface_aim surface_weapons::gun_aim(uint32_t const p) const {
   auto const owner{e.get<uint32_t>(p)}, target{e.get<uint32_t>(p + 4)}, layout{e.get<uint32_t>(p + 44)}, d{e.get<uint32_t>(layout)}, weapon{e.get<uint32_t>(d + 4)};
   auto const basis{e.basis(owner + 0x13)}; auto const offset{mount_transform(basis, e.vector(layout + 4))}; auto position{e.vector<int32_t>(owner + 0x25)};
@@ -72,12 +74,10 @@ int32_t surface_weapons::missile_fire(uint32_t const p, uint32_t const result, u
   if(!aim.ticks || !(e.get<uint32_t>(target + 0x87) & 8)) { return 0; }
   auto const layout{e.get<uint32_t>(p + 44)}, d{e.get<uint32_t>(layout)}, weapon{e.get<uint32_t>(d + 4)};
   auto const aspect{narrow16(std::abs(int64_t{16384} - (e.get(p + 40) >> 1)))}; auto maximum{e.get<int16_t>(weapon + 45)};
-  if(maximum >= 1875) { maximum = narrow16((divide(maximum, 3) * aspect >> 13) & ~1); }
-  else { maximum = narrow16(maximum - (narrow32(int64_t{e.get(p + 36)} * aspect) >> 14)); }
+  if(maximum >= 1875) { maximum = narrow16((divide(maximum, 3) * aspect >> 13) & ~1); } else { maximum = narrow16(maximum - (narrow32(int64_t{e.get(p + 36)} * aspect) >> 14)); }
   auto const display{narrow16(e.get(p + 32) >> 8)}; if(display <= e.get<int16_t>(weapon + 47) || display >= maximum) { return 0; }
   auto const flight{divide(e.get(p + 32), narrow32(int64_t{e.get<int16_t>(weapon + 53)} - e.get(p + 36)))}; e.put(p + 24, flight);
-  if(flight <= 112) { e.put(p + 24, 80); }
-  else if(flight < narrow32(int64_t{e.get(p + 40) >> 6} + divide(e.get(p + 32), 3000)) && narrow16((e.get(target + 0x29) >> 6) + 80) < flight) { e.put(p + 24, 0); return 0; }
+  if(flight <= 112) { e.put(p + 24, 80); } else if(flight < narrow32(int64_t{e.get(p + 40) >> 6} + divide(e.get(p + 32), 3000)) && narrow16((e.get(target + 0x29) >> 6) + 80) < flight) { e.put(p + 24, 0); return 0; }
   if(e.get<uint8_t>(weapon + 68) & 4) { aim.direction = {0, 16384, 0}; }
   vector3s displacement; for(size_t j{0}; j < 3; ++j) { displacement[j] = narrow16(aim.direction[j] * e.get<int16_t>(d + 28) >> 14); }
   auto offset{mount_inverse(e.basis(owner + 0x13), displacement)}; auto const muzzle{e.vector(layout + 4)}; for(size_t j{0}; j < 3; ++j) { offset[j] = narrow16(offset[j] + muzzle[j]); }

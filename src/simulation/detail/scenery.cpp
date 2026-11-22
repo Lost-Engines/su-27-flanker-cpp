@@ -1,14 +1,18 @@
 #include "scenery.h"
-#include "simulation/detail/actor_reference.h"
-#include "simulation/detail/temporary_state.h"
 #include <algorithm>
 #include "math/attitude.h"
+#include "simulation/detail/actor_reference.h"
 #include "simulation/detail/object_contact.h"
+#include "simulation/detail/temporary_state.h"
 
 namespace flanker::simulation::detail {
 namespace {
-scenery_cell actor_cell(world_state const &e, uint32_t a) { return {e.get<uint16_t>(a + 0xa4), e.get<uint16_t>(a + 0xa6)}; }
-scenery_cell position_cell(vector3i const &p) { return {static_cast<uint16_t>(p[2] >> 17), static_cast<uint16_t>(p[0] >> 17)}; }
+scenery_cell actor_cell(world_state const &e, uint32_t a) {
+  return {e.get<uint16_t>(a + 0xa4), e.get<uint16_t>(a + 0xa6)};
+}
+scenery_cell position_cell(vector3i const &p) {
+  return {static_cast<uint16_t>(p[2] >> 17), static_cast<uint16_t>(p[0] >> 17)};
+}
 vector3s local_position(vector3i const &p, scenery_cell key) {
   auto const origin{cell_origin(key[0], key[1], 4)};
   return {narrow16(narrow32(int64_t{p[2]} - origin[0]) >> 3), narrow16(narrow32(int64_t{p[0]} - origin[1]) >> 3), narrow16(p[1] >> 3)};
@@ -17,17 +21,17 @@ uint32_t slot_address(world_state const &e, uint32_t table, int16_t index) {
   if(!table || index < 0 || index >= e.get<int16_t>(table + 6)) { throw format_error{"scenery slot outside table"}; }
   return table + 10 + static_cast<uint32_t>(index) * 16;
 }
-}
+} // anonymous namespace
 
 scenery_store::scenery_store(world_state &world, game_data const &data, flight::terrain_queries const &terrain) : e{world}, data{data} {
-  allocate_actor = [this](size_t size) { return e.allocate(size); };
-  lookup = [this](scenery_cell key, int mode) { return load_cell(key, mode); };
-  grow = [this](uint32_t table, size_t size) {
+  allocate_actor = [this](size_t size){ return e.allocate(size); };
+  lookup = [this](scenery_cell key, int mode){ return load_cell(key, mode); };
+  grow = [this](uint32_t table, size_t size){
     auto const it{e.blocks.find(table)}; if(it == e.blocks.end()) { throw format_error{"scenery table is not an allocation"}; }
     auto old{it->second}; auto const result{e.allocate(size)};
     auto target{e.mutable_bytes(result, size)}; std::copy_n(old.begin(), std::min(old.size(), size), target.begin()); e.blocks.erase(table); return result;
   };
-  height = [&terrain](vector3i const &p) { return terrain.height(p); };
+  height = [&terrain](vector3i const &p){ return terrain.height(p); };
 }
 
 uint32_t scenery_store::load_cell(scenery_cell const key, int const mode) {
@@ -108,8 +112,7 @@ void scenery_store::update(uint32_t const actor) {
   uint32_t table{0}; auto index{e.get<int16_t>(actor + 0xa8)};
   if(index >= 0) {
     auto const old{actor_cell(e, actor)}; table = lookup(old, 1);
-    if(old == key) { e.set_vector(slot_address(e, table, index), local); }
-    else { remove_slot(table, index); e.put<int16_t>(actor + 0xa8, -1); live_count(-1); index = -1; }
+    if(old == key) { e.set_vector(slot_address(e, table, index), local); } else { remove_slot(table, index); e.put<int16_t>(actor + 0xa8, -1); live_count(-1); index = -1; }
   }
   if(index < 0) {
     e.put<uint16_t>(actor + 0xa4, key[0]); e.put<uint16_t>(actor + 0xa6, key[1]); table = lookup(key, 1);
@@ -174,7 +177,7 @@ uint32_t scenery_store::next(uint32_t const it, predicate const &accept) {
           }
           if(actor) { return actor; }
           bytes descriptor(21); descriptor[0] = 12; descriptor[3] = 255;
-          auto const put{[&](size_t offset, uint32_t value, size_t size) { for(size_t j{0}; j < size; ++j) { descriptor[offset + j] = static_cast<uint8_t>(value >> (j * 8)); } }};
+          auto const put{[&](size_t offset, uint32_t value, size_t size){ for(size_t j{0}; j < size; ++j) { descriptor[offset + j] = static_cast<uint8_t>(value >> (j * 8)); } }};
           for(size_t j{0}; j < 3; ++j) { put(4 + j * 4, static_cast<uint32_t>(position[j]), 4); }
           auto const heading{e.get<int16_t>(slot + 8)}; put(16, static_cast<uint16_t>(heading), 2); put(19, e.get<uint16_t>(slot + 6), 2);
           actor = allocate_actor(191); construct(actor, e.get<uint16_t>(slot + 6), descriptor); live_count(1); e.put<uint32_t>(slot + 12, actor);
@@ -226,7 +229,7 @@ int32_t scenery_store::contact(uint32_t const actor, int32_t const radius, bool 
   e.put<uint32_t>(it + 26, 0); begin(it, e.vector<int32_t>(actor + 0x25), radius, 0);
   auto const own_radius{actor == 0x481d50 ? e.get<int16_t>(0x47e9ac + (e.get<uint32_t>(actor + 0x7f) & 511) * 18) : 0};
   auto const direction{normalise14(e.vector(actor + 0x95)).first}; int32_t interval{8};
-  auto const accept{[&](uint32_t slot, vector3i const &position) { return contact_candidate(actor, slot, position, e.get(it + 36), own_radius, skip, direction, interval); }};
+  auto const accept{[&](uint32_t slot, vector3i const &position){ return contact_candidate(actor, slot, position, e.get(it + 36), own_radius, skip, direction, interval); }};
   for(;;) {
     auto const other{next(it,accept)}; held.reset(other); if(!other) { break; }
     interval = std::min(interval,oriented_contact(e,actor,other)); if(!interval) { break; }

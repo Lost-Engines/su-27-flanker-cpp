@@ -6,14 +6,19 @@
 
 namespace flanker::audio {
 namespace {
-int signed_byte(uint8_t v) { return v < 128 ? v : int{v} - 256; }
-void apply_gain(bytes &sample,int32_t gain) { auto const table{gain_table(gain)}; for(auto &v : sample) { v = table[v]; } }
+int signed_byte(uint8_t v) {
+  return v < 128 ? v : int{v} - 256;
+}
+void apply_gain(bytes &sample,int32_t gain) {
+  auto const table{gain_table(gain)};
+  for(auto &v : sample) { v = table[v]; }
+}
 int32_t interpolate(curve const &points,int32_t x) {
   if(points.empty()) { throw format_error{"empty engine sound curve"}; }
   if(x <= points.front()[0]) { return points.front()[1]; }
   for(size_t i{1}; i < points.size(); ++i) {
-    auto const [x0,y0]{points[i-1]}; auto const [x1,y1]{points[i]};
-    if(x <= x1) { return y0 + divide((y1-y0) * (x-x0),x1-x0); }
+    auto const [x0,y0]{points[i - 1]}; auto const [x1,y1]{points[i]};
+    if(x <= x1) { return y0 + divide((y1 - y0) * (x - x0),x1 - x0); }
   }
   return points.back()[1];
 }
@@ -26,10 +31,10 @@ sample_bank load_samples(game_data const &data) {
   return samples;
 }
 curve load_curve(data_tables const &image,uint32_t address,size_t size) {
-  auto const raw{image.read(address,size*4)}; binary_view v{raw}; curve points;
-  for(size_t i{0}; i < size; ++i) { points.push_back({v.read<int16_t>(i*4),v.read<int16_t>(i*4+2)}); } return points;
+  auto const raw{image.read(address,size * 4)}; binary_view v{raw}; curve points;
+  for(size_t i{0}; i < size; ++i) { points.push_back({v.read<int16_t>(i * 4),v.read<int16_t>(i * 4 + 2)}); } return points;
 }
-}
+} // anonymous namespace
 
 std::array<uint8_t,256> gain_table(int32_t gain) {
   std::array<uint8_t,256> table{}; table[128] = 128; int64_t error{-8192}; int value{0};
@@ -39,14 +44,14 @@ std::array<uint8_t,256> gain_table(int32_t gain) {
       auto const steps{(error + 16383) >> 14}; error -= steps * 16384;
       for(int64_t j{0}; j < steps; ++j) { ++value; if(value == 127) { gain = 0; } }
     }
-    table[i] = static_cast<uint8_t>(value); table[256-i] = static_cast<uint8_t>(-value);
+    table[i] = static_cast<uint8_t>(value); table[256 - i] = static_cast<uint8_t>(-value);
   }
   return table;
 }
 bytes normalise(std::span<uint8_t const> const sample) {
   bytes output(sample.size()); int peak{40};
-  for(size_t i{0}; i < sample.size(); ++i) { output[i] = static_cast<uint8_t>(sample[i]+128); peak = std::max(peak,signed_byte(static_cast<uint8_t>(std::abs(signed_byte(output[i]))))); }
-  if(peak < 51 || peak > 61) { apply_gain(output,917504/peak); } return output;
+  for(size_t i{0}; i < sample.size(); ++i) { output[i] = static_cast<uint8_t>(sample[i] + 128); peak = std::max(peak,signed_byte(static_cast<uint8_t>(std::abs(signed_byte(output[i]))))); }
+  if(peak < 51 || peak > 61) { apply_gain(output,917504 / peak); } return output;
 }
 bytes resample(std::span<uint8_t const> const sample,size_t const length) {
   if(sample.empty() || !length) { return {}; } bytes result(length);
@@ -65,8 +70,8 @@ void mixer::request(uint32_t const sample,int32_t const shift) {
   queue.insert(queue.begin(),voice{sample,0,shift,sample == 5 ? 2 : sample == 6 || sample == 7 ? 1 : 0});
 }
 bool mixer::update_engine(int32_t left,int32_t right) {
-  auto const average{narrow32(int64_t{left}+right) >> 1};
-  if(std::abs(int64_t{engine_average}-average) < 5) { return true; }
+  auto const average{narrow32(int64_t{left} + right) >> 1};
+  if(std::abs(int64_t{engine_average} - average) < 5) { return true; }
   engine_average = average; if(average < 1 || !loops[0]) { return false; }
   auto const factor{interpolate(pitch,std::max(left,right))};
   if(factor <= 0) { throw format_error{"invalid engine pitch factor"}; }
@@ -79,8 +84,8 @@ bool mixer::mix_voice(std::span<uint8_t> output,voice &source,bool loop) {
   auto const &sample{samples.at(source.sample)}; auto const shift{source.shift > 0 ? source.shift & 31 : 0}; size_t offset{0};
   for(;;) {
     if(source.cursor > sample.size()) { throw format_error{"audio cursor outside sample"}; }
-    auto const remaining{sample.size()-source.cursor}, n{std::min(remaining,output.size()-offset)};
-    for(size_t i{0}; i < n; ++i) { output[offset+i] = static_cast<uint8_t>(output[offset+i] + (signed_byte(sample[source.cursor+i]) >> shift)); }
+    auto const remaining{sample.size() - source.cursor}, n{std::min(remaining,output.size() - offset)};
+    for(size_t i{0}; i < n; ++i) { output[offset + i] = static_cast<uint8_t>(output[offset + i] + (signed_byte(sample[source.cursor + i]) >> shift)); }
     offset += n;
     if(n < remaining) { source.cursor += n; return false; }
     if(!loop) { return true; }
@@ -96,16 +101,12 @@ void mixer::mix(uint32_t const identity,std::span<uint8_t> output,mix_state cons
   if((flags & 2) && update_engine(s.left,s.right) && loops[0]) { mix_voice(output,*loops[0],true); }
   for(int n{4}; n > 0; --n) { if((s.warnings & (1 << n)) && loops[static_cast<size_t>(n)]) { mix_voice(output,*loops[static_cast<size_t>(n)],true); break; } }
   for(auto it{queue.begin()}; it != queue.end();) {
-    if(it->delay > 0) { --it->delay; ++it; }
-    else if(mix_voice(output,*it,false)) { ++finished; it = queue.erase(it); }
-    else { ++it; }
+    if(it->delay > 0) { --it->delay; ++it; } else if(mix_voice(output,*it,false)) { ++finished; it = queue.erase(it); } else { ++it; }
   }
 }
 void mixer::cycle_options() {
   if(!(flags & 4)) { return; }
-  if(!(flags & 3)) { flags |= 1; if(!original_engine.empty()) { flags |= 2; } }
-  else if(flags & 2) { flags &= ~2U; }
-  else { flags &= ~1U; }
+  if(!(flags & 3)) { flags |= 1; if(!original_engine.empty()) { flags |= 2; } } else if(flags & 2) { flags &= ~2U; } else { flags &= ~1U; }
 }
 
 } // namespace flanker::audio

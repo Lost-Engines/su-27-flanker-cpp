@@ -5,8 +5,19 @@
 #include "render/lighting.h"
 
 namespace {
-using namespace flanker;
-using instruments::state;
+using flanker::binary_reader;
+using flanker::binary_view;
+using flanker::bytes;
+using flanker::colour_keyframe;
+using flanker::format_error;
+using flanker::game_data;
+using flanker::game_palette;
+using flanker::lighting_state;
+using flanker::palette_effects;
+using flanker::read_file;
+using flanker::time_lighting;
+using flanker::tint_palette;
+using flanker::instruments::state;
 void append(bytes &data, uint32_t value) {
   for(size_t i{0}; i < 4; ++i) { data.push_back(static_cast<uint8_t>(value >> (i * 8))); }
 }
@@ -40,7 +51,7 @@ void store_keyframe(state &e, uint32_t address, colour_keyframe const &frame) {
   e.put(address, frame.tick);
   for(uint32_t i{0}; i < frame.record.size(); ++i) { e.put<uint8_t>(address + 4 + i, frame.record[i]); }
 }
-}
+} // anonymous namespace
 
 int main(int argc, char const *const *argv) try {
   if(argc != 3) { throw std::invalid_argument{"usage: flanker_lighting_check ASSETS FIXTURES"}; }
@@ -62,7 +73,7 @@ int main(int argc, char const *const *argv) try {
         s.first = keyframe(e, 0x4820e8); s.last = keyframe(e, 0x4821e0); s.palette = palette(e);
         s.diffuse = e.get<int16_t>(0x51afbb); s.ambient = e.get<int16_t>(0x51afbd); s.direction = e.vector(0x51afc5); s.sun_strength = e.get(0x47bab8);
         s.view_flags = e.get<uint16_t>(0x51aee4); s.first_glow = e.get<int16_t>(0x462c92); s.second_glow = e.get<int16_t>(0x462c94); s.night_colour = e.get<int16_t>(0x462c88);
-        int refreshed{0}; int const result{cycle.update(s, e.get(0x462b90), [&] { ++refreshed; })};
+        int refreshed{0}; int const result{cycle.update(s, e.get(0x462b90), [&]{ ++refreshed; })};
         if(refreshed != 1) { throw format_error{"cockpit lighting callback count changed"}; }
         e.put(0x463d18, s.refresh_countdown); e.put(0x463d28, s.palette_countdown); store_keyframe(e, 0x4820e8, s.first); store_keyframe(e, 0x4821e0, s.last); store_palette(e, s.palette);
         e.put<int16_t>(0x51afbb, s.diffuse); e.put<int16_t>(0x51afbd, s.ambient); e.set_vector(0x51afc5, s.direction); e.put(0x47bab8, s.sun_strength);
@@ -70,7 +81,7 @@ int main(int argc, char const *const *argv) try {
         out = serialise(e); append(out, static_cast<uint32_t>(result));
       } else if(kind == 1) {
         uint32_t count{0};
-        auto const observe{[&](uint32_t type, uint32_t address) { ++count; append(calls, type); append(calls, address); append(calls, e.get<uint32_t>(0x463298)); append(calls, e.get<uint32_t>(0x463294)); }};
+        auto const observe{[&](uint32_t type, uint32_t address){ ++count; append(calls, type); append(calls, address); append(calls, e.get<uint32_t>(0x463298)); append(calls, e.get<uint32_t>(0x463294)); }};
         if(!e.get(0x463310)) {
           int32_t const brightness{cycle.panel_brightness(e.get<uint32_t>(0x462b90))};
           if(e.get(0x463294) != brightness) {
@@ -85,8 +96,8 @@ int main(int argc, char const *const *argv) try {
         bool const refresh_result{input.read<uint32_t>() != 0}; uint32_t count{0};
         lighting_state light; light.palette = palette(e); light.view_flags = e.get<uint16_t>(0x51aee4); light.refresh_countdown = e.get(0x463d18);
         palette_effects effect{e.get(0x463d08), e.get<int16_t>(0x463d10), e.get<int16_t>(0x463d14), e.get(0x463d24) != 0};
-        effect.frame(light, e.get<int16_t>(0x463d1c), e.get(0x47bab4), [&] { light.refresh_countdown = 8; return refresh_result; },
-          [&](game_palette const &p) { ++count; append(calls, 0); calls.insert(calls.end(), p.begin(), p.end()); }, [&] { ++count; append(calls, 1); });
+        effect.frame(light, e.get<int16_t>(0x463d1c), e.get(0x47bab4), [&]{ light.refresh_countdown = 8; return refresh_result; },
+          [&](game_palette const &p){ ++count; append(calls, 0); calls.insert(calls.end(), p.begin(), p.end()); }, [&]{ ++count; append(calls, 1); });
         e.put(0x463d08, effect.filtered_g); e.put<int16_t>(0x463d10, effect.previous_glare); e.put<int16_t>(0x463d14, effect.previous_g); e.put(0x463d24, effect.special_active); e.put(0x463d18, light.refresh_countdown);
         out = serialise(e); append(out, count); out.insert(out.end(), calls.begin(), calls.end());
       } else { throw format_error{"unknown lighting operation"}; }

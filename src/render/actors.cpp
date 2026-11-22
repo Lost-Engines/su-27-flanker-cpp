@@ -47,7 +47,7 @@ cloud_layer::cloud_layer(game_data const &data) {
 void cloud_layer::create(int32_t const weather, int32_t const height, uint32_t const initial_seed) {
   if(present || weather != 1) { return; }
   present = true; level = std::clamp(height, 64000, 128000); seed = initial_seed;
-  auto const random{[&] { seed = seed * 0x15a4e35U + 1; return seed; }};
+  auto const random{[&]{ seed = seed * 0x15a4e35U + 1; return seed; }};
   for(auto &a : objects) {
     a.model = models[random() & 7];
     a.pose.position = {static_cast<int32_t>(random() & 0xfffff), level, static_cast<int32_t>(random() & 0xfffff)};
@@ -72,10 +72,18 @@ void repeat_clouds(std::span<actor_view> objects, vector3i const &camera, std::f
   }
 }
 
-bool cloud_layer::active() const { return present; }
-int32_t cloud_layer::height() const { return level; }
-uint32_t cloud_layer::random_state() const { return seed; }
-std::span<actor_view const> cloud_layer::actors() const { return present ? std::span<actor_view const>{objects} : std::span<actor_view const>{}; }
+bool cloud_layer::active() const {
+  return present;
+}
+int32_t cloud_layer::height() const {
+  return level;
+}
+uint32_t cloud_layer::random_state() const {
+  return seed;
+}
+std::span<actor_view const> cloud_layer::actors() const {
+  return present ? std::span<actor_view const>{objects} : std::span<actor_view const>{};
+}
 
 sun_projection project_sun(view_context const &view, bool const clouds, int32_t const cloud_height, int32_t const strength) {
   sun_projection result;

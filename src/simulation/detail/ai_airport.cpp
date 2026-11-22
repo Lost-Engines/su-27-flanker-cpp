@@ -1,5 +1,5 @@
-#include "ai_aircraft.h"
 #include <algorithm>
+#include "ai_aircraft.h"
 #include "flight/actuators.h"
 #include "simulation/detail/formation.h"
 
@@ -49,8 +49,7 @@ int32_t ai_aircraft::takeoff() {
     put(0x1c8, 240); put(0x1f0, e.get(definition + 0x2b)); actuate(true, 0x12);
     if(e.get(definition + 4) & 32) { put(0x216, get(0x216) | 8); actuate(true, 32); put(0x1c8, get(0x1c8) + 40); } put(0x1d8, 2);
   } else if(phase == 2) {
-    if(get(0x91) >= e.get(definition + 0x23)) { put(0x1f0, e.get(definition + 0x37)); put(0x1d8, 3); }
-    else if(e.get(definition + 0x23) - get(0x91) < 30) { put(0x1f4, e.get(definition + 0x33)); }
+    if(get(0x91) >= e.get(definition + 0x23)) { put(0x1f0, e.get(definition + 0x37)); put(0x1d8, 3); } else if(e.get(definition + 0x23) - get(0x91) < 30) { put(0x1f4, e.get(definition + 0x33)); }
   } else if(phase == 3 || phase == 4) {
     altitude(16000, limit);
     if(get(0x29) > (phase == 3 ? 800 : 3840)) { actuate(false, phase == 3 ? 1 : 0x12); put(0x1d8, phase + 1); }
@@ -105,10 +104,8 @@ int32_t ai_aircraft::land(flight::terrain_queries const &terrain) {
   } else if(phase >= 8 && phase <= 12) {
     if(phase == 12) { put(0x1f4, e.get(definition + 0x33)); } landing_alignment();
     int32_t const threshold{phase == 8 ? 480000 : phase == 9 ? 224000 : 64000};
-    if(phase <= 10 && get(0x212) < threshold) { actuate(true, phase == 8 ? 0x12 : phase == 9 ? 1 : 4); put(0x1d8, phase + 1); }
-    else if(phase == 11 && get(0x212) < 38400) {
-      if(!reserve_runway(e, p, 800)) { actuate(false, 1); put(0x1c8, 300); put(0x1d8, 17); put(0x202, terrain.height_bound(e.vector<int32_t>(a + 0x25)) + 9600); }
-      else { put(0x1d8, 12); } put(0x216, get(0x216) | 4);
+    if(phase <= 10 && get(0x212) < threshold) { actuate(true, phase == 8 ? 0x12 : phase == 9 ? 1 : 4); put(0x1d8, phase + 1); } else if(phase == 11 && get(0x212) < 38400) {
+      if(!reserve_runway(e, p, 800)) { actuate(false, 1); put(0x1c8, 300); put(0x1d8, 17); put(0x202, terrain.height_bound(e.vector<int32_t>(a + 0x25)) + 9600); } else { put(0x1d8, 12); } put(0x216, get(0x216) | 4);
     } else if(phase == 12) {
       int32_t const ground{e.get(definition + 0x3b)}; if(get(0x29) > ground) { return 0; }
       put<int16_t>(0x97, 0); put(0x29, ground); put(0x77, shift_left(ground, 3)); put(0x1d8, 13); phase = 13;

@@ -38,8 +38,7 @@ void model_animation::player(aircraft_appearance &a, shape_pose &pose, player_ap
   p[16] = narrow16(divide(shift_left(input.nozzle, 14), 546)); p[13] = narrow16(input.rpm);
   p[14] = a.speed < 41 ? 0 : input.indicated_alpha; p[15] = a.airborne ? 1024 : a.alpha; p[17] = a.mach;
   if(input.cache) {
-    if(input.cache_valid) { pose.transform.basis = input.cache->basis; pose.transform.position = input.cache->position; }
-    else { input.cache->basis = pose.transform.basis; input.cache->position = pose.transform.position; input.cache_valid = true; }
+    if(input.cache_valid) { pose.transform.basis = input.cache->basis; pose.transform.position = input.cache->position; } else { input.cache->basis = pose.transform.basis; input.cache->position = pose.transform.position; input.cache_valid = true; }
   }
 }
 
@@ -50,7 +49,7 @@ void effect_pose(shape_pose &pose, int16_t const age, std::optional<int16_t> con
 
 void slew_mount(mount_pose &mount, shape_pose &pose, int32_t const tick, int16_t const yaw, int16_t const pitch, bool const target) {
   int const maximum{std::min(127, static_cast<int>(static_cast<uint16_t>(int64_t{tick} - mount.tick))) * 256};
-  auto const turn{[&](int16_t &current, int16_t desired, bool wrap) {
+  auto const turn{[&](int16_t &current, int16_t desired, bool wrap){
     int32_t delta{narrow16(desired - current)};
     if(wrap) { delta &= 16383; if(delta > 8192) { delta -= 16384; } }
     current = narrow16(current + (narrow16(std::abs(delta)) < maximum ? delta : delta < 0 ? -maximum : maximum));

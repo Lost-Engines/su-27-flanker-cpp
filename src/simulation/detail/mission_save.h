@@ -1,6 +1,6 @@
 #pragma once
-#include "simulation/detail/world_state.h"
 #include "resources/mission.h"
+#include "simulation/detail/world_state.h"
 
 namespace flanker::simulation::detail {
 // Original writers update cached descriptors while exporting the tactical state.

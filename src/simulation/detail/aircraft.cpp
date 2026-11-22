@@ -1,6 +1,6 @@
 #include "aircraft.h"
-#include "flight/actuators.h"
 #include "math/attitude.h"
+#include "flight/actuators.h"
 
 namespace flanker::simulation::detail {
 
@@ -40,10 +40,9 @@ void enter_aircraft_waypoint(world_state &e, uint32_t const a, int32_t command, 
   auto const route{e.get<uint32_t>(a + 0x103) + static_cast<uint32_t>(index) * 18}, leader{e.get<uint32_t>(a + 0x171)};
   e.put(a + 0x1c8, e.get<int16_t>(route + 12)); e.put(a + 0x1a4, e.get(route + 4)); e.put(a + 0x202, e.get(a + 0x29)); e.put(a + 0x242, 0);
   if(leader) {
-    if(command == 1) { e.put(a + 0x1e4, 3); command = 13; }
-    else if(command == 9 || (command == 2 && !(e.get<uint16_t>(a + 0x17b) & 32))) { command = 13; }
+    if(command == 1) { e.put(a + 0x1e4, 3); command = 13; } else if(command == 9 || (command == 2 && !(e.get<uint16_t>(a + 0x17b) & 32))) { command = 13; }
   }
-  auto const select{[&](uint16_t id) {
+  auto const select{[&](uint16_t id){
     payloads payload; payload.changed = e.get<uint16_t>(a + 0x11d); payload.selected_slot = e.get<int16_t>(a + 0x123);
     for(uint32_t i{0}; i < payload.slots.size(); ++i) { payload.slots[i] = {e.get<int16_t>(a + 0x129 + i * 6), weapons.identifier(e.get<uint32_t>(a + 0x12b + i * 6))}; }
     payload.select_definition(id, weapons, e.get<uint16_t>(e.get<uint32_t>(a + 0x125)));
@@ -51,17 +50,14 @@ void enter_aircraft_waypoint(world_state &e, uint32_t const a, int32_t command, 
   }};
   switch(command) {
   case 0: case 7: case 8:
-    if(e.get<uint32_t>(a + 0x23e) & 0x5e) { e.put(a + 0x242, 3); }
-    else if(e.get<uint32_t>(a + 0x23e) & 0x100) { e.put(a + 0x242, 8); }
-    else if(e.get<uint32_t>(a + 0x23e) & 0x800) { e.put(a + 0x242, 9); }
+    if(e.get<uint32_t>(a + 0x23e) & 0x5e) { e.put(a + 0x242, 3); } else if(e.get<uint32_t>(a + 0x23e) & 0x100) { e.put(a + 0x242, 8); } else if(e.get<uint32_t>(a + 0x23e) & 0x800) { e.put(a + 0x242, 9); }
     break;
   case 1:
     e.put(a + 0x242, 1); animation = flight::actuators::initialise(1, e.get(0x462b70), limits); e.put<uint32_t>(a + 0x216, e.get<uint32_t>(a + 0x216) | 4); break;
   case 2: e.put(a + 0x242, 2); break;
   case 3: {
     e.put(a + 0x242, 5); select(17); auto const selected{e.get<uint32_t>(a + 0x11f)};
-    if(!selected) { e.put(a + 0x236, 0); }
-    else {
+    if(!selected) { e.put(a + 0x236, 0); } else {
       auto const slot{static_cast<uint32_t>(e.get<int16_t>(a + 0x123))}; auto const p{a + 0x129 + slot * 6}; int32_t quantity{e.get<uint16_t>(p)};
       if(e.get<uint32_t>(p + 8) == selected) { quantity += e.get<uint16_t>(p + 6); } e.put(a + 0x236, quantity);
     }
@@ -121,8 +117,7 @@ void initialise_aircraft(world_state &e, uint32_t const a, vector3i const &posit
   bool const ground{position[1] < 320}; auto const animation{flight::actuators::initialise(ground ? 1 : 0, e.get(0x462b70), limits)};
   e.put<uint16_t>(a + 0x107, animation.desired); e.put<uint16_t>(a + 0x109, animation.changing); e.put(a + 0x10b, animation.tick);
   for(uint32_t i{0}; i < limits.size(); ++i) { e.put<int16_t>(a + 0x10f + i * 2, animation.values[i]); }
-  if(ground) { e.put(a + 0x29, e.get(definition + 0x3b)); e.put<int16_t>(a + 0xff, 0); }
-  else { e.put<int16_t>(a + 0xff, leader ? 0 : index ? index : 1); }
+  if(ground) { e.put(a + 0x29, e.get(definition + 0x3b)); e.put<int16_t>(a + 0xff, 0); } else { e.put<int16_t>(a + 0xff, leader ? 0 : index ? index : 1); }
   auto precise_position{e.vector<int32_t>(a + 0x25)}; for(auto &v : precise_position) { v = shift_left(v, 3); } e.set_vector(a + 0x73, precise_position);
   basis3i precise_basis; for(size_t j{0}; j < 3; ++j) { for(size_t i{0}; i < 3; ++i) { precise_basis[j][i] = basis[j][i] * 8; } } e.set_basis(a + 0x4f, precise_basis);
   e.set_basis(a + 0x31, basis); e.set_vector(a + 0x43, e.vector<int32_t>(a + 0x25));
@@ -172,7 +167,7 @@ void display_pose(world_state &e, uint32_t const a, int16_t const milliseconds, 
   e.set_vector(a + 0x43, position);
 }
 
-} // namespace
+} // anonymous namespace
 
 void display_actor(world_state &e, uint32_t const a, int16_t const milliseconds, bool const enabled) {
   display_pose(e,a,milliseconds,enabled,0x95);

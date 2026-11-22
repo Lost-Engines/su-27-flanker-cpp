@@ -27,7 +27,7 @@ struct view_context {
   vector3s scales{12288, 16384, 12288};
   point2s centre{321, 241};
   point2s viewport_size{640, 480};
-  vector3s frustum{16384, 12288, 16384}; // Right, bottom and depth.
+  vector3s frustum{16384, 12288, 16384};                                       // Right, bottom and depth.
   int16_t ambient{12000};
   int16_t diffuse{10000};
   vector3s light{0, 12000, -10000};
@@ -63,8 +63,8 @@ struct draw_command {
   indexed_image const *image{nullptr};
   std::vector<vector3s> ground_marks;
   std::array<std::array<uint8_t, 16>, 8> ground_bitmaps{};
-  std::vector<uint8_t> shades; // Alternate backend: one palette colour per vertex.
-  bool radial{false}; // Blast plume: opaque centre fading to transparent edges in GL.
+  std::vector<uint8_t> shades;                                                 // Alternate backend: one palette colour per vertex.
+  bool radial{false};                                                          // Blast plume: opaque centre fading to transparent edges in GL.
 };
 
 } // namespace flanker

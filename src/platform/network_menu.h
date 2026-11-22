@@ -1,6 +1,6 @@
 #pragma once
-#include "gui/widgets.h"
 #include "platform/network_peer.h"
+#include "gui/widgets.h"
 #include "resources/game_data.h"
 
 namespace flanker {

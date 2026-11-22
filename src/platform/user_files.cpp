@@ -7,12 +7,12 @@
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
-#endif
+#endif // NOMINMAX
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
-#endif
+#endif // WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#endif
+#endif // _WIN32
 
 namespace flanker {
 std::filesystem::path user_data_directory() {
@@ -21,7 +21,7 @@ std::filesystem::path user_data_directory() {
 #else
   if(auto const *p = std::getenv("XDG_DATA_HOME"); p && *p) { return std::filesystem::path{p} / "flanker-cpp"; }
   if(auto const *p = std::getenv("HOME"); p && *p) { return std::filesystem::path{p} / ".local" / "share" / "flanker-cpp"; }
-#endif
+#endif // _WIN32
   throw format_error{"no user data directory is available"};
 }
 std::filesystem::path user_config_directory() {
@@ -31,7 +31,7 @@ std::filesystem::path user_config_directory() {
   if(auto const *p = std::getenv("XDG_CONFIG_HOME"); p && *p) { return std::filesystem::path{p} / "flanker-cpp"; }
   if(auto const *p = std::getenv("HOME"); p && *p) { return std::filesystem::path{p} / ".config" / "flanker-cpp"; }
   throw format_error{"no user configuration directory is available"};
-#endif
+#endif // _WIN32
 }
 void write_new_file(std::filesystem::path const &path,std::span<uint8_t const> const contents) {
 #ifdef _WIN32
@@ -43,8 +43,8 @@ void write_new_file(std::filesystem::path const &path,std::span<uint8_t const> c
     size_t at{};
     while(at < contents.size()) {
       DWORD written{};
-      DWORD const count{static_cast<DWORD>(std::min<size_t>(contents.size()-at,1U<<30))};
-      if(!WriteFile(file,contents.data()+at,count,&written,nullptr)) { throw std::filesystem::filesystem_error{"Cannot write file",path,{static_cast<int>(GetLastError()),std::system_category()}}; }
+      DWORD const count{static_cast<DWORD>(std::min<size_t>(contents.size() - at,1U << 30))};
+      if(!WriteFile(file,contents.data() + at,count,&written,nullptr)) { throw std::filesystem::filesystem_error{"Cannot write file",path,{static_cast<int>(GetLastError()),std::system_category()}}; }
       if(!written) { throw std::filesystem::filesystem_error{"Cannot write file",path,std::make_error_code(std::errc::io_error)}; }
       at += written;
     }
@@ -63,11 +63,11 @@ void write_new_file(std::filesystem::path const &path,std::span<uint8_t const> c
     std::error_code ignored; std::filesystem::remove(path,ignored);
     throw std::filesystem::filesystem_error{"Cannot write file",path,std::make_error_code(std::errc::io_error)};
   }
-#endif
+#endif // _WIN32
 }
 void save_file(std::filesystem::path const &path,std::span<uint8_t const> const contents) {
   if(!path.parent_path().empty()) { std::filesystem::create_directories(path.parent_path()); }
-  auto temporary{path}; temporary += ".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+  auto temporary{path}; temporary += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
   write_new_file(temporary,contents);
   try {
 #ifdef _WIN32
@@ -78,7 +78,7 @@ void save_file(std::filesystem::path const &path,std::span<uint8_t const> const 
     }
 #else
     std::filesystem::rename(temporary,path);
-#endif
+#endif // _WIN32
   } catch(...) { std::error_code ignored; std::filesystem::remove(temporary,ignored); throw; }
 }
 std::filesystem::path save_user_file(std::string const &group,std::string const &prefix,std::string const &extension,std::span<uint8_t const> const contents) {

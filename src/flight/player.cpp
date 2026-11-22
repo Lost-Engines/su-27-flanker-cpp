@@ -20,7 +20,7 @@ struct player::implementation {
   detail::environment guidance;
   std::vector<waypoint> route;
   uint16_t navigation_actions{0};
-  static constexpr uint32_t route_address{0x20f00000};
+  static uint32_t constexpr route_address{0x20f00000};
 
   state_record navigation_record() {
     return state_record{std::span{guidance.blocks.at(0x481b58)}.subspan(0x482090 - 0x481b58, 0x4c)};
@@ -103,7 +103,7 @@ struct player::implementation {
 
 player::player(game_data const &data, mission const &mission) : state{std::make_unique<implementation>(data)} {
   auto &s{*state}; auto &p{s.aircraft}; auto &e{s.environment};
-  auto const aircraft{std::ranges::find_if(mission.aircraft, [](aircraft_definition const &a) {
+  auto const aircraft{std::ranges::find_if(mission.aircraft, [](aircraft_definition const &a){
     return std::ranges::find(a.skills, uint8_t{4}) != a.skills.end() && !a.route.empty();
   })};
   if(aircraft == mission.aircraft.end()) { throw format_error{"mission has no player aircraft"}; }
@@ -164,14 +164,14 @@ player::player(game_data const &data, mission const &mission) : state{std::make_
   }
   detail::initialise_flight(p, e, static_cast<int32_t>(aircraft->fuel), payloads);
   input.throttle = e.get<int16_t>(0x462a3a); input.left_throttle = input.throttle; input.right_throttle = input.throttle;
-  e.terrain_bound = [&s](detail::player_state const &p) { return s.terrain.height_bound(p.vector<int32_t>(0x25)); };
+  e.terrain_bound = [&s](detail::player_state const &p){ return s.terrain.height_bound(p.vector<int32_t>(0x25)); };
   auto const *airport{s.airfields.landing_surface(p.vector<int32_t>(0x25))};
   p.put(0x1e8, airport ? airport->identifier : 0);
-  e.ground_invalid = [&s](detail::player_state const &p) {
+  e.ground_invalid = [&s](detail::player_state const &p){
     auto const *airport{s.airfields.find(p.get<uint32_t>(0x1e8))};
     return !airport || airport->outside(p.vector<int32_t>(0x25));
   };
-  e.landing_surface = [&s](detail::player_state const &p) {
+  e.landing_surface = [&s](detail::player_state const &p){
     auto const *airport{s.airfields.landing_surface(p.vector<int32_t>(0x25))};
     return airport ? static_cast<int32_t>(airport->identifier) : 0;
   };
@@ -220,8 +220,7 @@ void player::main_tick() {
     p.put(0x1be, std::max(height, 0)); p.put(0x1cc, height < 1 ? 16 : 2);
   }
   detail::preparation(p, e);
-  if(p.get(0x1ba) < 0) { e.impact(); s.impacted = true; }
-  else { s.impacted = detail::dynamics(p, e) == 2; }
+  if(p.get(0x1ba) < 0) { e.impact(); s.impacted = true; } else { s.impacted = detail::dynamics(p, e) == 2; }
 
 }
 

@@ -1,8 +1,19 @@
+#include <cstdlib>
 #include <iostream>
 #include "render/mirrors.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::bytes;
+  using flanker::format_error;
+  using flanker::framebuffer;
+  using flanker::game_data;
+  using flanker::mirror_geometry;
+  using flanker::model_transform;
+  using flanker::read_file;
+  using flanker::vector3s;
+  using flanker::view_context;
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_mirror_check ASSETS FIXTURES"}; }
     game_data const data{argv[1]}; auto const file{read_file(argv[2],1024U * 1024U * 1024U)}; binary_reader r{binary_view{file}};
@@ -19,15 +30,15 @@ int main(int argc,char **argv) {
       framebuffer source{mirror.stride,mirror.height}; auto const pixels{in.take(in.read<uint32_t>())}; source.pixels.assign(pixels.begin(),pixels.end());
       framebuffer target; auto const background{in.take(target.pixels.size())}; target.pixels.assign(background.begin(),background.end()); in.done();
       auto const camera{mirror.camera(aircraft,view,light)};
-      bytes state; auto const put{[&]<typename T>(T value) { for(size_t j{0}; j < sizeof(T); ++j) { state.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value) >> (j * 8))); } }};
+      bytes state; auto const put{[&]<typename T>(T value){ for(size_t j{0}; j < sizeof(T); ++j) { state.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value) >> (j * 8))); } }};
       for(auto v : view.scales) { put(v); } for(auto v : view.centre) { put(v); }
       for(auto const &col : view.camera_basis) { for(auto v : col) { put(v); } } for(auto v : view.camera_position) { put(v); }
       for(auto const &col : camera.basis) { for(auto v : col) { put(v); } } for(auto v : camera.position) { put(v); }
       auto const wanted{expected.take(state.size())};
-      if(!std::ranges::equal(state,wanted)) { std::cerr << "mirror camera mismatch in case " << cases << '\n'; return 1; }
+      if(!std::ranges::equal(state,wanted)) { std::cerr << "mirror camera mismatch in case " << cases << '\n'; return EXIT_FAILURE; }
       mirror.blit(target,source,origin,clip); auto const output{expected.take(target.pixels.size())};
-      if(!std::ranges::equal(target.pixels,output)) { std::cerr << "mirror mask mismatch in case " << cases << '\n'; return 1; } expected.done(); ++cases;
+      if(!std::ranges::equal(target.pixels,output)) { std::cerr << "mirror mask mismatch in case " << cases << '\n'; return EXIT_FAILURE; } expected.done(); ++cases;
     }
     std::cout << cases << " mirror projections, reflected poses and complete masked framebuffers matched\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

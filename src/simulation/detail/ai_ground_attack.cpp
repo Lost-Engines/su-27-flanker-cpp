@@ -1,6 +1,6 @@
-#include "ai_aircraft.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ai_aircraft.h"
 #include "simulation/ballistics.h"
 #include "simulation/detail/ai_vectors.h"
 #include "simulation/detail/formation.h"
@@ -76,8 +76,7 @@ void ai_aircraft::fire_rockets() {
     put(0x22a, int64_t{get(0x22a)} + 1);
     if(e.get<uint8_t>(weapon + 29) < get(0x22a)) {
       auto const [direction, position]{aim_weapon(weapon, get<uint32_t>(0x24a))}; auto const old{vector(0x13)}; set_vector(0x13, direction);
-      if(!get(0x22e)) { put(0x22a, e.get<uint8_t>(weapon + 29) >> 1); release_store(get<int16_t>(0x123), 0); message(11); }
-      else {
+      if(!get(0x22e)) { put(0x22a, e.get<uint8_t>(weapon + 29) >> 1); release_store(get<int16_t>(0x123), 0); message(11); } else {
         int16_t const next{narrow16(slot + 1)};
         if(next < e.get<int16_t>(get<uint32_t>(0x125)) && get<uint32_t>(0x12b + static_cast<uint32_t>(next) * 6) == weapon) { release_store(get<int16_t>(0x123) + 1, 0); } put(0x22a, 0);
       }
@@ -92,15 +91,12 @@ int32_t ai_aircraft::ground_attack(flight::terrain_queries const &terrain) {
   if(phase == 2) {
     put(0x21e, int64_t{get(0x21e)} - 1);
     if(get(0x21e) < 1) {
-      if((get<uint16_t>(0x17b) & 1) && !(get<uint16_t>(0x17b) & 2) && !get<uint32_t>(0x171) && request_follower(e, a, 10, 0, emit_event)) { put(0x21e, 112); }
-      else {
+      if((get<uint16_t>(0x17b) & 1) && !(get<uint16_t>(0x17b) & 2) && !get<uint32_t>(0x171) && request_follower(e, a, 10, 0, emit_event)) { put(0x21e, 112); } else {
         e.reference(a + 0x24a, 0); put(0x22a, 0); put(0x1e0, 13); put(0x198, 16);
-        if(get(0x236) < 1) { put(0x1e4, 5); }
-        else {
+        if(get(0x236) < 1) { put(0x1e4, 5); } else {
           auto target{find_ground_target(waypoint, 96000, get<uint16_t>(0x23a) | 0x808, 0)};
           if(!target) { target = find_ground_target(waypoint, 96000, get<uint16_t>(0x23a) | 8, 0); }
-          if(!target) { put(0x1e4, 5); }
-          else { e.set_vector(a + 0x206, e.vector<int32_t>(target + 0x25)); put<uint32_t>(0x216, get<uint32_t>(0x216) & ~64U); e.reference(a + 0x24a, target); claim_target(target); put(0x1e4, 3); }
+          if(!target) { put(0x1e4, 5); } else { e.set_vector(a + 0x206, e.vector<int32_t>(target + 0x25)); put<uint32_t>(0x216, get<uint32_t>(0x216) & ~64U); e.reference(a + 0x24a, target); claim_target(target); put(0x1e4, 3); }
         }
       }
     }
@@ -126,18 +122,14 @@ int32_t ai_aircraft::ground_attack(flight::terrain_queries const &terrain) {
 
 int32_t ai_aircraft::bombing_run(flight::terrain_queries const &terrain) {
   auto const weapon{get<uint32_t>(0x11f)}; int32_t const phase{get(0x1e4)}; auto const route{get<uint32_t>(0x103) + static_cast<uint32_t>(get<int16_t>(0xff)) * 18}; auto const waypoint{e.vector<int32_t>(route)};
-  auto const horizontal_delta{[&](vector3i const &point) { return vector3i{narrow32(int64_t{get(0x206)} - point[0]), 0, narrow32(int64_t{get(0x20e)} - point[2])}; }};
-  auto const predict{[&] { return predict_bomb(e.vector<int32_t>(a + 0x25), vector(0x95), e.get<uint32_t>(weapon + 1)); }};
-  if(phase == 1) { if(level_attitude()) { put(0x1e4, 2); } }
-  else if(phase == 2) {
+  auto const horizontal_delta{[&](vector3i const &point){ return vector3i{narrow32(int64_t{get(0x206)} - point[0]), 0, narrow32(int64_t{get(0x20e)} - point[2])}; }};
+  auto const predict{[&]{ return predict_bomb(e.vector<int32_t>(a + 0x25), vector(0x95), e.get<uint32_t>(weapon + 1)); }};
+  if(phase == 1) { if(level_attitude()) { put(0x1e4, 2); } } else if(phase == 2) {
     put(0x216, get(0x216) | 64); put(0x21e, int64_t{get(0x21e)} - 1);
     if(get(0x21e) < 1) {
-      if((get<uint16_t>(0x17b) & 1) && !(get<uint16_t>(0x17b) & 2) && !get<uint32_t>(0x171) && request_follower(e, a, 10, 0, emit_event)) { put(0x21e, 112); }
-      else {
-        auto const unavailable{[&] { if(!get<uint32_t>(0x171)) { reset_task(); put(0x242, 0); } else { put(0x198, 256); put(0x1e4, 9); } }};
-        if(!weapon) { unavailable(); }
-        else if(e.get<uint32_t>(weapon + 1) == 0x224) { e.set_vector(a + 0x206, waypoint); put(0x1e4, 3); }
-        else {
+      if((get<uint16_t>(0x17b) & 1) && !(get<uint16_t>(0x17b) & 2) && !get<uint32_t>(0x171) && request_follower(e, a, 10, 0, emit_event)) { put(0x21e, 112); } else {
+        auto const unavailable{[&]{ if(!get<uint32_t>(0x171)) { reset_task(); put(0x242, 0); } else { put(0x198, 256); put(0x1e4, 9); } }};
+        if(!weapon) { unavailable(); } else if(e.get<uint32_t>(weapon + 1) == 0x224) { e.set_vector(a + 0x206, waypoint); put(0x1e4, 3); } else {
           auto const flags{e.get<uint32_t>(weapon + 1)}; uint16_t include{static_cast<uint16_t>(get<uint16_t>(0x23a) | 8)}, exclude{0};
           if(flags & 0x200) { if(e.get<int16_t>(weapon + 39) == 7) { exclude |= 4; } else { include |= 4; } if(flags != 0x222) { exclude |= 0x100; } }
           auto target{find_ground_target(waypoint, 320000, include | 0x800, exclude)}; if(!target) { target = find_ground_target(waypoint, 320000, include, exclude); }
@@ -150,8 +142,7 @@ int32_t ai_aircraft::bombing_run(flight::terrain_queries const &terrain) {
     put(0x216, get(0x216) | 64); auto const point{e.vector<int32_t>(a + 0x206)};
     if(narrow16(toward_waypoint(point))) {
       put(0x1e4, 4); int32_t height{terrain.maximum_along_segment(e.vector<int32_t>(a + 0x25), point)};
-      if(get(0x216) & 256) { height = 1280; }
-      else { if(e.get<uint32_t>(weapon + 1) & 0x200) { height = std::max(height, terrain.height_bound(point, false)); } height = narrow32(int64_t{height} + 1600); }
+      if(get(0x216) & 256) { height = 1280; } else { if(e.get<uint32_t>(weapon + 1) & 0x200) { height = std::max(height, terrain.height_bound(point, false)); } height = narrow32(int64_t{height} + 1600); }
       if(height <= waypoint[1]) { height = std::min(320000, waypoint[1]); } put(0x202, height); put(0x20a, height); put<uint32_t>(0x216, get<uint32_t>(0x216) & ~64U);
     }
   } else if(phase == 4) {
@@ -170,8 +161,7 @@ int32_t ai_aircraft::bombing_run(flight::terrain_queries const &terrain) {
       auto const target{find_ground_target(e.vector<int32_t>(a + 0x206), 160, 0, 0)}; e.reference(a + 0x24a, target); put(0x20a, 0); put(0x198, 0); put(0x1e4, 6);
       if(!(e.get<uint32_t>(weapon + 1) & 0x200)) {
         if(e.get<int16_t>(weapon + 47) < 750) {
-          if((e.get(get<uint32_t>(0xfb) + 4) & 15) < 4) { if(result == -1) { return -1; } put(0x1e0, 0); put(0x22a, 32); put(0x1e4, 7); }
-          else { reset_task(); put(0x242, 7); put(0x1e4, 4); }
+          if((e.get(get<uint32_t>(0xfb) + 4) & 15) < 4) { if(result == -1) { return -1; } put(0x1e0, 0); put(0x22a, 32); put(0x1e4, 7); } else { reset_task(); put(0x242, 7); put(0x1e4, 4); }
         } else {
           if(result != -2) { return -1; }
           if((approximate_distance(ai_difference(e.vector<int32_t>(a + 0x25), e.vector<int32_t>(a + 0x206))) >> 8) < e.get<int16_t>(weapon + 47)) { return -1; }
@@ -194,8 +184,7 @@ int32_t ai_aircraft::bombing_run(flight::terrain_queries const &terrain) {
     }
   } else if(phase == 7) {
     put(0x22a, int64_t{get(0x22a)} - 1);
-    if(get(0x22a) < 3) { put(0x22e, 0); put(0x22a, 0); put(0x1e4, 8); }
-    else if(get(0x198) < 1) {
+    if(get(0x22a) < 3) { put(0x22e, 0); put(0x22a, 0); put(0x1e4, 8); } else if(get(0x198) < 1) {
       auto const delta{horizontal_delta(e.vector<int32_t>(a + 0x25))}; auto const wanted{ai_direction(delta)}; set_vector(0x1bc, wanted); set_forward(wanted); set_level_up(); correct_basis();
       int32_t const length{(e.get<uint32_t>(weapon + 1) & 0x200) ? approximate_distance(ai_difference(e.vector<int32_t>(a + 0x206), predict().impacts[0])) : narrow32(int64_t{approximate_distance(delta)} - e.get<int16_t>(weapon + 45) * 256)};
       int32_t const ticks{divide(length, get(0x91))}; put(0x198, std::max(0, ticks)); put(0x22a, int64_t{ticks} - (get(0x236) >> 1));
@@ -203,14 +192,11 @@ int32_t ai_aircraft::bombing_run(flight::terrain_queries const &terrain) {
     }
   } else if(phase == 8) {
     bool const bomb{(e.get<uint32_t>(weapon + 1) & 0x200) != 0}; auto const target{get<uint32_t>(0x24a)};
-    if(!bomb) { target_geometry(target); fire_ground_missile(); }
-    else {
+    if(!bomb) { target_geometry(target); fire_ground_missile(); } else {
       message(12); int16_t const slot{get<int16_t>(0x123)};
-      if(e.get<uint32_t>(get<uint32_t>(0x12b + static_cast<uint32_t>(slot) * 6) + 1) == 0x222) { put(0x236, 1); release_store(slot, target); }
-      else {
+      if(e.get<uint32_t>(get<uint32_t>(0x12b + static_cast<uint32_t>(slot) * 6) + 1) == 0x222) { put(0x236, 1); release_store(slot, target); } else {
         int16_t const other{narrow16(slot + 1)};
-        if(get<uint32_t>(0x12b + static_cast<uint32_t>(other) * 6) == weapon && get<uint16_t>(0x129 + static_cast<uint32_t>(slot) * 6) <= get<uint16_t>(0x129 + static_cast<uint32_t>(other) * 6)) { release_store(other, 0); }
-        else {
+        if(get<uint32_t>(0x12b + static_cast<uint32_t>(other) * 6) == weapon && get<uint16_t>(0x129 + static_cast<uint32_t>(slot) * 6) <= get<uint16_t>(0x129 + static_cast<uint32_t>(other) * 6)) { release_store(other, 0); } else {
           release_store(slot, 0);
           if(!get<int16_t>(0x129 + static_cast<uint32_t>(get<int16_t>(0x123)) * 6)) { select_definition(get<uint32_t>(0x11f)); if(!get<uint32_t>(0x11f)) { put(0x236, 1); } }
         }

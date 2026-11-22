@@ -1,9 +1,17 @@
+#include <cstdlib>
 #include <iostream>
-#include "resources/detail/terrain_partition.h"
 #include "io/binary.h"
+#include "resources/detail/terrain_partition.h"
 #include "resources/terrain.h"
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::decode_terrain;
+  using flanker::format_error;
+  using flanker::partition_flat_terrain;
+  using flanker::point2s;
+  using flanker::read_file;
+  using flanker::vector3s;
   try {
     if(argc != 2) { throw std::invalid_argument{"usage: flanker_terrain_partition_check FIXTURE"}; }
     auto const bytes{read_file(argv[1])}; binary_reader fixture{binary_view{bytes}}; auto const magic{fixture.take(4)};
@@ -15,8 +23,8 @@ int main(int argc,char **argv) {
       auto const material{node.read<int16_t>()}; auto const radius{node.read<uint16_t>()}; auto const cutoff{node.read<int16_t>()}; auto const count{node.read<uint16_t>()}; std::vector<point2s> vertices;
       for(size_t i{0}; i < count; ++i) { vertices.push_back({node.read<int16_t>(),node.read<int16_t>()}); } node.done();
       flanker::bytes tile;
-      auto const word{[&](uint16_t value) { tile.push_back(static_cast<uint8_t>(value)); tile.push_back(static_cast<uint8_t>(value>>8)); }};
-      word(0); word(static_cast<uint16_t>(length+8)); word(0x2003); word(1); word(static_cast<uint16_t>(length)); word(static_cast<uint16_t>(length));
+      auto const word{[&](uint16_t value){ tile.push_back(static_cast<uint8_t>(value)); tile.push_back(static_cast<uint8_t>(value >> 8)); }};
+      word(0); word(static_cast<uint16_t>(length + 8)); word(0x2003); word(1); word(static_cast<uint16_t>(length)); word(static_cast<uint16_t>(length));
       tile.insert(tile.end(),raw.begin(),raw.end()); auto const decoded{decode_terrain(tile,"000000.map",true)};
       auto const expected{fixture.read<uint32_t>()}; auto const actual{partition_flat_terrain(vertices)};
       if(actual.size() != expected || decoded.geometry->children.size() != expected) { throw format_error{"partition count differs at case " + std::to_string(cases)}; }
@@ -29,5 +37,5 @@ int main(int argc,char **argv) {
       ++cases; total += expected;
     }
     std::cout << cases << " native alternate-loader polygons matched (" << total << " output pieces)\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

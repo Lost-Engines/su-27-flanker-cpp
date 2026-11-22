@@ -1,15 +1,28 @@
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include "render/trails.h"
 #include "resources/game_data.h"
 
 namespace {
-using namespace flanker;
+using flanker::binary_reader;
+using flanker::binary_view;
+using flanker::bytes;
+using flanker::format_error;
+using flanker::game_data;
+using flanker::materials;
+using flanker::model_transform;
+using flanker::read_file;
+using flanker::render_trail;
+using flanker::smoke_trail;
+using flanker::view_context;
 struct writer {
   bytes data;
-  template<typename type> void put(type value) { for(size_t i{0}; i < sizeof(type); ++i) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value) >> (i * 8))); } }
+  template<typename type> void put(type value) {
+    for(size_t i{0}; i < sizeof(type); ++i) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(value) >> (i * 8))); }
+  }
 };
-}
+} // anonymous namespace
 int main(int const argc, char const *const *const argv) {
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_trail_check ASSETS FIXTURES"}; }
@@ -36,10 +49,10 @@ int main(int const argc, char const *const *const argv) {
       for(auto const &p : result.polygons) { w.put(p.depth); w.put(p.colour); w.put(p.pattern); w.put<uint32_t>(static_cast<uint32_t>(p.points.size())); for(auto const &xy : p.points) { for(auto v : xy) { w.put(v); } } }
       if(!std::ranges::equal(w.data, expected)) {
         size_t i{0}; while(i < w.data.size() && i < expected.size() && w.data[i] == expected[i]) { ++i; }
-        std::cerr << "trail case " << cases << " differs at " << i << " (" << w.data.size() << '/' << expected.size() << ")\n"; return 1;
+        std::cerr << "trail case " << cases << " differs at " << i << " (" << w.data.size() << '/' << expected.size() << ")\n"; return EXIT_FAILURE;
       }
       ++cases; polygons += result.polygons.size();
     }
     std::cout << cases << " smoke trails and " << polygons << " polygons matched\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

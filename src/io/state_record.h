@@ -12,7 +12,9 @@ public:
   std::span<uint8_t> data;
 
   template<typename value_type = int32_t>
-  value_type get(size_t offset) const { return binary_view{data}.read<value_type>(offset); }
+  value_type get(size_t offset) const {
+    return binary_view{data}.read<value_type>(offset);
+  }
 
   template<typename value_type = int32_t>
   void put(size_t offset, int64_t value) {

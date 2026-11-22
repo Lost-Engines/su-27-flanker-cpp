@@ -1,12 +1,12 @@
 #pragma once
-#include <memory>
 #include <functional>
+#include <memory>
 #include "datagram.h"
 #include "reliability.h"
 
 namespace flanker::network {
 
-using socket_address = std::array<uint8_t,16>; // Original WinSock wire representation.
+using socket_address = std::array<uint8_t,16>;                                 // Original WinSock wire representation.
 struct transport_peer {
   bool active{false},failed{false};
   uint32_t last_receive{0};

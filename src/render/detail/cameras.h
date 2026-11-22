@@ -1,6 +1,6 @@
 #pragma once
-#include <optional>
 #include <functional>
+#include <optional>
 #include "io/address_space.h"
 #include "resources/game_data.h"
 
@@ -10,11 +10,11 @@ class camera_state : public address_space {
 public:
   explicit camera_state(game_data const &data);
   game_data const &data;
-  std::function<uint32_t(uint32_t)> actor_class = [](uint32_t) { return 0; };
-  std::function<uint32_t(int16_t)> lookup = [](int16_t) { return 0; };
+  std::function<uint32_t(uint32_t)> actor_class = [](uint32_t){ return 0; };
+  std::function<uint32_t(int16_t)> lookup = [](int16_t){ return 0; };
   std::function<std::optional<vector3i>(vector3i const &)> tower_position;
-  std::function<uint32_t(vector3i const &, int32_t, uint16_t)> nearby = [](vector3i const &, int32_t, uint16_t) { return 0; };
-  std::function<void()> draw_world = [] {};
+  std::function<uint32_t(vector3i const &, int32_t, uint16_t)> nearby = [](vector3i const &, int32_t, uint16_t){ return 0; };
+  std::function<void()> draw_world = []{};
 
   void reference(uint32_t address, uint32_t value);
   void next(uint32_t controller, std::function<void(int)> const &command);
@@ -29,10 +29,18 @@ public:
   std::array<std::array<int, 3>, 8> launch_clock(uint32_t ticks);
 
 private:
-  int16_t h(uint32_t address) const { return get<int16_t>(address); }
-  uint32_t u(uint32_t address) const { return get<uint32_t>(address); }
-  void hput(uint32_t address, int64_t value) { put<int16_t>(address, value); }
-  vector3i position(uint32_t address) const { return vector<int32_t>(address); }
+  int16_t h(uint32_t address) const {
+    return get<int16_t>(address);
+  }
+  uint32_t u(uint32_t address) const {
+    return get<uint32_t>(address);
+  }
+  void hput(uint32_t address, int64_t value) {
+    put<int16_t>(address, value);
+  }
+  vector3i position(uint32_t address) const {
+    return vector<int32_t>(address);
+  }
   vector3s transform(uint32_t basis, vector3s const &vector, bool transpose = false) const;
   std::array<int32_t, 12> chase_target(uint32_t controller) const;
   void commit(vector3i const &position, vector3s forward, vector3s up);

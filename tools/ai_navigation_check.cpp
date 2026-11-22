@@ -1,17 +1,23 @@
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include "resources/game_data.h"
 #include "simulation/detail/ai_aircraft.h"
 
 namespace {
-using namespace flanker;
+using flanker::angle_table;
+using flanker::binary_reader;
+using flanker::binary_view;
+using flanker::bytes;
+using flanker::format_error;
+using flanker::game_data;
 bytes read(std::ifstream &stream, size_t count) {
   if(count > 1048576) { throw format_error{"AI navigation fixture too large"}; }
   bytes result(count); stream.read(reinterpret_cast<char *>(result.data()), static_cast<std::streamsize>(count));
   if(!stream) { throw format_error{"truncated AI navigation fixture"}; } return result;
 }
-}
+} // anonymous namespace
 
 int main(int const argc, char const *const *const argv) {
   try {
@@ -25,9 +31,9 @@ int main(int const argc, char const *const *const argv) {
       auto const before{read(stream, h.read<uint32_t>(4))}, expected{read(stream, h.read<uint32_t>(8))}; binary_reader input{binary_view{before}};
       auto const actor{input.read<uint32_t>()}, waypoint{input.read<uint32_t>()}; auto const target{input.read<int32_t>()}, limit{input.read<int32_t>()}; auto const count{input.read<uint32_t>()};
       if(count > 1024) { throw format_error{"too many AI state blocks"}; }
-      simulation::detail::world_state world{data.image}; world.blocks.clear();
+      flanker::simulation::detail::world_state world{data.image}; world.blocks.clear();
       for(uint32_t i{0}; i < count; ++i) { auto const p{input.read<uint32_t>()}, n{input.read<uint32_t>()}; auto const b{input.take(n)}; world.blocks.emplace(p, bytes{b.begin(), b.end()}); } input.done();
-      simulation::detail::ai_aircraft ai{world, actor, angles}; int32_t result{0};
+      flanker::simulation::detail::ai_aircraft ai{world, actor, angles}; int32_t result{0};
       switch(kind) {
       case 0: result = ai.bank_to_up(); break;
       case 1: result = ai.level_attitude(); break;
@@ -42,10 +48,10 @@ int main(int const argc, char const *const *const argv) {
       if(actual != expected) {
         size_t offset{0}; while(offset < std::min(actual.size(), expected.size()) && actual[offset] == expected[offset]) { ++offset; }
         std::cerr << "AI navigation kind " << kind << " case " << counts.at(kind) << " differs at " << offset << '\n';
-        for(size_t j{offset}; j < std::min(offset + 16, std::min(actual.size(), expected.size())); ++j) { std::cerr << j << ": " << int{actual[j]} << '/' << int{expected[j]} << '\n'; } return 1;
+        for(size_t j{offset}; j < std::min(offset + 16, std::min(actual.size(), expected.size())); ++j) { std::cerr << j << ": " << int{actual[j]} << '/' << int{expected[j]} << '\n'; } return EXIT_FAILURE;
       }
       ++counts.at(kind);
     }
     for(size_t i{0}; i < counts.size(); ++i) { std::cout << "kind " << i << ": " << counts[i] << " matched\n"; }
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

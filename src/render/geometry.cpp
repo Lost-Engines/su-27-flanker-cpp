@@ -25,7 +25,7 @@ uint8_t scale_shift(vector3i const &position) {
   return static_cast<uint8_t>(std::max(0, static_cast<int>(std::bit_width(largest)) - 14));
 }
 
-} // namespace
+} // anonymous namespace
 
 materials::materials(data_tables const &image) {
   auto const map{image.read(0x4647e0, mapping.size())};
@@ -164,7 +164,7 @@ int16_t outcode(int16_t const x, int16_t const y, int16_t const z) {
 std::vector<clip_point> project_vertices(prepared_model &model, std::span<vector3s const> const points) {
   std::vector<clip_point> result;
   result.reserve(points.size());
-  auto const clipped_projection{[&] {
+  auto const clipped_projection{[&]{
     // The distance-based fast-path choice cannot guarantee that every vertex is
     // in front of the camera, especially when passing close to scenery. Restart
     // the whole batch so no polygon mixes screen and homogeneous coordinates.

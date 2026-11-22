@@ -1,6 +1,6 @@
 #pragma once
-#include "resources/mission.h"
 #include "math/fixed.h"
+#include "resources/mission.h"
 
 namespace flanker::simulation {
 // Live missions pass through the Windows editor before reaching FSIM. Playback

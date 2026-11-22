@@ -1,6 +1,6 @@
 #include "effects.h"
-#include "simulation/detail/aircraft.h"
 #include "simulation/detail/ai_vectors.h"
+#include "simulation/detail/aircraft.h"
 
 namespace flanker::simulation::detail {
 namespace {
@@ -17,9 +17,13 @@ void sync_effect(world_state &e, uint32_t a) {
   auto precise{position}; for(auto &v : precise) { v = shift_left(v, 3); } e.set_vector(a + 0x73, precise); e.set_basis(a + 0x31, basis); e.set_vector(a + 0x43, position);
 }
 
-int16_t length(vector3s const &v) { uint32_t square{0}; for(auto x : v) { square += static_cast<uint32_t>(x * x); } return narrow16(integer_sqrt(square)); }
+int16_t length(vector3s const &v) {
+  uint32_t square{0};
+  for(auto x : v) { square += static_cast<uint32_t>(x * x); }
+  return narrow16(integer_sqrt(square));
+}
 
-} // namespace
+} // anonymous namespace
 
 void shape_effect::initialise(effect_request const &v) {
   construct_actor(e, a, static_cast<uint32_t>(v.model), true); e.put<uint32_t>(a, 0x45e670); e.put(a + 0xa6, 0); e.put(a + 0xaa, v.duration); e.set_vector(a + 0x25, v.position);
@@ -34,8 +38,7 @@ void shape_effect::initialise(effect_request const &v) {
         e.put<uint8_t>(a + 0xa1, 255);
         if(e.get<uint32_t>(0x4643f8) != 0x30314d46) {
           auto const flags{e.get<uint32_t>(a + 0x87)};
-          if(flags & 2) { if(!narrow16(random(3))) { e.put<uint32_t>(a + 0x87, flags & ~2U); } }
-          else if(flags & 1) { if(!narrow16(random(2))) { e.put<uint32_t>(a + 0x87, flags & ~1U); } }
+          if(flags & 2) { if(!narrow16(random(3))) { e.put<uint32_t>(a + 0x87, flags & ~2U); } } else if(flags & 1) { if(!narrow16(random(2))) { e.put<uint32_t>(a + 0x87, flags & ~1U); } }
         }
       }
       e.put(a + 0x91, length(velocity));

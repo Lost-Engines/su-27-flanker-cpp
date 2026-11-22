@@ -1,7 +1,7 @@
 #include "debrief.h"
-#include "math/fixed.h"
 #include <algorithm>
 #include <limits>
+#include "math/fixed.h"
 
 namespace flanker {
 namespace {
@@ -60,21 +60,20 @@ debrief_log decode_debrief(std::span<uint8_t const> const data) {
 
 debrief_results associate_debrief(std::span<debrief_event const> const events,std::span<uint8_t const> const categories,uint8_t const side,debrief_filter const filter) {
   debrief_results result;
-  auto const row{[&](size_t owner,size_t weapon,std::optional<size_t> target) {
+  auto const row{[&](size_t owner,size_t weapon,std::optional<size_t> target){
     auto const &p{events[owner]}; auto const *t{target ? &events[*target] : nullptr};
     if(t && (t->flags & 32)) {
       auto const category{t->model >= 0 && static_cast<size_t>(t->model) < categories.size() ? categories[static_cast<size_t>(t->model)] : 0};
       int const slot{category & 1 ? 4 : category & 2 ? 6 : category & 4 ? 2 : category & 8 ? 0 : -1};
       if(slot >= 0) {
         // The original counts friendly fire in Destroyed when the owner is friendly.
-        if(p.side == side && t->model > 0 && t->model < 363) { result.totals[static_cast<size_t>(slot)] = narrow32(int64_t{result.totals[static_cast<size_t>(slot)]} + 1); }
-        else if(t->side == side && p.model > 0 && p.model < 363) { result.totals[static_cast<size_t>(slot + 1)] = narrow32(int64_t{result.totals[static_cast<size_t>(slot + 1)]} + 1); }
+        if(p.side == side && t->model > 0 && t->model < 363) { result.totals[static_cast<size_t>(slot)] = narrow32(int64_t{result.totals[static_cast<size_t>(slot)]} + 1); } else if(t->side == side && p.model > 0 && p.model < 363) { result.totals[static_cast<size_t>(slot + 1)] = narrow32(int64_t{result.totals[static_cast<size_t>(slot + 1)]} + 1); }
       }
     }
     if(filter.side != 5 && p.side != filter.side) { return; }
     if(filter.initiator != 2) {
       auto const count{filter.initiator == 0 ? std::min<size_t>(1,result.team.size()) : result.team.size()};
-      if(std::find(result.team.begin(),result.team.begin() + static_cast<std::ptrdiff_t>(count),p.identifier) == result.team.begin() + static_cast<std::ptrdiff_t>(count)) { return; }
+      if(std::find(result.team.begin(),result.team.begin() + static_cast<ptrdiff_t>(count),p.identifier) == result.team.begin() + static_cast<ptrdiff_t>(count)) { return; }
     }
     if(filter.status == 1 && (!t || !(t->flags & 8))) { return; }
     if(filter.status == 2 && (!t || !(t->flags & 32))) { return; }
@@ -96,8 +95,7 @@ debrief_results associate_debrief(std::span<debrief_event const> const events,st
       p.counts[slot] = narrow16(p.counts[slot] + 1); uint16_t last{0};
       for(size_t j{i}; j < events.size(); ++j) {
         auto const &t{events[j]};
-        if(t.flags & 256) { if(t.identifier == event.identifier) { last = 256; } }
-        else if((t.flags & 0x38) && t.related == event.identifier) {
+        if(t.flags & 256) { if(t.identifier == event.identifier) { last = 256; } } else if((t.flags & 0x38) && t.related == event.identifier) {
           last = t.flags; if(t.flags & 0x28) { p.counts[slot + 1] = narrow16(p.counts[slot + 1] + 1); } row(p.event,i,j);
         }
       }

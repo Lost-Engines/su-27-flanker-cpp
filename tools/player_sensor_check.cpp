@@ -1,15 +1,23 @@
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include "simulation/detail/player_sensors.h"
 
 namespace {
-using namespace flanker;
+using flanker::binary_reader;
+using flanker::binary_view;
+using flanker::bytes;
+using flanker::data_tables;
+using flanker::format_error;
+using flanker::narrow32;
 bytes read(std::ifstream &s, size_t n) {
   if(n > 1048576) { throw format_error{"oversized sensor fixture"}; } bytes b(n); s.read(reinterpret_cast<char *>(b.data()), static_cast<std::streamsize>(n)); if(!s) { throw format_error{"truncated sensor fixture"}; } return b;
 }
-struct writer { bytes data; void put(uint32_t v) { for(size_t j{0}; j < 4; ++j) { data.push_back(static_cast<uint8_t>(v >> (j * 8))); } } };
-}
+struct writer { bytes data; void put(uint32_t v) {
+  for(size_t j{0}; j < 4; ++j) { data.push_back(static_cast<uint8_t>(v >> (j * 8))); }
+} };
+} // anonymous namespace
 int main(int argc, char const *const *argv) {
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_player_sensor_check ASSETS FIXTURES"}; }
@@ -18,14 +26,14 @@ int main(int argc, char const *const *argv) {
     while(stream.peek() != std::char_traits<char>::eof()) {
       auto const h{read(stream, 8)}, before{read(stream, binary_view{h}.read<uint32_t>(0))}, expected{read(stream, binary_view{h}.read<uint32_t>(4))}; binary_reader r{binary_view{before}};
       auto const op{r.read<uint32_t>()}, state{r.read<uint32_t>()}, arg{r.read<uint32_t>()}, n{r.read<uint32_t>()}; if(n > 1024) { throw format_error{"too many sensor blocks"}; }
-      simulation::detail::world_state e{image}; e.blocks.clear();
+      flanker::simulation::detail::world_state e{image}; e.blocks.clear();
       for(uint32_t j{0}; j < n; ++j) { auto const p{r.read<uint32_t>()}, len{r.read<uint32_t>()}; auto const b{r.take(len)}; e.blocks.emplace(p, bytes{b.begin(), b.end()}); }
       auto const size{r.read<uint32_t>()}; if(size > 100000) { throw format_error{"too many sensor visibility calls"}; }
       std::vector<std::array<uint32_t, 2>> queries; for(uint32_t j{0}; j < size; ++j) { queries.push_back({r.read<uint32_t>(), r.read<uint32_t>()}); } r.done();
-      simulation::detail::player_sensors sensor{e, state}; std::vector<std::array<uint32_t, 5>> events; size_t queried{0};
-      sensor.visible = [&](uint32_t p) { if(queried >= queries.size() || queries[queried][0] != p) { throw format_error{"sensor visibility query order differs at case " + std::to_string(count)}; } return queries[queried++][1] != 0; };
-      sensor.notify = [&](simulation::detail::actor_event const &v) { events.push_back({0, static_cast<uint16_t>(v.sender), static_cast<uint16_t>(v.recipient), static_cast<uint16_t>(v.code), static_cast<uint16_t>(v.value)}); };
-      sensor.scan_complete = [&] { events.push_back({1,0,0,0,0}); };
+      flanker::simulation::detail::player_sensors sensor{e, state}; std::vector<std::array<uint32_t, 5>> events; size_t queried{0};
+      sensor.visible = [&](uint32_t p){ if(queried >= queries.size() || queries[queried][0] != p) { throw format_error{"sensor visibility query order differs at case " + std::to_string(count)}; } return queries[queried++][1] != 0; };
+      sensor.notify = [&](flanker::simulation::detail::actor_event const &v){ events.push_back({0, static_cast<uint16_t>(v.sender), static_cast<uint16_t>(v.recipient), static_cast<uint16_t>(v.code), static_cast<uint16_t>(v.value)}); };
+      sensor.scan_complete = [&]{ events.push_back({1,0,0,0,0}); };
       uint32_t result{0};
       try { switch(op) {
       case 0: sensor.geometry(arg); break; case 1: sensor.angles(false); break; case 2: sensor.angles(true); break;
@@ -44,9 +52,9 @@ int main(int argc, char const *const *argv) {
         size_t at{0}; while(at < std::min(w.data.size(), expected.size()) && w.data[at] == expected[at]) { ++at; }
         std::cerr << "sensor case " << count << " op " << op << " differs at " << at << " size " << w.data.size() << '/' << expected.size(); size_t offset{0};
         for(auto const &[p, b] : e.blocks) { if(at >= offset && at < offset + b.size()) { std::cerr << " address 0x" << std::hex << (p + at - offset) << std::dec; } offset += b.size(); }
-        std::cerr << '\n'; for(size_t j{at}; j < std::min(at + 32, std::min(w.data.size(), expected.size())); ++j) { std::cerr << j << ": " << int{w.data[j]} << '/' << int{expected[j]} << '\n'; } return 1;
+        std::cerr << '\n'; for(size_t j{at}; j < std::min(at + 32, std::min(w.data.size(), expected.size())); ++j) { std::cerr << j << ": " << int{w.data[j]} << '/' << int{expected[j]} << '\n'; } return EXIT_FAILURE;
       } ++count;
     }
     std::cout << count << " player sensor operations matched\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

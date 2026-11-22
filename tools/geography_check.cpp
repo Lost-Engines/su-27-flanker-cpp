@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include "flight/airports.h"
 #include "flight/terrain_queries.h"
@@ -30,5 +31,5 @@ int main(int const argc, char const *const *const argv) {
       if(!std::cin) { throw std::invalid_argument{"truncated geography input"}; }
       std::cout << '\n';
     }
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

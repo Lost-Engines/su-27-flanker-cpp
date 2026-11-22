@@ -15,11 +15,19 @@ public:
     command c; c.kind = kind; c.colour = ink; c.clip = {-32768,-32768,32767,32767}; c.points = std::move(points);
     for(auto &p : c.points) { p[0] += origin[0]; p[1] += origin[1]; } result.push_back(std::move(c)); return result.back();
   }
-  void bitmap(std::string asset,point p) { add(command_kind::bitmap,{p}).asset = std::move(asset); }
-  void line(point a,point b,int width = -1) { add(command_kind::line,{a,b}).style = width; }
-  void text(point p,std::string text) { auto &c{add(command_kind::text,{p})}; c.text = std::move(text); c.font = e.get<uint32_t>(0x47e354); }
+  void bitmap(std::string asset,point p) {
+    add(command_kind::bitmap,{p}).asset = std::move(asset);
+  }
+  void line(point a,point b,int width = -1) {
+    add(command_kind::line,{a,b}).style = width;
+  }
+  void text(point p,std::string text) {
+    auto &c{add(command_kind::text,{p})};
+    c.text = std::move(text);
+    c.font = e.get<uint32_t>(0x47e354);
+  }
 };
-}
+} // anonymous namespace
 
 // Original 0x401930 visibility and 0x4019ed drawing: the final mixed controls,
 // including keyboard, joystick, trim and autopilot, rather than raw device axes.
@@ -53,9 +61,7 @@ std::pair<std::vector<command>,int16_t> text_field(state const &e,text_definitio
   overlay d{e,bg};
   if(fg != bg && length > 0) { d.add(command_kind::polygon,{{x,y},{narrow16(x + length * 8),y},{narrow16(x + length * 8),narrow16(y + 7)},{x,narrow16(y + 7)}}); }
   std::string text;
-  if(source == 0x41bcf0) { text = std::format("{:2}",e.get(0x46385c)); }
-  else if(source == 0x41be90) { text = std::format("{:3}",std::min(999,e.get(0x463c80) >> 11)); }
-  else if(source == 0x41bd50) {
+  if(source == 0x41bcf0) { text = std::format("{:2}",e.get(0x46385c)); } else if(source == 0x41be90) { text = std::format("{:3}",std::min(999,e.get(0x463c80) >> 11)); } else if(source == 0x41bd50) {
     int const value{e.get<int16_t>(0x481e41) * 100 >> 12}, rem{value % 100};
     for(int ch : {value / 100,-2,rem / 10,rem % 10}) { text.push_back(static_cast<char>(static_cast<uint8_t>(ch + 48))); }
   } else { throw format_error{"unknown cockpit text formatter"}; }
@@ -83,8 +89,7 @@ std::vector<command> mini_hud(state &e,sine_table const &sines) {
   for(size_t j{0}; j + 1 < points.size(); j += 2) { d.line(points[j],points[j + 1],width); }
   int const pitch{e.get(0x481f06) >> 5}, y{narrow32(int64_t{pitch} * 44) >> 7}; d.line({-44,y},{60,y}); d.text({44,y - 10},std::format("{:2}",std::abs(pitch) * 90 >> 7));
   int const speed{divide(int64_t{e.get(0x481de1)} * 9,5)}; d.text({-60,-60},std::format("{:4}",speed / 10 * 10));
-  if(e.get(0x481f0a) < 600) { d.text({20,-60},std::format("{:3}p",std::max(0,e.get(0x481f0a) - (e.get(0x463b84) >> 5)))); }
-  else { d.text({20,-60},std::format("{:4}",e.get(0x481f12) / 10 * 10)); }
+  if(e.get(0x481f0a) < 600) { d.text({20,-60},std::format("{:3}p",std::max(0,e.get(0x481f0a) - (e.get(0x463b84) >> 5)))); } else { d.text({20,-60},std::format("{:4}",e.get(0x481f12) / 10 * 10)); }
   d.text({-60,50},std::format("{:3}",e.get(0x463c84) * 100 >> 12)); d.text({36,50},std::format("{:3}",e.get(0x463c88) * 100 >> 12));
   e.put<uint16_t>(0x47e2dc,e.get<uint16_t>(0x47e2dc) | 1); return d.result;
 }
@@ -95,7 +100,7 @@ std::vector<command> helmet_cue(state const &e) {
   int const x{e.get<int16_t>(0x481c04) * 1280 / 5461 + 320}, y{e.get<int16_t>(0x48149e) - e.get<int16_t>(0x481c06) * 780 / 3727}; bool const blink{(e.get(0x462b70) & 4) != 0};
   if(!e.get(0x481c14) || !blink) { d.bitmap("hhelmet.dat",{x,y}); }
   if((e.get<uint16_t>(0x481b80) & 0x24) && (!(e.get<uint16_t>(0x481d30) & 4096) || !blink)) {
-    for(auto const &line : std::array<std::array<int,4>,8>{{{x+28,y,x+72,y},{x-28,y,x-72,y},{x+28,y-1,x+72,y-1},{x-28,y-1,x-72,y-1},{x,y+28,x,y+72},{x,y-28,x,y-72},{x-1,y+28,x-1,y+72},{x-1,y-28,x-1,y-72}}}) { d.line({line[0],line[1]},{line[2],line[3]}); }
+    for(auto const &line : std::array<std::array<int,4>,8>{{{x + 28,y,x + 72,y},{x - 28,y,x - 72,y},{x + 28,y - 1,x + 72,y - 1},{x - 28,y - 1,x - 72,y - 1},{x,y + 28,x,y + 72},{x,y - 28,x,y - 72},{x - 1,y + 28,x - 1,y + 72},{x - 1,y - 28,x - 1,y - 72}}}) { d.line({line[0],line[1]},{line[2],line[3]}); }
   }
   return d.result;
 }

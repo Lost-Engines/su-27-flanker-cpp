@@ -32,7 +32,7 @@ model_transform camera_transform(view_context &view, vector3i const position, ba
   view.shadows = (view.flags & 1) != 0;
   if(view.shadows) {
     basis3s const flatten{{{16384, 0, 0}, {narrow16(-divide(int32_t{light[0]} * 16384, std::max(int{light[1]}, 9502))), 0, narrow16(-divide(int32_t{light[2]} * 16384, std::max(int{light[1]}, 9502)))}, {0, 0, 16384}}};
-    auto const compose{[](basis3s const &a, basis3s const &b) {
+    auto const compose{[](basis3s const &a, basis3s const &b){
       basis3s output;
       for(size_t column{0}; column < 3; ++column) {
         for(size_t i{0}; i < 3; ++i) {
@@ -203,10 +203,10 @@ private:
     int extra_shift{};
     if(editor_map) {
       uint32_t magnitude{}; for(auto const v : position) { magnitude = std::max(magnitude,static_cast<uint32_t>(std::abs(int64_t{v}))); }
-      extra_shift = std::max(0,static_cast<int>(std::bit_width(magnitude))-23);
+      extra_shift = std::max(0,static_cast<int>(std::bit_width(magnitude)) - 23);
     }
     vector3s p;
-    for(size_t i{0}; i < 3; ++i) { p[i] = narrow16(position[i] >> (8+extra_shift)); }
+    for(size_t i{0}; i < 3; ++i) { p[i] = narrow16(position[i] >> (8 + extra_shift)); }
     if(clipping != 0) {
       clipping = sphere(p, radii[level] >> extra_shift);
       if(clipping < 0) {
@@ -260,8 +260,7 @@ private:
       auto const &cell{tile->cells[static_cast<size_t>((north & 3) * 4 + (east & 3))]};
       draw(cell.geometry, 3, clipping);
       auto const replacement{scene ? scene->placements.find({static_cast<uint16_t>(east),static_cast<uint16_t>(north)}) : std::map<std::array<uint16_t,2>,terrain_node>::const_iterator{}};
-      if(scene && replacement != scene->placements.end()) { draw(&replacement->second,3,clipping); }
-      else { draw(cell.placements,3,clipping); }
+      if(scene && replacement != scene->placements.end()) { draw(&replacement->second,3,clipping); } else { draw(cell.placements,3,clipping); }
       if(!(view.flags & 0x200)) {
         return;
       }
@@ -300,7 +299,7 @@ private:
   bool editor_map;
 };
 
-} // namespace
+} // anonymous namespace
 
 world_renderer::world_renderer(game_data const &data) : clouds{data}, data{data}, sun_image{remap_image(data.cockpit_resources.at("sun.img"), data.palette)} {
   material_selector(0x47bac8);
@@ -429,7 +428,7 @@ void world_renderer::mesh(terrain_node const &node, prepared_model context, view
     if(!xy.empty()) {
       auto const &style{mesh_styles.at(style_index)};
       polygon(std::move(xy), depth, 1, style[0], style[1], 255, static_cast<uint16_t>(style[2] | style[3] << 8));
-      if(view.smooth) { visible.emplace_back(index,queue.size()-1); }
+      if(view.smooth) { visible.emplace_back(index,queue.size() - 1); }
     }
   }
   if(visible.empty()) { return; }
@@ -443,14 +442,14 @@ void world_renderer::mesh(terrain_node const &node, prepared_model context, view
       if(high_height < 0 || h > high_height) { high_height = h; }
     }
   }
-  float const slope{static_cast<float>(high_colour-low_colour)/static_cast<float>(high_height-low_height)};
+  float const slope{static_cast<float>(high_colour - low_colour) / static_cast<float>(high_height - low_height)};
   for(auto const &[face_index,queued] : visible) {
     auto &command{queue[queued].commands.front()}; command.mode = high_colour == low_colour ? 0 : 6;
     if(command.mode != 6) { continue; }
     for(auto i : node.faces[face_index].indices) {
-      auto const h{node.vertices[i][2]}; double const value{static_cast<double>(slope)*(h-low_height)};
+      auto const h{node.vertices[i][2]}; double const value{static_cast<double>(slope) * (h - low_height)};
       auto const delta{std::isfinite(value) ? static_cast<int64_t>(value) : int64_t{0}};
-      command.shades.push_back(h == 0 ? command.colour : static_cast<uint8_t>(low_colour+delta));
+      command.shades.push_back(h == 0 ? command.colour : static_cast<uint8_t>(low_colour + delta));
     }
     command.shades.resize(command.points.size(),command.shades.back());
   }
@@ -577,13 +576,13 @@ void world_renderer::sky(view_context const &view) {
   std::array<point2s, 4> const points{{{narrow16(-w), narrow16(-h)}, {w, narrow16(-h)}, {w, h}, {narrow16(-w), h}}};
   size_t index{0};
   while(high <= rows.at(index).level) { ++index; }
-  auto const emit{[&](std::vector<point2s> xy, int16_t const depth, bool const flat = false) {
+  auto const emit{[&](std::vector<point2s> xy, int16_t const depth, bool const flat = false){
     auto const &row{rows.at(index)};
     polygon(std::move(xy), depth, view.smooth ? 0 : 1, row.colour, row.background, 255, row.pattern);
-    if(view.smooth && !flat && (row.level >= 0 || (index+1 < rows.size() && rows[index+1].colour))) {
+    if(view.smooth && !flat && (row.level >= 0 || (index + 1 < rows.size() && rows[index + 1].colour))) {
       auto &command{queue.back().commands.front()}; command.mode = 6;
       command.shades.assign(command.points.size(),row.colour);
-      command.shades.front() = command.shades.back() = rows.at(index+1).colour;
+      command.shades.front() = command.shades.back() = rows.at(index + 1).colour;
     }
   }};
   if(high == low) {
@@ -593,7 +592,7 @@ void world_renderer::sky(view_context const &view) {
   int16_t current{narrow16(high + 1)}, depth{0x7fe1};
   size_t left{best}, right{best}, next_left{(best + 3) & 3}, next_right{(best + 1) & 3};
   std::vector<point2s> cap{points[best]};
-  auto const crossing{[&](size_t const start, size_t const end, int16_t const threshold) {
+  auto const crossing{[&](size_t const start, size_t const end, int16_t const threshold){
     auto const numerator{narrow16(threshold - levels[start])}, denominator{narrow16(levels[end] - levels[start])};
     point2s result;
     for(size_t i{0}; i < 2; ++i) {
@@ -640,7 +639,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   model_renderer renderer{data, std::move(view)};
   renderer.globals = parameters; renderer.material_mapping(mapping,shade_gains);
   renderer.random_state(scene ? scene->random_state : random_state);
-  if(!terrain_only) { clouds.draw(renderer.view.camera_position, [&](actor_view const &a) { actor(a, renderer.view, camera); }); }
+  if(!terrain_only) { clouds.draw(renderer.view.camera_position, [&](actor_view const &a){ actor(a, renderer.view, camera); }); }
   if(with_sky) { sky(renderer.view); }
   glare = 0;
   if(sun_enabled) {
@@ -654,7 +653,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   }
   if(scene && !terrain_only) { for(auto const &a : scene->actors) { if(a.address != hidden_actor) { actor(a,renderer.view,camera); } } }
   for(auto const &a : actors) { actor(a, renderer.view, camera); }
-  terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context) { node(item, context, renderer); }, [&](prepared_model const &context) { ground_detail(context, renderer.view); },scene,editor_map};
+  terrain_traversal traversal{data, renderer.view, camera, radii, [&](terrain_node const &item, prepared_model const &context){ node(item, context, renderer); }, [&](prepared_model const &context){ ground_detail(context, renderer.view); },scene,editor_map};
   traversal.run();
   materials colours{data.image}; colours.base = palette_base; colours.mapping = mapping; colours.shade_gains = shade_gains;
   auto const raw_indices{data.image.read(0x4628c0, 8)}; std::array<uint16_t, 4> indices;
@@ -664,10 +663,9 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   }
   if(scene && !terrain_only) {
     for(auto &item : scene->late) {
-      std::visit([&](auto &value) {
+      std::visit([&](auto &value){
         using type = std::decay_t<decltype(value)>;
-        if constexpr(std::is_same_v<type,actor_view>) { if(value.address != hidden_actor) { actor(value,renderer.view,camera); } }
-        else if constexpr(std::is_same_v<type,trail_view>) {
+        if constexpr(std::is_same_v<type,actor_view>) { if(value.address != hidden_actor) { actor(value,renderer.view,camera); } } else if constexpr(std::is_same_v<type,trail_view>) {
           for(auto &p : render_trail(value.value,renderer.view,camera,colours,indices).polygons) { polygon(std::move(p.points),p.depth,2,p.colour,255,255,static_cast<uint16_t>(p.pattern)); }
           if(value.commit) { value.commit(value.value); }
         } else {
@@ -684,7 +682,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   std::vector<size_t> order(queue.size());
   std::iota(order.begin(), order.end(), size_t{0});
   auto const &items{queue};
-  auto const sort{[&](this auto const &self, ptrdiff_t const first, ptrdiff_t const last) -> void {
+  auto const sort{[&](this auto const &self, ptrdiff_t const first, ptrdiff_t const last)->void {
     if(last < first) { return; }
     ptrdiff_t low{first}, high{last};
     auto const pivot{items[order[static_cast<size_t>((first + last) / 2)]].depth};
@@ -710,8 +708,7 @@ void world_renderer::draw(view_context view, model_transform const &camera, fram
   random_state = renderer.random_state();
   if(scene) { scene->random_state = random_state; if(scene->commit_random) { scene->commit_random(random_state); } }
   command_count = renderer.commands.size();
-  if(target.backend) { target.backend->draw(target,renderer.commands); }
-  else { target.draw(renderer.commands); }
+  if(target.backend) { target.backend->draw(target,renderer.commands); } else { target.draw(renderer.commands); }
 }
 
 } // namespace flanker

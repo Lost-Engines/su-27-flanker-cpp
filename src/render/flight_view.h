@@ -1,12 +1,12 @@
 #pragma once
 #include "render/animation.h"
-#include "resources/font.h"
-#include "resources/editor_catalog.h"
 #include "render/cockpit.h"
 #include "render/detail/cameras.h"
 #include "render/lighting.h"
-#include "render/world.h"
 #include "render/tactical_map.h"
+#include "render/world.h"
+#include "resources/editor_catalog.h"
+#include "resources/font.h"
 #include "simulation/mission_runtime.h"
 
 namespace flanker {
@@ -42,7 +42,7 @@ private:
   bool outside_camera() const;
   bool chase_camera() const;
   std::vector<std::pair<int, uint32_t>> camera_keys;
-  static constexpr uint32_t subject_address{0x481d50};
+  static uint32_t constexpr subject_address{0x481d50};
   uint32_t controller() const;
   void update_camera(flight::player_telemetry const &player, int32_t tick, unsigned sub_tick, simulation::detail::world_state const *world);
   view_context projection() const;

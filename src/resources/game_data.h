@@ -5,9 +5,9 @@
 #include <string>
 #include "math/fixed.h"
 #include "gui/resources.h"
-#include "resources/resource_bank.h"
 #include "resources/data_tables.h"
 #include "resources/image.h"
+#include "resources/resource_bank.h"
 #include "resources/shape.h"
 #include "resources/terrain.h"
 
@@ -17,7 +17,9 @@ class game_data {
 public:
   explicit game_data(std::filesystem::path const &directory,bool legacy_terrain = false,bool alternate_terrain = false);
   void select_terrain(bool legacy, bool alternate = false);
-  bool uses_legacy_terrain() const { return legacy_terrain; }
+  bool uses_legacy_terrain() const {
+    return legacy_terrain;
+  }
   struct model_metadata {
     vector3s extents{};
     int16_t radius{0};

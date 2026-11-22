@@ -20,16 +20,16 @@ public:
   std::function<uint32_t(size_t)> allocate_temporary;
   std::function<void(uint32_t)> destroy_actor;
   std::function<void(uint32_t)> release_event;
-  std::function<void(uint32_t)> update_placement = [](uint32_t) {};
-  std::function<void(uint32_t, uint32_t, uint32_t)> log = [](uint32_t, uint32_t, uint32_t) {};
+  std::function<void(uint32_t)> update_placement = [](uint32_t){};
+  std::function<void(uint32_t, uint32_t, uint32_t)> log = [](uint32_t, uint32_t, uint32_t){};
   std::function<int32_t(uint32_t)> actor_tick;
   std::function<void(uint32_t)> actor_move;
   std::function<void(uint32_t, actor_event const &)> dispatch_event;
 
   // Original network side effects; absent interfaces fail only when used.
-  std::function<void(uint32_t)> send_created_actor = [](uint32_t) { throw format_error{"actor creation transport is not connected"}; };
-  std::function<void(uint16_t)> send_removed_actor = [](uint16_t) { throw format_error{"actor removal transport is not connected"}; };
-  std::function<void(actor_event const &,bool)> send_event = [](auto const &,bool) { throw format_error{"actor event transport is not connected"}; };
+  std::function<void(uint32_t)> send_created_actor = [](uint32_t){ throw format_error{"actor creation transport is not connected"}; };
+  std::function<void(uint16_t)> send_removed_actor = [](uint16_t){ throw format_error{"actor removal transport is not connected"}; };
+  std::function<void(actor_event const &,bool)> send_event = [](auto const &,bool){ throw format_error{"actor event transport is not connected"}; };
 
   static uint8_t bucket(int16_t identifier);
   void reference(uint32_t address, uint32_t value);
@@ -46,7 +46,9 @@ public:
 private:
   void insert_actor(uint32_t actor,std::optional<uint16_t> identifier);
   uint32_t next_address{0x20000000};
-  uint32_t u(uint32_t address) const { return get<uint32_t>(address); }
+  uint32_t u(uint32_t address) const {
+    return get<uint32_t>(address);
+  }
 };
 
 } // namespace flanker::simulation::detail

@@ -1,9 +1,23 @@
-#include <iostream>
 #include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include "resources/debrief.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::address_space;
+  using flanker::associate_debrief;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::bytes;
+  using flanker::data_tables;
+  using flanker::debrief_event;
+  using flanker::debrief_filter;
+  using flanker::debrief_participant;
+  using flanker::decode_debrief;
+  using flanker::encode_debrief;
+  using flanker::format_error;
+  using flanker::make_debrief_event;
+  using flanker::read_file;
   size_t current{0};
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_debrief_check ASSETS FIXTURE"}; }
@@ -42,5 +56,5 @@ int main(int argc,char **argv) {
       ++counts[kind]; ++current;
     }
     std::cout << counts[0] << " debrief events, " << counts[1] << " files and " << counts[2] << " editor association sequences matched\n";
-  } catch(std::exception const &error) { std::cerr << "case " << current << ": " << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << "case " << current << ": " << error.what() << '\n'; return EXIT_FAILURE; }
 }

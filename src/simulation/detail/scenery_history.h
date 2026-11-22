@@ -1,6 +1,6 @@
 #pragma once
-#include "simulation/detail/scenery.h"
 #include "resources/mission.h"
+#include "simulation/detail/scenery.h"
 
 namespace flanker::simulation::detail {
 

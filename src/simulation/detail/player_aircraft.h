@@ -43,9 +43,11 @@ public:
   void system_key(uint32_t key);
   void radio_member(int32_t member);
   flight::detail::environment environment;
-  static constexpr uint32_t address{0x481d50};
+  static uint32_t constexpr address{0x481d50};
 private:
-  int32_t call(player_request kind, std::initializer_list<int32_t> arguments = {}) { return request(kind, {arguments.begin(), arguments.size()}); }
+  int32_t call(player_request kind, std::initializer_list<int32_t> arguments = {}) {
+    return request(kind, {arguments.begin(), arguments.size()});
+  }
   void actuate(flight::actuator_change operation, uint16_t mask);
   world_state &e;
   game_data const &data;

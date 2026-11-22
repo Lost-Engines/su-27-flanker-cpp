@@ -1,8 +1,8 @@
+#include "render/detail/tactical_map.h"
 #include "tactical_map.h"
 #include <algorithm>
 #include <format>
 #include "render/actor_animation.h"
-#include "render/detail/tactical_map.h"
 
 namespace flanker {
 namespace {
@@ -17,7 +17,7 @@ tactical_map_renderer::tactical_map_renderer(game_data const &data) : data{data}
   for(size_t j{0}; j < terrain.parameters.size(); ++j) { terrain.parameters[j] = binary_view{raw}.read<int16_t>(j * 2); }
 }
 void tactical_map_renderer::label(framebuffer &target,address_space const &e,uint32_t const a) {
-  constexpr auto c{detail::tactical_map_state::controller}; auto const flags{e.get<uint32_t>(a + 0x87)}; bool const aircraft{(flags & 0x10000) != 0}, missile{actor_class(e,a) == 0x3007};
+  auto constexpr c{detail::tactical_map_state::controller}; auto const flags{e.get<uint32_t>(a + 0x87)}; bool const aircraft{(flags & 0x10000) != 0}, missile{actor_class(e,a) == 0x3007};
   auto const model{e.get<uint16_t>(a + 0x7f)}; std::string name{data.registry.contains(model) ? data.registry.at(model) : "Object"};
   if(aircraft) { auto const custom{e.get<uint32_t>(a + 0x17d)}; name = text(e,custom ? custom : e.get<uint32_t>(a + 0xfb) + 8); }
   std::vector<std::string> lines{" " + name," " + std::string{a == 0x481d50 ? "Player" : e.get<uint8_t>(a + 18) == e.get<int16_t>(0x4643fc) ? "Friend" : "Enemy"}};
@@ -36,7 +36,7 @@ void tactical_map_renderer::label(framebuffer &target,address_space const &e,uin
 }
 
 void tactical_map_renderer::draw(framebuffer &target,simulation::mission_runtime &mission) {
-  auto &e{mission.presentation_state()}; detail::tactical_map_state state{e}; constexpr auto c{state.controller}; constexpr auto f{state.flags_address};
+  auto &e{mission.presentation_state()}; detail::tactical_map_state state{e}; auto constexpr c{state.controller}; auto constexpr f{state.flags_address};
   uint8_t flags{static_cast<uint8_t>((e.get<uint8_t>(f) | 1) & ~16U)};
   flags = static_cast<uint8_t>((flags & ~32U) | ((e.get<uint8_t>(0x48236e) & 8) ? 32U : 0U)); e.put<uint8_t>(f,flags);
   view_context view; view.flags = 0xb21b; view.scales = {12288,16384,12288}; view.centre = {321,241};
@@ -49,7 +49,7 @@ void tactical_map_renderer::draw(framebuffer &target,simulation::mission_runtime
     background.clear(8); auto scene{mission.scene()}; terrain.draw(view,camera,background,true,{},{},&scene); previous = eye; cached = true;
   }
   target.copy_span(0,background,0,background.pixels.size()); e.put<uint8_t>(f,flags & ~2U);
-  for(auto a : state.visible([&](int16_t id) { return e.find(id); })) {
+  for(auto a : state.visible([&](int16_t id){ return e.find(id); })) {
     if(auto const marker = state.marker(a,actor_class(e,a))) {
       target.bitmap(data.image.read(static_cast<uint32_t>((*marker)[0]),1024),{narrow16((*marker)[1] - 320),narrow16((*marker)[2] - 240)},static_cast<uint8_t>((*marker)[3]));
     }

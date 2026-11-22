@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include "platform/window.h"
 #include "render/flight_view.h"
@@ -17,10 +18,16 @@ void toggle(flanker::simulation::mission_runtime &run) {
   key(run,GLFW_KEY_LEFT_CONTROL); key(run,GLFW_KEY_J);
   key(run,GLFW_KEY_J,true); key(run,GLFW_KEY_LEFT_CONTROL,true);
 }
-}
+} // anonymous namespace
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::decode_mission;
+  using flanker::flight_camera;
+  using flanker::flight_key_code;
+  using flanker::flight_view;
+  using flanker::framebuffer;
+  using flanker::game_data;
+  using flanker::read_file;
   try {
     if(argc != 2 && argc != 3) { throw std::invalid_argument{"usage: flanker_input_integration_check ASSETS [CAPTURE.ppm]"}; }
     game_data const data{argv[1]};
@@ -28,13 +35,13 @@ int main(int argc,char **argv) {
     // Native Windows 0x4041d0 translates extended 0x14b/0x14d to 0x6b/0x6d.
     check(flight_key_code(GLFW_KEY_LEFT) == 0x6b && flight_key_code(GLFW_KEY_RIGHT) == 0x6d,"desktop left/right codes reversed");
     for(auto const &[host_key,sign] : {std::pair{GLFW_KEY_LEFT,1},std::pair{GLFW_KEY_RIGHT,-1}}) {
-      simulation::mission_runtime run{data,scenario};
+      flanker::simulation::mission_runtime run{data,scenario};
       key(run,host_key);
       for(int i{0}; i < 128; ++i) { run.step(); }
       check(sign * run.input.roll > 0,"host arrow did not reach the correct roll control");
       check(sign * run.world().get<int16_t>(0x481b72) > 0,"mixed aircraft roll control reversed");
       check(sign * run.telemetry().bank < -100,"aircraft did not bank in the commanded direction");
-      flight::controls stick; flight::joystick_sample sample; sample.axes[0] = static_cast<int16_t>(-sign * 16384);
+      flanker::flight::controls stick; flanker::flight::joystick_sample sample; sample.axes[0] = static_cast<int16_t>(-sign * 16384);
       stick.update_joystick({},sample);
       check(stick.roll * run.input.roll > 0,"keyboard roll disagrees with the same joystick direction");
       std::cout << (sign > 0 ? "left" : "right") << " arrow: control " << run.input.roll << ", bank " << run.telemetry().bank << '\n';
@@ -42,12 +49,12 @@ int main(int argc,char **argv) {
       for(int i{0}; i < 8; ++i) { run.step(); }
       check(run.input.roll == run.input.trim_roll,"arrow release left roll held");
     }
-    simulation::mission_runtime run{data,scenario};
+    flanker::simulation::mission_runtime run{data,scenario};
     for(int i{0}; i < 128; ++i) { run.step(); }
     flight_view view{data}; framebuffer frame;
-    check(instruments::control_position(run.world()).empty(),"control display enabled by default");
+    check(flanker::instruments::control_position(run.world()).empty(),"control display enabled by default");
     toggle(run);
-    check(instruments::control_position(run.world()).size() == 5,"Ctrl+J did not enable the original overlay");
+    check(flanker::instruments::control_position(run.world()).size() == 5,"Ctrl+J did not enable the original overlay");
     for(auto const camera : {flight_camera::cockpit,flight_camera::outside,flight_camera::chase}) {
       view.select(camera); view.draw(frame,run);
       check(frame.pixels[254 * 640 + 520] == 10 && frame.pixels[234 * 640 + 540] == 10,"control display missing from rendered flight view");
@@ -56,13 +63,13 @@ int main(int argc,char **argv) {
     // The display follows final mixed controls, independently of the input device.
     auto &state{run.presentation_state()};
     state.put<int16_t>(0x481b72,4096); state.put<int16_t>(0x481b70,-4096); state.put<int16_t>(0x481b74,-4096);
-    auto commands{instruments::control_position(state)};
-    check(commands.at(3).points.at(0) == instruments::point{200,56},"stick marker did not follow mixed roll/pitch");
-    check(commands.at(4).points.at(0) == instruments::point{240,59},"rudder marker did not follow mixed control");
+    auto commands{flanker::instruments::control_position(state)};
+    check(commands.at(3).points.at(0) == flanker::instruments::point{200,56},"stick marker did not follow mixed roll/pitch");
+    check(commands.at(4).points.at(0) == flanker::instruments::point{240,59},"rudder marker did not follow mixed control");
     state.put<uint32_t>(0x47baac,state.get<uint32_t>(0x47baac) | 64U);
-    check(instruments::control_position(state).empty(),"special-view overlay suppression ignored");
+    check(flanker::instruments::control_position(state).empty(),"special-view overlay suppression ignored");
     state.put<uint32_t>(0x47baac,state.get<uint32_t>(0x47baac) & ~64U);
-    toggle(run); check(instruments::control_position(run.world()).empty(),"second Ctrl+J did not hide the overlay");
+    toggle(run); check(flanker::instruments::control_position(run.world()).empty(),"second Ctrl+J did not hide the overlay");
     std::cout << "Host arrow press/release, roll direction, Ctrl+J toggles, mixed controls and rendered overlay passed\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

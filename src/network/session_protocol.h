@@ -23,7 +23,9 @@ public:
   void prepare(bool reliable);
   void append(bool reliable,uint32_t timestamp,uint16_t identifier,std::span<uint8_t const> body);
   void flush();
-  bytes const &pending(bool reliable) const { return buffers[reliable ? 0 : 1]; }
+  bytes const &pending(bool reliable) const {
+    return buffers[reliable ? 0 : 1];
+  }
 private:
   std::array<bytes,2> buffers;
 };

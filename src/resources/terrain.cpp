@@ -1,9 +1,9 @@
 #include "terrain.h"
-#include "detail/terrain_partition.h"
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include "math/fixed.h"
+#include "detail/terrain_partition.h"
 
 namespace flanker {
 namespace {
@@ -106,7 +106,7 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
     }
     bytes covered(raw.size(), 0);
     std::fill_n(covered.data(), payload.position(), 1);
-    auto const claim{[&](size_t const at, size_t const count) {
+    auto const claim{[&](size_t const at, size_t const count){
       data.require(at >= 2, "mesh pointer before payload");
       data.range(at, count);
       std::fill_n(covered.data() + at, count, 1);
@@ -146,7 +146,7 @@ std::optional<terrain_node> read_node(binary_reader &reader, size_t const origin
   return node;
 }
 
-} // namespace
+} // anonymous namespace
 
 terrain_tile decode_terrain(std::span<uint8_t const> const data, std::string const &name, bool const alternate) {
   binary_view const file{data, name};

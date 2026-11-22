@@ -25,7 +25,7 @@ indexed_image decode_image(std::span<uint8_t const> const data) {
   }
   image.pixels.resize(size_t{image.width} * image.height);
   image.coverage.resize(image.pixels.size());
-  auto const span{[&](size_t const row, size_t const column, std::span<uint8_t const> const pixels) {
+  auto const span{[&](size_t const row, size_t const column, std::span<uint8_t const> const pixels){
     file.require(column <= image.width && pixels.size() <= image.width - column, "span outside image");
     for(auto const value : pixels) {
       file.require(defined[value], "undefined palette index");

@@ -1,8 +1,15 @@
+#include <cstdlib>
 #include <iostream>
 #include "render/mission_clock.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::format_error;
+  using flanker::framebuffer;
+  using flanker::game_data;
+  using flanker::mission_clock;
+  using flanker::read_file;
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_mission_clock_check ASSETS FIXTURE"}; }
     game_data data{argv[1]}; mission_clock clock{data}; auto const raw{read_file(argv[2])}; binary_reader r{binary_view{raw}};
@@ -15,5 +22,5 @@ int main(int argc,char **argv) {
       if(!std::ranges::equal(frame.pixels,expected)) { throw format_error{"clock pixels differ at case " + std::to_string(count)}; } ++count;
     }
     std::cout << count << " complete native clock frames matched\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

@@ -25,7 +25,7 @@ void read_table(table_type &table, data_tables const &image, uint32_t const addr
   }
 }
 
-} // namespace
+} // anonymous namespace
 
 engine_tables::engine_tables(data_tables const &image) {
   read_table(aerodynamic_primary, image, 0x4639c8);
@@ -85,7 +85,7 @@ bool engines::running_tick(size_t const index, int32_t const throttle, int32_t c
     target_thrust = divide(int64_t{wet_limit} * throttle, 4096);
   }
   int const shift{rpm.at(index) <= 4096 ? 5 : 4};
-  auto const approach{[shift](int32_t const value, int32_t const target) {
+  auto const approach{[shift](int32_t const value, int32_t const target){
     int32_t const difference{narrow32(int64_t{target} - value)};
     return std::abs(int64_t{difference}) < 64 ? target : narrow32(int64_t{value} + (difference >> shift));
   }};

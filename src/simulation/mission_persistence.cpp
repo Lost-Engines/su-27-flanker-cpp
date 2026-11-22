@@ -1,11 +1,14 @@
+#include <format>
 #include "mission_runtime.h"
 #include "simulation/detail/mission_runtime_state.h"
 #include "simulation/detail/mission_save.h"
-#include <format>
 
 namespace flanker::simulation {
 namespace {
-void append(bytes &out,uint16_t value) { out.push_back(static_cast<uint8_t>(value)); out.push_back(static_cast<uint8_t>(value >> 8)); }
+void append(bytes &out,uint16_t value) {
+  out.push_back(static_cast<uint8_t>(value));
+  out.push_back(static_cast<uint8_t>(value >> 8));
+}
 }
 bool mission_runtime::can_recover() const {
   auto const &e{state->e};
@@ -38,4 +41,4 @@ mission mission_runtime::saved_mission() {
   for(auto const &r : records) { if(r.payload.size() > 65533) { throw format_error{"oversized saved mission record"}; } append(bytes,static_cast<uint16_t>(r.payload.size() + 2)); append(bytes,r.kind); bytes.insert(bytes.end(),r.payload.begin(),r.payload.end()); }
   append(bytes,0); return decode_mission(bytes);
 }
-}
+} // namespace flanker::simulation

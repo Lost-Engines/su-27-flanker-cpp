@@ -10,7 +10,7 @@ std::string label(data_tables const &image,uint32_t address,size_t length) {
 }
 editor_catalog::editor_catalog(data_tables const &image) {
   for(size_t i{0}; i < objects.size(); ++i) {
-    auto const raw{image.read(0x453a38+static_cast<uint32_t>(i)*27,27)}; binary_view const b{raw};
+    auto const raw{image.read(0x453a38 + static_cast<uint32_t>(i) * 27,27)}; binary_view const b{raw};
     objects[i] = {b.read<uint16_t>(0),b.read<uint16_t>(4),raw[2],raw[26],b.read<uint32_t>(6),b.read<uint32_t>(10),label(image,b.read<uint32_t>(18),120)};
   }
   for(size_t i{0}; i < aircraft.size(); ++i) {
@@ -24,7 +24,7 @@ editor_catalog::editor_catalog(data_tables const &image) {
       auto const raw{image.read(preset,72)}; binary_view const row{raw};
       if(!raw.front()) { break; }
       payload_preset p{label(image,preset,20),row.read<uint16_t>(20),row.read<uint16_t>(22),{}};
-      for(size_t k{0}; k < 12; ++k) { p.payloads.push_back({row.read<uint16_t>(24+k*4),row.read<uint16_t>(26+k*4)}); }
+      for(size_t k{0}; k < 12; ++k) { p.payloads.push_back({row.read<uint16_t>(24 + k * 4),row.read<uint16_t>(26 + k * 4)}); }
       while(!p.payloads.empty() && !p.payloads.back()[0]) { p.payloads.pop_back(); }
       a.presets.push_back(std::move(p));
       if(j == 127) { throw format_error{"unterminated editor payload list"}; }

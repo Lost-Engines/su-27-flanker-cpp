@@ -9,7 +9,7 @@
 namespace flanker {
 
 using game_palette = std::array<uint8_t, 708>;
-constexpr int32_t day_ticks{24 * 60 * 60 * 16};
+int32_t constexpr day_ticks{24 * 60 * 60 * 16};
 
 struct colour_keyframe {
   int32_t tick{0};

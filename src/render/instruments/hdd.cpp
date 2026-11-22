@@ -7,8 +7,12 @@
 
 namespace flanker::instruments {
 namespace {
-int32_t qmul(int32_t a, int32_t b) { return narrow32(int64_t{a} * b) >> 14; }
-int32_t qdiv(int32_t a, int32_t b) { return divide(int64_t{a} * 16384, b); }
+int32_t qmul(int32_t a, int32_t b) {
+  return narrow32(int64_t{a} * b) >> 14;
+}
+int32_t qdiv(int32_t a, int32_t b) {
+  return divide(int64_t{a} * 16384, b);
+}
 std::string label(state const &e, uint32_t p) {
   std::string text;
   for(size_t i{0}; i < 256; ++i) { char const c{static_cast<char>(e.get<uint8_t>(p++))}; if(!c) { return text; } text += c; }
@@ -24,7 +28,9 @@ vector3s short_vector(vector3i const &v) {
 class display {
 public:
   display(std::span<uint8_t const> data, state &e, sine_table const &sines, angle_table const &atans, uint32_t font, rectangle clip)
-    : data{data}, e{e}, sines{sines}, atans{atans}, font{font}, clip{clip} { ink(e.get<uint8_t>(0x46304c)); }
+    : data{data}, e{e}, sines{sines}, atans{atans}, font{font}, clip{clip} {
+    ink(e.get<uint8_t>(0x46304c));
+  }
   std::span<uint8_t const> data;
   state &e;
   sine_table const &sines;
@@ -33,22 +39,46 @@ public:
   rectangle clip;
   uint8_t colour{0};
   std::vector<command> out;
-  int32_t g(uint32_t p) const { return e.get(p); }
-  int16_t h(uint32_t p) const { return e.get<int16_t>(p); }
-  uint32_t u(uint32_t p) const { return e.get<uint32_t>(p); }
-  void ink(int32_t v) { colour = static_cast<uint8_t>(v + e.get<uint8_t>(0x47e35c)); }
-  command &add(command_kind kind) { command c; c.kind = kind; c.colour = colour; c.clip = clip; out.push_back(std::move(c)); return out.back(); }
+  int32_t g(uint32_t p) const {
+    return e.get(p);
+  }
+  int16_t h(uint32_t p) const {
+    return e.get<int16_t>(p);
+  }
+  uint32_t u(uint32_t p) const {
+    return e.get<uint32_t>(p);
+  }
+  void ink(int32_t v) {
+    colour = static_cast<uint8_t>(v + e.get<uint8_t>(0x47e35c));
+  }
+  command &add(command_kind kind) {
+    command c;
+    c.kind = kind;
+    c.colour = colour;
+    c.clip = clip;
+    out.push_back(std::move(c));
+    return out.back();
+  }
   void symbol(size_t n, int32_t x = 0, int32_t y = 0) {
     auto &c{add(command_kind::bitmap)}; c.offset = binary_view{data}.read<uint16_t>(n * 2) - 4U; c.asset = "tv.dat"; c.points = {{x, y}};
   }
-  void line(int32_t x0, int32_t y0, int32_t x1, int32_t y1) { add(command_kind::line).points = {{x0, y0}, {x1, y1}}; }
+  void line(int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
+    add(command_kind::line).points = {{x0, y0}, {x1, y1}};
+  }
   void thick(point a, point b, int width) {
     line(a[0], a[1], b[0], b[1]); point const step{std::abs(b[1] - a[1]) < std::abs(b[0] - a[0]) ? point{0, 1} : point{1, 0}};
     if(width > 1) { line(a[0] + step[0], a[1] + step[1], b[0] + step[0], b[1] + step[1]); }
     if(width > 2) { line(a[0] - step[0], a[1] - step[1], b[0] - step[0], b[1] - step[1]); }
   }
-  void text(int32_t x, int32_t y, std::string value) { auto &c{add(command_kind::text)}; c.points = {{x, y}}; c.text = std::move(value); c.font = font; }
-  void polygon(std::vector<point> points) { add(command_kind::polygon).points = std::move(points); }
+  void text(int32_t x, int32_t y, std::string value) {
+    auto &c{add(command_kind::text)};
+    c.points = {{x, y}};
+    c.text = std::move(value);
+    c.font = font;
+  }
+  void polygon(std::vector<point> points) {
+    add(command_kind::polygon).points = std::move(points);
+  }
   void background(int32_t flags) {
     if(flags & 0x401) { ink(flags & 1024 ? 69 : 68); polygon({{-66, -64}, {66, -64}, {66, 64}, {-66, 64}}); }
     if(flags & 512) { ink(67); polygon({{0, 64}, {-66, 32}, {-66, 64}, {66, 64}, {66, 32}}); }
@@ -68,15 +98,14 @@ public:
   void cache() {
     e.put(0x4830fc, g(0x462b70) + 72); e.put(0x46565c, 0);
     uint8_t const team{e.get<uint8_t>(0x481d62)}; int32_t const n{e.get<uint16_t>(0x481b80) & 0x50 ? h(0x481b82) : 0};
-    std::vector<uint32_t> pointers; if(n > 0) { for(int32_t j{0}; j < n; ++j) { pointers.push_back(u(0x481b86 + static_cast<uint32_t>(j * 8))); } e.put(0x46565c, h(0x481b84)); }
-    else if(u(0x481bd6)) { pointers.push_back(u(0x481bd6)); }
+    std::vector<uint32_t> pointers; if(n > 0) { for(int32_t j{0}; j < n; ++j) { pointers.push_back(u(0x481b86 + static_cast<uint32_t>(j * 8))); } e.put(0x46565c, h(0x481b84)); } else if(u(0x481bd6)) { pointers.push_back(u(0x481bd6)); }
     std::vector<std::array<int32_t, 6>> rows;
     for(uint32_t p : pointers) { auto const position{e.vector<int32_t>(p + 0x25)}; rows.push_back({e.get<uint16_t>(p + 16), position[0], position[1], position[2], angle_atan2(-h(p + 0x99), h(p + 0x95), atans) & 16383, e.get<uint8_t>(p + 18) == team ? 14 : 13}); }
     uint32_t const table{u(0x468fd0 + (team & 7U) * 4)}; int32_t count{g(table + 1)}; auto const player{e.vector<int32_t>(0x481d75)};
     for(uint32_t p{table + 5}, scanned{0}; count > 0 && scanned < 65536; p += 22, ++scanned) {
       auto const id{e.get<uint16_t>(p)}; if(!id) { continue; } --count; auto const position{e.vector<int32_t>(p + 6)}; vector3i delta;
       for(size_t i{0}; i < 3; ++i) { delta[i] = narrow32(int64_t{position[i]} - player[i]); }
-      if(id != e.get<uint16_t>(0x481d60) && approximate_distance(delta) <= 4800000 && std::ranges::none_of(rows, [id](auto const &r) { return r[0] == id; })) {
+      if(id != e.get<uint16_t>(0x481d60) && approximate_distance(delta) <= 4800000 && std::ranges::none_of(rows, [id](auto const &r){ return r[0] == id; })) {
         rows.push_back({id, position[0], position[1], position[2], h(p + 20), h(p + 18)}); if(rows.size() == 30) { break; }
       }
     }
@@ -101,7 +130,7 @@ public:
     e.put<int16_t>(0x481c34, angle_atan2(local[2], local[0], atans)); e.put<int16_t>(0x481c36, angle_atan2(local[1], integer_sqrt(static_cast<uint32_t>(local[0] * local[0] + local[2] * local[2])), atans));
   }
   void projection(int16_t left, int16_t top, int16_t right, int16_t bottom, int16_t depth) {
-    constexpr uint32_t v{0x482ff0};
+    uint32_t constexpr v{0x482ff0};
     e.put<int16_t>(v + 0xe1, left); e.put<int16_t>(v + 0xe3, top); e.put<int16_t>(v + 0xe5, right); e.put<int16_t>(v + 0xe7, bottom); e.put<int16_t>(v + 0xe9, depth > 0 ? depth : -1);
     int32_t const width{h(v + 8)}, height{h(v + 10)}, x{std::max(std::abs(int{left}), std::abs(int{right}))}, y{std::max(std::abs(int{top}), std::abs(int{bottom}))}, near{std::min(x, y) << 14};
     e.put<int16_t>(v + 4, h(v + 12) + divide(width * left, left - right ? left - right : 1)); e.put<int16_t>(v + 6, h(v + 14) + divide(height * top, top - bottom ? top - bottom : 1));
@@ -153,8 +182,7 @@ public:
       }
     } else {
       bool const special{e.get<int8_t>(0x481c55) == 10}; e.put<int16_t>(0x482dc8, qdiv(h(0x481bf8), special ? 682 : 910)); e.put<int16_t>(0x483100, -narrow16(qdiv(h(0x481bfa), special ? 1365 : 910)));
-      if(!g(0x481c38)) { flags = 385; }
-      else {
+      if(!g(0x481c38)) { flags = 385; } else {
         int16_t height{narrow16(divide(100 * h(0x482ffa), h(0x482ff8)))}; height = narrow16(divide(height * h(0x47e29a), h(0x47e29c)));
         projection(-100, narrow16(-height), 100, height, 3200); e.put<int16_t>(0x483008, 7); flags = u(0x481bda) ? 192 : 384;
         camera(e.vector<int32_t>(0x481d75), e.vector(0x481be2), {0, -16384, 0}, 6); e.set_vector(0x484d90, e.vector<int32_t>(0x481c42)); world(0x464760);
@@ -163,17 +191,15 @@ public:
     background(flags);
   }
 };
-}
+} // anonymous namespace
 
 std::vector<command> hdd(std::span<uint8_t const> data, state &e, sine_table const &sines, angle_table const &atans, uint32_t font, rectangle clip, std::function<std::string(uint32_t)> target_name) {
-  display d{data, e, sines, atans, font, clip}; auto const g{[&](uint32_t p) { return e.get(p); }}; auto const h{[&](uint32_t p) { return e.get<int16_t>(p); }}; auto const u{[&](uint32_t p) { return e.get<uint32_t>(p); }};
+  display d{data, e, sines, atans, font, clip}; auto const g{[&](uint32_t p){ return e.get(p); }}; auto const h{[&](uint32_t p){ return e.get<int16_t>(p); }}; auto const u{[&](uint32_t p){ return e.get<uint32_t>(p); }};
   int32_t scale{std::clamp(g(0x483108), 3, 8)}; e.put(0x483108, scale); int32_t const mode{g(0x481d2c)}, nav{g(0x481d28)}, bits{e.get<uint16_t>(0x481b80)}; int32_t mask{4}, background{7}; bool forward{true};
   if(e.get<uint16_t>(0x4820e0) & 16384) { d.background(1); return d.out; }
-  if(mode == 0) { scale = std::max(4, scale); e.put(0x483108, scale); mask |= nav == 1 ? 3 : 2; }
-  else if(mode == 1 || mode == 2 || mode == 4 || mode == 5) {
+  if(mode == 0) { scale = std::max(4, scale); e.put(0x483108, scale); mask |= nav == 1 ? 3 : 2; } else if(mode == 1 || mode == 2 || mode == 4 || mode == 5) {
     if(mode != 1) { forward = false; } mask |= 8;
-    if(bits & 0x24) { forward = true; mask |= 32; }
-    else if(mode == 1) { e.put<int16_t>(0x482dc8, qdiv(h(0x481c2c), 1365)); e.put<int16_t>(0x483100, qdiv(h(0x481c2e), -2503)); background |= 128; }
+    if(bits & 0x24) { forward = true; mask |= 32; } else if(mode == 1) { e.put<int16_t>(0x482dc8, qdiv(h(0x481c2c), 1365)); e.put<int16_t>(0x483100, qdiv(h(0x481c2e), -2503)); background |= 128; }
   } else if(mode == 3) {
     if(bits & 16) { d.tv(true); return d.out; }
     if(e.get<int8_t>(0x481c55) == 3 || e.get<int8_t>(0x481c55) == 10) { d.tv(false); return d.out; } mask |= 1;
@@ -181,7 +207,7 @@ std::vector<command> hdd(std::span<uint8_t const> data, state &e, sine_table con
   int32_t const a{g(0x481ddd) & 0xffc0}, c{sine(a + 4096, sines)}, s{-sine(a, sines)}, span{narrow16(62 << scale)};
   std::array<int16_t, 4> const m{narrow16(-divide(s * 132, span)), narrow16(-divide(c * 128, span)), narrow16(divide(c * 132, span)), narrow16(-divide(s * 128, span))};
   int32_t x{g(0x481d75)}, z{g(0x481d7d)}; if(forward) { x = narrow32(int64_t{x} + (int64_t{span << 7} * c >> 14)); z = narrow32(int64_t{z} + (int64_t{span << 7} * s >> 14)); }
-  auto const point_at{[&](uint32_t p) { int16_t const dx{narrow16(narrow32(int64_t{g(p)} - x) >> 9)}, dz{narrow16(narrow32(int64_t{g(p + 8)} - z) >> 9)}; return point{narrow16(qmul(m[0], dx) + qmul(m[2], dz)), narrow16(qmul(m[1], dx) + qmul(m[3], dz))}; }};
+  auto const point_at{[&](uint32_t p){ int16_t const dx{narrow16(narrow32(int64_t{g(p)} - x) >> 9)}, dz{narrow16(narrow32(int64_t{g(p + 8)} - z) >> 9)}; return point{narrow16(qmul(m[0], dx) + qmul(m[2], dz)), narrow16(qmul(m[1], dx) + qmul(m[3], dz))}; }};
   d.background(background); d.ink(e.get<uint8_t>(0x46304c)); d.symbol(0, 0, forward ? 33 : 0);
   if(mask & 1) {
     uint32_t const waypoints{u(0x481e53)}; int32_t const count{h(0x481e51)}; if(count < 1 || count > 32) { throw format_error{"invalid HDD route"}; }

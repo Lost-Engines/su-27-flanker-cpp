@@ -1,10 +1,21 @@
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
-#include "resources/recording.h"
 #include "resources/mission.h"
+#include "resources/recording.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::binary_reader;
+  using flanker::binary_view;
+  using flanker::bytes;
+  using flanker::decode_recording;
+  using flanker::format_error;
+  using flanker::input_playback;
+  using flanker::input_recorder;
+  using flanker::read_file;
+  using flanker::recorded_controls;
+  using flanker::recorded_packet;
+  using flanker::recorded_view_key;
   try {
     if(argc != 2) { throw std::invalid_argument{"usage: flanker_recording_check FIXTURE"}; }
     auto const file{read_file(argv[1],512U * 1024U * 1024U)}; binary_reader input{binary_view{file}};
@@ -37,7 +48,7 @@ int main(int argc,char **argv) {
             auto const &f{decoded.frames[frame++]}; for(auto code : f.keys) { if(code) { expected_keys.push_back(code); } }
             for(size_t j{0}; j < 8; ++j) { if(f.controls[j]) { expected[j] = *f.controls[j]; } }
           }
-          player.apply(tick,[&](uint8_t code) { actual_keys.push_back(code); }); ++playback_ticks;
+          player.apply(tick,[&](uint8_t code){ actual_keys.push_back(code); }); ++playback_ticks;
           if(player.controls != expected || actual_keys != expected_keys) { throw format_error{"recording playback differs"}; }
         }
         ++streams; break;
@@ -49,15 +60,15 @@ int main(int argc,char **argv) {
       }
       case 7: {
         auto const b{input.take(input.read<uint32_t>())}; input_playback player{decode_recording(b)}; auto const total{input.read<uint32_t>()};
-        bytes events; auto const add{[&](auto v) { for(size_t j{0}; j<sizeof(v); ++j) { events.push_back(static_cast<uint8_t>(static_cast<uint64_t>(v)>>(8*j))); } }};
-        player.packet = [&](recorded_packet const &p) { events.push_back(2); add(p.first); add(p.second); add(static_cast<uint32_t>(p.payload.size())); events.insert(events.end(),p.payload.begin(),p.payload.end()); };
-        for(uint32_t tick{0}; tick<total; ++tick) {
+        bytes events; auto const add{[&](auto v){ for(size_t j{0}; j < sizeof(v); ++j) { events.push_back(static_cast<uint8_t>(static_cast<uint64_t>(v) >> (8 * j))); } }};
+        player.packet = [&](recorded_packet const &p){ events.push_back(2); add(p.first); add(p.second); add(static_cast<uint32_t>(p.payload.size())); events.insert(events.end(),p.payload.begin(),p.payload.end()); };
+        for(uint32_t tick{0}; tick < total; ++tick) {
           recorded_controls expected; for(auto &v:expected) { v = input.read<int16_t>(); }
           auto const n{input.read<uint32_t>()}; auto const start{input.position()};
-          for(uint32_t j{0}; j<n; ++j) { if(input.read<uint8_t>()==1) { input.read<uint8_t>(); } else { input.take(8); input.take(input.read<uint32_t>()); } }
-          auto const wanted{std::span{file}.subspan(start,input.position()-start)};
-          events.clear(); player.apply(tick,[&](uint8_t code) { events.push_back(1); events.push_back(code); });
-          if(player.controls!=expected || !std::ranges::equal(events,wanted)) { throw format_error{"network playback differs at tick " + std::to_string(tick)}; }
+          for(uint32_t j{0}; j < n; ++j) { if(input.read<uint8_t>() == 1) { input.read<uint8_t>(); } else { input.take(8); input.take(input.read<uint32_t>()); } }
+          auto const wanted{std::span{file}.subspan(start,input.position() - start)};
+          events.clear(); player.apply(tick,[&](uint8_t code){ events.push_back(1); events.push_back(code); });
+          if(player.controls != expected || !std::ranges::equal(events,wanted)) { throw format_error{"network playback differs at tick " + std::to_string(tick)}; }
           ++playback_ticks;
         }
         ++streams; break;
@@ -66,5 +77,5 @@ int main(int argc,char **argv) {
       }
     }
     std::cout << ticks << " recorder ticks, " << keys << " key calls, " << streams << " streams, " << playback_ticks << " playback ticks and " << view_keys << " camera filter cases matched\n";
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

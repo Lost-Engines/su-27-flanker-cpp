@@ -108,8 +108,7 @@ vector3i normalise17(vector3i const &vector) {
   uint64_t remainder{square}, root{0}, bit{uint64_t{1} << 62};
   while(bit > remainder) { bit >>= 2; }
   while(bit != 0) {
-    if(remainder >= root + bit) { remainder -= root + bit; root = (root >> 1) + bit; }
-    else { root >>= 1; }
+    if(remainder >= root + bit) { remainder -= root + bit; root = (root >> 1) + bit; } else { root >>= 1; }
     bit >>= 2;
   }
   vector3i result;

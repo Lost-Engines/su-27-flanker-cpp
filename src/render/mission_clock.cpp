@@ -22,11 +22,11 @@ void mission_clock::draw(framebuffer &target,uint32_t const ticks,bool const cen
   target.image(face,{x - target.origin[0],y - target.origin[1]});
   auto const seconds{ticks >> 4}, day{seconds / 86400 + 1}, hour{seconds / 3600 % 24}, minute{seconds / 60 % 60};
   std::array<uint32_t,8> const digits{day / 10,day % 10,hour / 10,hour % 10,minute / 10,minute % 10,seconds / 10 % 6,seconds % 10};
-  constexpr std::array<int,8> dx{72,85,12,25,42,55,72,85};
+  std::array<int,8> constexpr dx{72,85,12,25,42,55,72,85};
   for(size_t j{0}; j < digits.size(); ++j) {
     // The original assumes a two-digit day. Keep long-running flights bounded.
     auto const pointer{binary_view{data.image.read(0x468ff0 + digits[j] % 10 * 4,4)}.read<uint32_t>(0)};
     target.bitmap(data.image.read(pointer,1024),{narrow16(x + dx[j] - target.origin[0]),narrow16(y + (j < 2 ? 16 : 44) - target.origin[1])},15);
   }
 }
-}
+} // namespace flanker

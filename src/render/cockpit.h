@@ -2,9 +2,9 @@
 #include <map>
 #include "flight/player.h"
 #include "render/instruments/hud.h"
+#include "render/mirrors.h"
 #include "render/raster.h"
 #include "render/world.h"
-#include "render/mirrors.h"
 #include "resources/font.h"
 
 namespace flanker {

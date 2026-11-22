@@ -17,4 +17,4 @@ void initialise_mission_rules(world_state &e) {
   for(uint32_t j{0}; j < 15; ++j) { e.put<int16_t>(0x463830 + j * 2,(j < 13 ? 10 : 30) << strength); }
   e.put(0x481dd3,80 << strength);
 }
-}
+} // namespace flanker::simulation::detail

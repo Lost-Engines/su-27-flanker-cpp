@@ -1,6 +1,6 @@
+#include <bit>
 #include "player_sensors.h"
 #include "weapon_deployment.h"
-#include <bit>
 
 namespace flanker::simulation::detail {
 
@@ -43,7 +43,7 @@ void player_sensors::tick(weapon_deployment &deployment) {
   auto const definition{e.get<uint32_t>(0x481e6f)}; auto const delay{e.get<uint8_t>(definition + 29)}; auto const now{e.get(0x462b70)};
   if(narrow16(int64_t{now} - delay - get<int16_t>(0x96)) <= 0) { return; }
   put(0x96, now); int const slot{std::countr_zero(get<uint16_t>(0xd0))}; if(slot >= 12) { throw format_error{"firing mask outside pylons"}; }
-  auto const update_slot{[&](int index) {
+  auto const update_slot{[&](int index){
     if(index < 0 || index >= 12) { throw format_error{"weapon salvo outside pylons"}; }
     uint32_t const p{0x481e79 + static_cast<uint32_t>(index) * 6};
     if(!e.get<uint32_t>(p + 2)) { put<uint16_t>(0xd2, get<uint16_t>(0xd2) ^ (1 << index)); }

@@ -1,25 +1,25 @@
 #pragma once
 #include <deque>
-#include "simulation/mission_runtime.h"
 #include "flight/keyboard.h"
-#include "resources/recording.h"
+#include "network/session_actions.h"
+#include "network/session_flow.h"
 #include "render/actor_animation.h"
 #include "render/detail/cockpit_views.h"
+#include "resources/recording.h"
 #include "simulation/detail/ai_aircraft.h"
 #include "simulation/detail/collision_schedule.h"
 #include "simulation/detail/damage.h"
-#include "simulation/detail/scenery_history.h"
 #include "simulation/detail/destruction.h"
 #include "simulation/detail/ejection.h"
 #include "simulation/detail/mission_spawn.h"
 #include "simulation/detail/mission_tasks.h"
 #include "simulation/detail/player_aircraft.h"
 #include "simulation/detail/player_sensors.h"
+#include "simulation/detail/scenery_history.h"
 #include "simulation/detail/surface_batteries.h"
 #include "simulation/detail/task_queue.h"
 #include "simulation/detail/weapon_deployment.h"
-#include "network/session_flow.h"
-#include "network/session_actions.h"
+#include "simulation/mission_runtime.h"
 
 namespace flanker::simulation {
 
@@ -79,7 +79,7 @@ struct mission_runtime::implementation {
   std::vector<waypoint> display_route;
   uint32_t guard{0};
   uint8_t fine{0};
-  static constexpr uint32_t player_address{detail::player_aircraft::address};
+  static uint32_t constexpr player_address{detail::player_aircraft::address};
 
   void initialise();
   void populate(bool client = false);

@@ -1,6 +1,6 @@
 #pragma once
-#include "simulation/detail/world_state.h"
 #include "math/attitude.h"
+#include "simulation/detail/world_state.h"
 
 namespace flanker::network {
 
@@ -11,7 +11,7 @@ class actor_codec {
 public:
   actor_codec(simulation::detail::world_state &world,sine_table const &sines,angle_table const &angles)
     : e{world},sines{sines},angles{angles} {}
-  std::function<void(uint32_t)> attach_effect_trail = [](uint32_t) { throw format_error{"network effect trail creation is not connected"}; };
+  std::function<void(uint32_t)> attach_effect_trail = [](uint32_t){ throw format_error{"network effect trail creation is not connected"}; };
   std::function<void(uint32_t,int32_t,int32_t)> select_ground_target;
   bytes encode(uint32_t actor,actor_layout layout);
   uint32_t decode(uint32_t actor,actor_layout layout,binary_reader &input);

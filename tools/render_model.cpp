@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -56,7 +57,7 @@ int main(int const argc, char const *const *const argv) {
     }
   } catch(std::exception const &error) {
     std::cerr << error.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
-  return 0;
+  return EXIT_SUCCESS;
 }

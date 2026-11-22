@@ -5,8 +5,8 @@
 #include "render/actors.h"
 #include "render/models.h"
 #include "render/raster.h"
-#include "render/trails.h"
 #include "render/scene.h"
+#include "render/trails.h"
 
 namespace flanker {
 

@@ -16,7 +16,9 @@ inline std::pair<vector3s, int> ai_shorten(vector3i const &v, bool scale_up = tr
   for(size_t i{0}; i < 3; ++i) { out[i] = narrow16(shift >= 0 ? v[i] >> shift : shift_left(v[i], static_cast<unsigned>(-shift))); } return {out, shift};
 }
 
-inline vector3s ai_direction(vector3i const &v) { return normalise14(ai_shorten(v).first).first; }
+inline vector3s ai_direction(vector3i const &v) {
+  return normalise14(ai_shorten(v).first).first;
+}
 
 inline std::pair<vector3s, int32_t> ai_unit(vector3i const &v) {
   auto const [shortened, shift]{ai_shorten(v, false)}; auto const [unit, length]{normalise14(shortened)};

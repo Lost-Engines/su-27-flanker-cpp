@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include "resources/validation.h"
 
@@ -8,6 +9,6 @@ int main(int const argc, char const *const *const argv) {
     std::cout << flanker::validate_resources(data, argv[1]) << '\n';
   } catch(std::exception const &error) {
     std::cerr << error.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

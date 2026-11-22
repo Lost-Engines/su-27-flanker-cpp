@@ -8,8 +8,29 @@
 
 namespace flanker {
 namespace {
-using namespace instruments;
-point2s short_point(point const p) { return {narrow16(p[0]), narrow16(p[1])}; }
+using flanker::instruments::attitude;
+using flanker::instruments::bar;
+using flanker::instruments::bar_definition;
+using flanker::instruments::command;
+using flanker::instruments::command_kind;
+using flanker::instruments::compass;
+using flanker::instruments::dial;
+using flanker::instruments::dial_definition;
+using flanker::instruments::hdd;
+using flanker::instruments::helmet_cue;
+using flanker::instruments::hud;
+using flanker::instruments::indicators;
+using flanker::instruments::mini_hud;
+using flanker::instruments::needle;
+using flanker::instruments::point;
+using flanker::instruments::rectangle;
+using flanker::instruments::text_definition;
+using flanker::instruments::text_field;
+using flanker::instruments::turn_slip;
+using flanker::instruments::view_direction;
+point2s short_point(point const p) {
+  return {narrow16(p[0]), narrow16(p[1])};
+}
 
 indexed_image panel(bytes const &raw, game_data const &data, int32_t brightness, size_t protected_count) {
   auto const raw_markers{data.image.read(0x4632a0, 112)};
@@ -19,7 +40,7 @@ indexed_image panel(bytes const &raw, game_data const &data, int32_t brightness,
   }
   return remap_image(raw, data.palette, std::span{markers}.first(protected_count), brightness);
 }
-}
+} // anonymous namespace
 
 cockpit_renderer::cockpit_renderer(game_data const &data)
   : data{data}, values{data.image}, scenery{data}, small_font{data.cockpit_resources.at("font8x8.fnt")}, large_font{data.cockpit_resources.at("font8x16.fnt")} {
@@ -33,7 +54,7 @@ cockpit_renderer::cockpit_renderer(game_data const &data)
   for(auto const *name : {"mirror1.bin","mirror2.bin","mirror3.bin"}) { mirrors.emplace_back(data.cockpit_resources.at(name),data.trigonometry); }
   brightness(16384);
   values.blocks.emplace(0x30010000, bytes(32 * 18)); values.blocks.emplace(0x30020000, bytes(40));
-  values.blocks.emplace(0x48149e, bytes{176,0}); // HUD origin set by the original widget constructor.
+  values.blocks.emplace(0x48149e, bytes{176,0});                               // HUD origin set by the original widget constructor.
   // Pixel aspect, not the 4:3 dimensions of the screen (native 640x480: 100/100).
   values.put<int16_t>(0x47e29a, 100); values.put<int16_t>(0x47e29c, 100);
   values.put<uint32_t>(0x47e354, 1); values.put<uint32_t>(0x47e350, 2);
@@ -66,7 +87,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
     if(x0 <= x1 && y0 <= y1) {
       framebuffer scratch{x1 - x0 + 1, y1 - y0 + 1}; scratch.inherit_backend(target); scratch.origin = short_point({origin[0] - x0, origin[1] - y0});
       for(int y{0}; y < scratch.height; ++y) {
-        scratch.copy_span(static_cast<size_t>(y*scratch.width),target,static_cast<size_t>((y0+y)*target.width+x0),static_cast<size_t>(scratch.width));
+        scratch.copy_span(static_cast<size_t>(y * scratch.width),target,static_cast<size_t>((y0 + y) * target.width + x0),static_cast<size_t>(scratch.width));
       }
       for(auto const &c : list.subspan(begin, end - begin)) {
         switch(c.kind) {
@@ -81,8 +102,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
           break;
         }
         case command_kind::bitmap:
-          if(c.asset.empty()) { scratch.bitmap(data.image.read(c.offset, 1024), short_point(c.points.at(0)), c.colour); }
-          else { scratch.bitmap(std::span{data.cockpit_resources.at(c.asset)}.subspan(c.offset), short_point(c.points.at(0)), c.colour); }
+          if(c.asset.empty()) { scratch.bitmap(data.image.read(c.offset, 1024), short_point(c.points.at(0)), c.colour); } else { scratch.bitmap(std::span{data.cockpit_resources.at(c.asset)}.subspan(c.offset), short_point(c.points.at(0)), c.colour); }
           break;
         case command_kind::text:
           (c.font == 2 ? large_font : small_font).draw(scratch, c.points.at(0)[0] + scratch.origin[0], c.points.at(0)[1] + scratch.origin[1], c.text, c.colour);
@@ -115,7 +135,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
           scenery.draw(view,camera,scene,false,{},{},live_scene,0x481d50);
           for(int y{0}; y < height; ++y) { for(int x{0}; x < width; ++x) {
             int const tx{x + scratch.origin[0] - width / 2}, ty{y + scratch.origin[1] - height / 2};
-            if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.copy_span(static_cast<size_t>(ty*scratch.width+tx),scene,static_cast<size_t>(y*width+x),1); }
+            if(tx >= 0 && tx < scratch.width && ty >= 0 && ty < scratch.height) { scratch.copy_span(static_cast<size_t>(ty * scratch.width + tx),scene,static_cast<size_t>(y * width + x),1); }
           } }
           break;
         }
@@ -125,7 +145,7 @@ void cockpit_renderer::commands(framebuffer &target, std::span<command const> co
         }
       }
       for(int y{0}; y < scratch.height; ++y) {
-        target.copy_span(static_cast<size_t>((y0+y)*target.width+x0),scratch,static_cast<size_t>(y*scratch.width),static_cast<size_t>(scratch.width));
+        target.copy_span(static_cast<size_t>((y0 + y) * target.width + x0),scratch,static_cast<size_t>(y * scratch.width),static_cast<size_t>(scratch.width));
       }
     }
     begin = end;
@@ -180,7 +200,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   for(uint32_t i{0}; i < scenery.parameters.size(); ++i) { scenery.parameters[i] = values.get<int16_t>(0x462c88 + i * 2); }
   point const origin{-head_x, head_y};
   for(int i{0}; i < 5; ++i) { image(target, images.at(std::format("sw{:02}.img", i)), origin); }
-  auto const widget{[&](std::vector<command> list, point const position, rectangle const bounds, bool const clipped = false) {
+  auto const widget{[&](std::vector<command> list, point const position, rectangle const bounds, bool const clipped = false){
     point const at{origin[0] + position[0], origin[1] + position[1]};
     if(at[0] + bounds[2] < 0 || at[1] + bounds[3] < 0 || at[0] + bounds[0] >= target.width || at[1] + bounds[1] >= target.height) { return; }
     // Most widget rectangles are visibility bounds, not drawing clips. The
@@ -190,7 +210,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     } }
     commands(target, list, at);
   }};
-  auto const calibrated{[&](point position, rectangle clip, dial_definition definition) { widget(dial(definition, values, data.trigonometry), position, clip); }};
+  auto const calibrated{[&](point position, rectangle clip, dial_definition definition){ widget(dial(definition, values, data.trigonometry), position, clip); }};
   commands(target, hud(data.cockpit_resources.at("hsu27hud.dat"), data.cockpit_resources.at("hrdist.dat"), values, data.trigonometry, atans, {1, 2}), {319 + origin[0], 176 + origin[1]});
   values.put<int16_t>(0x47e2a2,origin[0]); values.put<int16_t>(0x47e2a4,origin[1]);
   commands(target,mini_hud(values,data.trigonometry),{0,0});
@@ -207,7 +227,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     }
   }
   if(!(values.get<uint8_t>(0x4631b4) & 7)) {
-  constexpr rectangle round{-33, -33, 33, 33};
+  rectangle constexpr round{-33, -33, 33, 33};
   calibrated({165, 427}, round, {{{0, 0}, 33, 5, 2, 0}, 0x481e3f, 0x463140, 14});
   calibrated({71, 427}, round, {{{0, 0}, 33, 17, 2, 0}, 0x481e3b, 0x463058, 10});
   calibrated({71, 427}, round, {{{0, 0}, 36, 29, 2, 1}, 0x463818, 0x463080, 13});
@@ -217,7 +237,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
   calibrated({428, 438}, round, {{{0, 0}, 33, 5, 2, 0}, 0x463c88, 0x4630f8, 2});
   calibrated({71, 528}, round, {{{0, 0}, 33, 16, 2, 0}, 0x481f0a, 0x463110, 12});
   for(uint32_t i{0}; i < 2; ++i) {
-    point const position{376 + static_cast<int32_t>(i) * 68, 530}; constexpr rectangle clip{-25, -25, 25, 18};
+    point const position{376 + static_cast<int32_t>(i) * 68, 530}; rectangle constexpr clip{-25, -25, 25, 18};
     calibrated(position, clip, {{{0, 0}, 25, 3, 1, 0}, 0x463c8c + i * 4, 0x4630d0, 2});
     calibrated(position, clip, {{{0, 17}, 8, 0, 1, 0}, 0x463c8c + i * 4, 0, 0, 100});
   }
@@ -237,7 +257,7 @@ void cockpit_renderer::draw(framebuffer &target, flight::player_telemetry const 
     {{-1,535},{7,35},0x463824,35,0,546,0,0,4}}}) { commands(target,bar(values,definition),origin); }
   point const screen{547 + origin[0],403 + origin[1]};
   if(screen[0] + 66 >= 0 && screen[1] + 64 >= 0 && screen[0] - 66 < target.width && screen[1] - 64 < target.height) {
-    constexpr uint32_t v{0x482ff0};
+    uint32_t constexpr v{0x482ff0};
     values.put<int16_t>(v + 8,132); values.put<int16_t>(v + 10,128);
     values.put<int16_t>(v + 12,screen[0] - 66); values.put<int16_t>(v + 14,screen[1] - 64);
     values.put<int16_t>(v + 16,screen[0] + 65); values.put<int16_t>(v + 18,screen[1] + 63);

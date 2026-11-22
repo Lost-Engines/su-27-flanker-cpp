@@ -1,7 +1,7 @@
 #pragma once
-#include "simulation/detail/world_state.h"
 #include "resources/mission.h"
 #include "resources/shape.h"
+#include "simulation/detail/world_state.h"
 
 namespace flanker::simulation::detail {
 
@@ -20,4 +20,4 @@ public:
 private:
   world_state &e;
 };
-}
+} // namespace flanker::simulation::detail

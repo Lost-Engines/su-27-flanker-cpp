@@ -1,7 +1,7 @@
 #include "mission_save.h"
-#include "simulation/detail/formation.h"
-#include "render/actor_animation.h"
 #include <algorithm>
+#include "render/actor_animation.h"
+#include "simulation/detail/formation.h"
 
 namespace flanker::simulation::detail {
 namespace {
@@ -9,12 +9,17 @@ void append(bytes &out,auto value) {
   using T = decltype(value); auto const bits{static_cast<std::make_unsigned_t<T>>(value)};
   for(size_t j{0}; j < sizeof(T); ++j) { out.push_back(static_cast<uint8_t>(bits >> (8 * j))); }
 }
-void copy(bytes &out,world_state const &e,uint32_t p,size_t n) { auto const b{e.read_bytes(p,n)}; out.insert(out.end(),b.begin(),b.end()); }
-void check_chain(size_t n) { if(n > 65536) { throw format_error{"cyclic mission export list"}; } }
+void copy(bytes &out,world_state const &e,uint32_t p,size_t n) {
+  auto const b{e.read_bytes(p,n)};
+  out.insert(out.end(),b.begin(),b.end());
+}
+void check_chain(size_t n) {
+  if(n > 65536) { throw format_error{"cyclic mission export list"}; }
+}
 void check_aircraft(uint8_t route,uint8_t payload) {
   if(!route || route > 32 || payload > 12) { throw format_error{"invalid saved aircraft route or payload count"}; }
 }
-}
+} // anonymous namespace
 mission_record save_aircraft(world_state &e,uint32_t const actor) {
   auto const count{std::max(1,formation_depth(e,formation_tail(e,actor)))};
   if(count > 4) { throw format_error{"saved formation exceeds four aircraft"}; }
@@ -65,9 +70,8 @@ std::vector<mission_record> save_tasks(world_state const &e) {
   std::vector<mission_record> result; auto p{e.get<uint32_t>(0x47e270)};
   for(size_t n{0}; p; p = e.get<uint32_t>(p + 4),++n) {
     check_chain(n); auto const type{e.get<uint32_t>(p)};
-    if(type == 0x45e5b0) { result.push_back(save_launch(e,p)); }
-    else if(type == 0x45e5a0) { result.push_back(save_failure(e,p)); }
+    if(type == 0x45e5b0) { result.push_back(save_launch(e,p)); } else if(type == 0x45e5a0) { result.push_back(save_failure(e,p)); }
   }
   return result;
 }
-}
+} // namespace flanker::simulation::detail

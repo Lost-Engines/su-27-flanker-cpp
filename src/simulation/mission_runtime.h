@@ -1,13 +1,13 @@
 #pragma once
 #include <memory>
 #include "flight/input.h"
-#include "render/scene.h"
 #include "flight/player.h"
+#include "network/session_protocol.h"
+#include "render/scene.h"
+#include "resources/debrief.h"
 #include "resources/game_data.h"
 #include "resources/mission.h"
-#include "resources/debrief.h"
 #include "simulation/detail/world_state.h"
-#include "network/session_protocol.h"
 
 namespace flanker::simulation {
 
@@ -19,7 +19,7 @@ struct runtime_event {
 };
 
 struct mission_network {
-  uint8_t slot{0}; // Slot zero hosts; other slots join the host's world.
+  uint8_t slot{0};                                                             // Slot zero hosts; other slots join the host's world.
   std::function<void(network::session_packet const &)> send;
   std::function<void()> service;
   std::function<bool(uint8_t)> peer_active;
@@ -35,7 +35,7 @@ public:
   mission_runtime(mission_runtime const &) = delete;
   mission_runtime &operator=(mission_runtime const &) = delete;
   flight::controls input;
-  void step(); // One 1/128-second movement step; actors update every eight steps.
+  void step();                                                                 // One 1/128-second movement step; actors update every eight steps.
   void key(uint32_t scan_code);
   void release_keys();
   void joystick(std::optional<flight::joystick_sample> sample,flight::joystick_profile const &profile);
@@ -50,19 +50,19 @@ public:
   flight::player_telemetry telemetry() const;
   world_scene scene();
   std::optional<vector3i> tower_position(vector3i const &position);
-  int32_t ticks() const; // Elapsed ticks; telemetry().mission_time is the absolute mission clock.
+  int32_t ticks() const;                                                       // Elapsed ticks; telemetry().mission_time is the absolute mission clock.
   uint8_t substep() const;
   bool player_present() const;
   bool player_crashed() const;
   detail::world_state const &world() const;
-  detail::world_state &presentation_state(); // Original instrument drawing also updates targeting state.
+  detail::world_state &presentation_state();                                   // Original instrument drawing also updates targeting state.
   std::vector<runtime_event> take_events();
   debrief_log const &debrief() const;
   mission recorded_mission() const;
   bool can_save_recording() const;
   bool can_recover() const;
   void recover();
-  mission saved_mission(); // Original tactical save, not a suspended-machine snapshot.
+  mission saved_mission();                                                     // Original tactical save, not a suspended-machine snapshot.
   bool replaying() const;
   bool replay_finished() const;
   bool can_take_control() const;
@@ -70,7 +70,7 @@ public:
   bool network_ready() const;
   void network_join_request();
   void network_update();
-  void network_advance(); // Advance to the synchronised clock, with bounded catch-up.
+  void network_advance();                                                      // Advance to the synchronised clock, with bounded catch-up.
   void network_receive(uint8_t sender,std::span<uint8_t const> payload);
   void network_leave();
 private:

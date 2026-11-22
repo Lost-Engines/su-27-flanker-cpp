@@ -1,7 +1,7 @@
 #include "missile.h"
 #include <algorithm>
-#include "simulation/detail/aircraft.h"
 #include "simulation/detail/ai_vectors.h"
+#include "simulation/detail/aircraft.h"
 
 namespace flanker::simulation::detail {
 
@@ -63,7 +63,10 @@ void missile_actor::request_explosion(uint32_t const position_actor, uint32_t co
   e.set_vector(position_actor + 0x25, position);
 }
 
-void missile_actor::mark_changed() { put<uint8_t>(0xa1, get<uint8_t>(0xa1) | 16); e.put<uint8_t>(0x482860, e.get<uint8_t>(0x482860) | 64); }
+void missile_actor::mark_changed() {
+  put<uint8_t>(0xa1, get<uint8_t>(0xa1) | 16);
+  e.put<uint8_t>(0x482860, e.get<uint8_t>(0x482860) | 64);
+}
 
 void missile_actor::event(int16_t const code) {
   auto const definition{get<uint32_t>(0xc6)}; auto const weapon{e.get<uint32_t>(definition + 1)};
@@ -92,8 +95,7 @@ void missile_actor::propel(vector3s direction) {
     put<uint32_t>(0xca, motor);
   }
   auto speed{get(0x91)}; auto const maximum{e.get<int16_t>(definition + 55)}; auto const flags{e.get<uint16_t>(definition + 68)}; auto const basis{e.basis(a + 0x13)};
-  if(maximum < speed) { speed = narrow32(int64_t{speed} + std::max(-2, narrow32(int64_t{maximum} - speed) >> 4)); }
-  else {
+  if(maximum < speed) { speed = narrow32(int64_t{speed} + std::max(-2, narrow32(int64_t{maximum} - speed) >> 4)); } else {
     speed = narrow32(int64_t{speed} + e.get<int16_t>(motor + 4));
     if((flags & 0x200) && basis[0][1] < 0) {
       auto change{-basis[0][1] >> 9}; auto const limit{narrow32(int64_t{get(0x29) >> 9} + 1300)};
@@ -129,7 +131,7 @@ int32_t missile_actor::tick() {
   auto direction{ai_unit(delta).first}; auto const alignment{dot14(direction, basis[0])}; put(0xb8, distance);
   if(!(get<uint32_t>(0x87) & 0x80000) && get(0xa6) > 35) {
     auto const previous{target}; auto const weapon{e.get<uint32_t>(definition + 1)}; bool lost{false};
-    auto const refresh{[&](uint32_t mask, int32_t threshold) {
+    auto const refresh{[&](uint32_t mask, int32_t threshold){
       auto const old_identifier{e.get<uint16_t>(target + 0x10)}; target = select_seeker_candidate(e, mask, threshold, distance, a, target, direction); e.reference(a + 0xb0, target);
       if(e.get(0x4643f8) > 0x31314d46 && target && e.get<uint16_t>(target + 0x10) != old_identifier) { put<uint16_t>(0xae, get<uint16_t>(0xae) | 4); }
     }};
@@ -142,8 +144,7 @@ int32_t missile_actor::tick() {
       auto const owner{get<uint32_t>(0xb4)};
       if(weapon != 0x414 && (!illuminated(owner) || !(e.get<uint32_t>(owner + 0x87) & 0x8000))) { lost = true; }
       if(!lost) {
-        if(distance > 480000) { lost = !illuminated(owner); }
-        else if(!(e.get<uint32_t>(0x462b70) & 15) && distance > 16000) { refresh(2, 0x3ff6); }
+        if(distance > 480000) { lost = !illuminated(owner); } else if(!(e.get<uint32_t>(0x462b70) & 15) && distance > 16000) { refresh(2, 0x3ff6); }
       }
     }
     if(!lost && target != previous) { mark_changed(); }
@@ -161,11 +162,9 @@ int32_t missile_actor::tick() {
   if(get(0xa6) > e.get<uint8_t>(definition + 57)) {
     bool loft{false};
     if(flags & 8) {
-      if(distance < 48000) { loft = true; }
-      else {
+      if(distance < 48000) { loft = true; } else {
         auto const correction{std::max(0, narrow32(int64_t{distance >> 2} - position[1] + (distance >> 3)))};
-        if(flags & 256) { put(0xaa, int64_t{get(0xaa)} - 1); if(get(0xaa) < 1) { auto const [timer, height]{terrain_probe()}; put(0xaa, timer); put(0xbc, int64_t{height} + 3200); } }
-        else { put(0xbc, distance > 1600000 ? 1280 : 224); }
+        if(flags & 256) { put(0xaa, int64_t{get(0xaa)} - 1); if(get(0xaa) < 1) { auto const [timer, height]{terrain_probe()}; put(0xaa, timer); put(0xbc, int64_t{height} + 3200); } } else { put(0xbc, distance > 1600000 ? 1280 : 224); }
         auto const follow{narrow32(int64_t{narrow32(int64_t{position[1]} - get(0xbc))} * (distance >> 16))}; delta[1] = narrow32(int64_t{delta[1]} - std::min(correction, follow));
       }
     } else if(flags & 16) {
@@ -189,8 +188,7 @@ int32_t missile_actor::tick() {
     basis[0] = direction;
   } else {
     direction = normalise14(e.vector(a + 0x95)).first;
-    if(16384 - alignment <= 153) { basis[0] = direction; }
-    else {
+    if(16384 - alignment <= 153) { basis[0] = direction; } else {
       vector3s difference; for(size_t i{0}; i < 3; ++i) { difference[i] = narrow16(direction[i] - basis[0][i]); } difference = normalise14(difference).first;
       for(size_t i{0}; i < 3; ++i) { basis[0][i] = narrow16(basis[0][i] + (difference[i] * 153 >> 14)); }
     }

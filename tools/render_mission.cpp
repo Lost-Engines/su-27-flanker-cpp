@@ -1,11 +1,18 @@
+#include <cstdlib>
 #include <iostream>
 #include "render/flight_view.h"
 
 int main(int argc,char **argv) {
-  using namespace flanker;
+  using flanker::decode_mission;
+  using flanker::flight_camera;
+  using flanker::flight_view;
+  using flanker::format_error;
+  using flanker::framebuffer;
+  using flanker::game_data;
+  using flanker::read_file;
   try {
     if(argc < 5 || argc > 10) { throw std::invalid_argument{"usage: flanker_render_mission ASSETS MISSION TICKS OUTPUT.ppm [CAMERA [COMBAT_MODE [MIRRORS [HEAD_X [HEAD_Y]]]]]"}; }
-    game_data const data{argv[1]}; auto const mission{decode_mission(read_file(argv[2]))}; simulation::mission_runtime runtime{data,mission}; flight_view view{data};
+    game_data const data{argv[1]}; auto const mission{decode_mission(read_file(argv[2]))}; flanker::simulation::mission_runtime runtime{data,mission}; flight_view view{data};
     int const ticks{std::stoi(argv[3])}, camera{argc > 5 ? std::stoi(argv[5]) : 0}, mode{argc > 6 ? std::stoi(argv[6]) : 0};
     if(ticks < 1 || ticks > 100000 || camera < 0 || camera > 8 || mode < 0 || mode > 5) { throw std::invalid_argument{"invalid capture tick, camera or combat mode"}; }
     view.select(static_cast<flight_camera>(camera));
@@ -31,5 +38,5 @@ int main(int argc,char **argv) {
     target.save_ppm(argv[4],view.palette());
     auto const p{runtime.telemetry()};
     std::cout << "tick " << runtime.ticks() << ", speed " << p.speed << ", altitude " << p.altitude_metres << " m; scene maxima " << actors << " actors, " << effects << " effects, " << placements << " changed cells\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

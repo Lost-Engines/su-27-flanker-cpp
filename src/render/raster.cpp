@@ -23,7 +23,7 @@ struct edge {
 };
 
 std::optional<std::pair<point2s, point2s>> clip_line(point2s a, point2s b, int const width, int const height) {
-  auto const code{[&](point2s const &p) {
+  auto const code{[&](point2s const &p){
     return (p[0] < 0 ? 1 : p[0] >= width ? 2 : 0) | (p[1] < 0 ? 4 : p[1] >= height ? 8 : 0);
   }};
   int cb{code(b)};
@@ -49,7 +49,7 @@ std::optional<std::pair<point2s, point2s>> clip_line(point2s a, point2s b, int c
   throw std::runtime_error{"line clip did not terminate"};
 }
 
-} // namespace
+} // anonymous namespace
 
 framebuffer::framebuffer(int const width, int const height) : width{width}, height{height}, origin{narrow16(width / 2), narrow16(height / 2)} {
   if(width < 1 || height < 1 || width > 8192 || height > 8192) {
@@ -64,26 +64,26 @@ void framebuffer::clear(uint8_t const colour) {
 
 void framebuffer::tint_colours(int32_t strength,std::array<int32_t,3> const &colour) {
   if(!strength) { return; }
-  for(size_t i{0}; i<colour_coverage.size(); ++i) { if(colour_coverage[i]) {
+  for(size_t i{0}; i < colour_coverage.size(); ++i) { if(colour_coverage[i]) {
     auto pixel{std::bit_cast<std::array<uint8_t,4>>(colour_pixels[i])};
-    for(size_t j{0}; j<3; ++j) { pixel[j] = static_cast<uint8_t>(pixel[j]-(narrow32(int64_t{pixel[j]-colour[j]}*strength)>>14)); }
+    for(size_t j{0}; j < 3; ++j) { pixel[j] = static_cast<uint8_t>(pixel[j] - (narrow32(int64_t{pixel[j] - colour[j]} * strength) >> 14)); }
     colour_pixels[i] = std::bit_cast<uint32_t>(pixel);
   } }
 }
 
 void framebuffer::fill(size_t at,size_t count,uint8_t colour) {
-  std::fill_n(pixels.begin()+static_cast<ptrdiff_t>(at),count,colour);
-  if(!colour_coverage.empty()) { std::fill_n(colour_coverage.begin()+static_cast<ptrdiff_t>(at),count,uint8_t{0}); }
+  std::fill_n(pixels.begin() + static_cast<ptrdiff_t>(at),count,colour);
+  if(!colour_coverage.empty()) { std::fill_n(colour_coverage.begin() + static_cast<ptrdiff_t>(at),count,uint8_t{0}); }
 }
 
 void framebuffer::copy_span(size_t at,framebuffer const &source,size_t from,size_t count) {
-  if(at>pixels.size() || count>pixels.size()-at || from>source.pixels.size() || count>source.pixels.size()-from) { throw format_error{"framebuffer copy outside surface"}; }
-  std::copy_n(source.pixels.begin()+static_cast<ptrdiff_t>(from),count,pixels.begin()+static_cast<ptrdiff_t>(at));
+  if(at > pixels.size() || count > pixels.size() - at || from > source.pixels.size() || count > source.pixels.size() - from) { throw format_error{"framebuffer copy outside surface"}; }
+  std::copy_n(source.pixels.begin() + static_cast<ptrdiff_t>(from),count,pixels.begin() + static_cast<ptrdiff_t>(at));
   if(!source.colour_coverage.empty()) {
     if(colour_coverage.empty()) { colour_coverage.resize(pixels.size(),0); colour_pixels.resize(pixels.size()); }
-    std::copy_n(source.colour_coverage.begin()+static_cast<ptrdiff_t>(from),count,colour_coverage.begin()+static_cast<ptrdiff_t>(at));
-    std::copy_n(source.colour_pixels.begin()+static_cast<ptrdiff_t>(from),count,colour_pixels.begin()+static_cast<ptrdiff_t>(at));
-  } else if(!colour_coverage.empty()) { std::fill_n(colour_coverage.begin()+static_cast<ptrdiff_t>(at),count,uint8_t{0}); }
+    std::copy_n(source.colour_coverage.begin() + static_cast<ptrdiff_t>(from),count,colour_coverage.begin() + static_cast<ptrdiff_t>(at));
+    std::copy_n(source.colour_pixels.begin() + static_cast<ptrdiff_t>(from),count,colour_pixels.begin() + static_cast<ptrdiff_t>(at));
+  } else if(!colour_coverage.empty()) { std::fill_n(colour_coverage.begin() + static_cast<ptrdiff_t>(at),count,uint8_t{0}); }
 }
 
 void framebuffer::polygon(draw_command const &command) {
@@ -144,7 +144,7 @@ void framebuffer::polygon(draw_command const &command) {
   if(edges.size() < 2) {
     return;
   }
-  std::stable_sort(edges.begin(), edges.end(), [](edge const &a, edge const &b) {
+  std::stable_sort(edges.begin(), edges.end(), [](edge const &a, edge const &b){
     return std::pair{a.start, a.x} < std::pair{b.start, b.x};
   });
   int y{std::max(ymin, 0)}, last{std::min(ymax, height - 1)};
@@ -153,7 +153,7 @@ void framebuffer::polygon(draw_command const &command) {
     (value.start == y ? active : pending).push_back(value);
   }
   for(;;) {
-    std::stable_sort(active.begin(), active.end(), [](edge const &a, edge const &b) { return a.x < b.x; });
+    std::stable_sort(active.begin(), active.end(), [](edge const &a, edge const &b){ return a.x < b.x; });
     for(size_t i{0}; i + 1 < active.size(); i += 2) {
       int const x0{std::max(0, int{active[i].x})}, x1{std::min(width - 1, int{active[i + 1].x})};
       if(x0 > x1) {
@@ -162,7 +162,7 @@ void framebuffer::polygon(draw_command const &command) {
       size_t const begin{static_cast<size_t>(y * width + x0)};
       int const mode{command.mode & 7};
       if(mode == 0 || mode == 6 || mode == 7) {
-        fill(begin,static_cast<size_t>(x1-x0+1),command.colour);
+        fill(begin,static_cast<size_t>(x1 - x0 + 1),command.colour);
         continue;
       }
       for(int x{x0}; x <= x1; ++x) {
@@ -186,13 +186,13 @@ void framebuffer::polygon(draw_command const &command) {
     if(y >= last) {
       break;
     }
-    std::erase_if(active, [y](edge const &value) { return value.end <= y; });
+    std::erase_if(active, [y](edge const &value){ return value.end <= y; });
     for(auto const &value : pending) {
       if(value.start == y) {
         active.push_back(value);
       }
     }
-    std::erase_if(pending, [y](edge const &value) { return value.start == y; });
+    std::erase_if(pending, [y](edge const &value){ return value.start == y; });
     if(active.size() < 2) {
       break;
     }
@@ -223,7 +223,7 @@ void framebuffer::line(point2s a, point2s b, uint8_t const colour) {
   } else if(dx > dy) {
     int error{dx >> 1};
     for(int i{0}; i <= dx; ++i) {
-      write(static_cast<size_t>(y*width+x),colour); x += step; error -= dy;
+      write(static_cast<size_t>(y * width + x),colour); x += step; error -= dy;
       if(error < 0) {
         error += dx; ++y;
       }
@@ -231,7 +231,7 @@ void framebuffer::line(point2s a, point2s b, uint8_t const colour) {
   } else {
     int error{dy >> 1};
     for(int i{0}; i <= dy; ++i) {
-      write(static_cast<size_t>(y*width+x),colour); ++y; error -= dx;
+      write(static_cast<size_t>(y * width + x),colour); ++y; error -= dx;
       if(error < 0) {
         error += dy; x += step;
       }
@@ -258,7 +258,7 @@ void framebuffer::bitmap(std::span<uint8_t const> const record, point2s const po
       }
       int const bit{(hf & 32768) ? column & 7 : 7 - (column & 7)};
       if(record[static_cast<size_t>(10 + row * row_bytes + column / 8)] & (1 << bit)) {
-        write(static_cast<size_t>(y*width+x),colour);
+        write(static_cast<size_t>(y * width + x),colour);
       }
     }
   }
@@ -267,7 +267,7 @@ void framebuffer::bitmap(std::span<uint8_t const> const record, point2s const po
 void framebuffer::point(point2s const point, uint8_t const colour) {
   int const x{point[0] + origin[0]}, y{point[1] + origin[1]};
   if(x >= 0 && x < width && y >= 0 && y < height) {
-    write(static_cast<size_t>(y*width+x),colour);
+    write(static_cast<size_t>(y * width + x),colour);
   }
 }
 
@@ -276,17 +276,17 @@ void framebuffer::image(indexed_image const &source, std::array<int, 2> const po
   for(int y{std::max(0, -y0)}; y < std::min(int{source.height}, height - y0); ++y) {
     for(int x{std::max(0, -x0)}; x < std::min(int{source.width}, width - x0); ++x) {
       size_t const i{static_cast<size_t>(y * source.width + x)};
-      if(source.coverage[i]) { write(static_cast<size_t>((y+y0)*width+x+x0),source.pixels[i]); }
+      if(source.coverage[i]) { write(static_cast<size_t>((y + y0) * width + x + x0),source.pixels[i]); }
     }
   }
 }
 
 uint8_t framebuffer::ground_detail_colour(point2s const position) const {
-  int const x{narrow16(position[0]+origin[0])},y{narrow16(position[1]+origin[1])};
+  int const x{narrow16(position[0] + origin[0])},y{narrow16(position[1] + origin[1])};
   // Native get-pixel (0x45c31d) clips before reading. On rejection its
   // low return byte is the translated X coordinate, still used for tint.
   auto const underneath{x < 0 || x >= width || y < 0 || y >= height
-    ? static_cast<uint8_t>(x) : pixels[static_cast<size_t>(y*width+x)]};
+    ? static_cast<uint8_t>(x) : pixels[static_cast<size_t>(y * width + x)]};
   return static_cast<uint8_t>(underneath == 220 || underneath == 226 ? 7 : 0);
 }
 
@@ -360,7 +360,7 @@ std::vector<uint32_t> framebuffer::rgba(std::array<rgb, 256> const &palette) con
   }
   std::vector<uint32_t> result;
   result.reserve(pixels.size());
-  for(size_t i{0}; i<pixels.size(); ++i) {
+  for(size_t i{0}; i < pixels.size(); ++i) {
     result.push_back(!colour_coverage.empty() && colour_coverage[i] ? colour_pixels[i] : colours[pixels[i]]);
   }
   return result;

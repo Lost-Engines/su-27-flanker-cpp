@@ -1,7 +1,7 @@
 #pragma once
-#include "render/world.h"
-#include "render/mission_clock.h"
 #include "math/attitude.h"
+#include "render/mission_clock.h"
+#include "render/world.h"
 #include "resources/font.h"
 #include "simulation/mission_runtime.h"
 

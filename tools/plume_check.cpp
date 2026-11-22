@@ -1,20 +1,35 @@
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include "render/plumes.h"
 #include "simulation/detail/effects.h"
 
 namespace {
-using namespace flanker;
+using flanker::binary_reader;
+using flanker::binary_view;
+using flanker::bytes;
+using flanker::data_tables;
+using flanker::format_error;
+using flanker::model_transform;
+using flanker::plume_disc;
+using flanker::plume_outline;
+using flanker::point2s;
+using flanker::project_plume;
+using flanker::smoke_plume;
+using flanker::vector3i;
+using flanker::view_context;
 bytes read(std::ifstream &s, size_t n) {
   if(n > 1048576) { throw format_error{"oversized plume fixture"}; }
   bytes b(n); s.read(reinterpret_cast<char *>(b.data()), static_cast<std::streamsize>(n)); if(!s) { throw format_error{"truncated plume fixture"}; } return b;
 }
 struct writer {
   bytes data;
-  template<typename type> void put(type v) { for(size_t j{0}; j < sizeof(type); ++j) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(v) >> (j * 8))); } }
+  template<typename type> void put(type v) {
+    for(size_t j{0}; j < sizeof(type); ++j) { data.push_back(static_cast<uint8_t>(static_cast<uint64_t>(v) >> (j * 8))); }
+  }
 };
-}
+} // anonymous namespace
 int main(int argc, char const *const *argv) {
   try {
     if(argc != 3) { throw std::invalid_argument{"usage: flanker_plume_check ASSETS FIXTURES"}; }
@@ -25,13 +40,10 @@ int main(int argc, char const *const *argv) {
       auto const op{r.read<uint32_t>()}, a{r.read<uint32_t>()}, parent{r.read<uint32_t>()}, v{r.read<uint32_t>()}, m{r.read<uint32_t>()};
       auto const radius{r.read<int16_t>()}; auto const age{r.read<int32_t>()}; vector3i position; for(auto &x : position) { x = r.read<int32_t>(); }
       auto const blocks{r.read<uint32_t>()}; if(blocks > 1024) { throw format_error{"too many plume blocks"}; }
-      simulation::detail::world_state e{image}; e.blocks.clear();
+      flanker::simulation::detail::world_state e{image}; e.blocks.clear();
       for(uint32_t j{0}; j < blocks; ++j) { auto const p{r.read<uint32_t>()}, n{r.read<uint32_t>()}; auto const b{r.take(n)}; e.blocks.emplace(p, bytes{b.begin(), b.end()}); } r.done();
-      simulation::detail::blast_actor actor{e, a}; uint32_t result{a}; std::vector<plume_disc> discs; std::vector<point2s> points;
-      if(op == 0) { actor.initialise(parent, radius); }
-      else if(op == 1) { actor.initialise(position, radius, age); }
-      else if(op == 2) { result = static_cast<uint32_t>(actor.tick()); }
-      else if(op == 3) {
+      flanker::simulation::detail::blast_actor actor{e, a}; uint32_t result{a}; std::vector<plume_disc> discs; std::vector<point2s> points;
+      if(op == 0) { actor.initialise(parent, radius); } else if(op == 1) { actor.initialise(position, radius, age); } else if(op == 2) { result = static_cast<uint32_t>(actor.tick()); } else if(op == 3) {
         auto const attached{e.get<uint32_t>(a + 0xa2)}; smoke_plume plume;
         plume.position = e.vector<int32_t>((attached ? attached : a) + 0x25); plume.radius = e.get<int16_t>(a + 0xa6); plume.age = e.get(a + 0xa8); plume.attached = attached != 0;
         if(attached) { plume.velocity = e.vector<int16_t>(attached + 0x95); plume.basis = e.basis(attached + 0x13); }
@@ -48,9 +60,9 @@ int main(int argc, char const *const *argv) {
       if(w.data != expected) {
         size_t at{0}; while(at < std::min(w.data.size(), expected.size()) && w.data[at] == expected[at]) { ++at; }
         std::cerr << "plume case " << count << " op " << op << " differs at " << at << " size " << w.data.size() << '/' << expected.size() << '\n';
-        for(size_t j{at}; j < std::min(at + 48, std::min(w.data.size(), expected.size())); ++j) { std::cerr << j << ": " << int{w.data[j]} << '/' << int{expected[j]} << '\n'; } return 1;
+        for(size_t j{at}; j < std::min(at + 48, std::min(w.data.size(), expected.size())); ++j) { std::cerr << j << ": " << int{w.data[j]} << '/' << int{expected[j]} << '\n'; } return EXIT_FAILURE;
       } ++count; discs_total += discs.size();
     }
     std::cout << count << " plume operations matched, including " << discs_total << " projected discs\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

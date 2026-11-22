@@ -1,6 +1,6 @@
-#include "ai_aircraft.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ai_aircraft.h"
 #include "flight/atmosphere.h"
 
 namespace flanker::simulation::detail {
@@ -39,8 +39,7 @@ ai_aircraft::preparation ai_aircraft::prepare(flight::terrain_queries const &wor
     int32_t minimum{std::min(e.get(definition + 0x23), e.get(definition + 0x27))}, endurance{get(0x19c)};
     if(endurance > 8) { put(0x19c, endurance - 1); } if(get(0x216) & 8) { put(0x19c, int64_t{get(0x19c)} - 4); }
     int32_t const height{get(0x29)};
-    if(height < 1280) { minimum = narrow32((int64_t{height} - 256) * minimum * 16) >> 14; }
-    else { int32_t const high{e.get(definition + 0x43)}; minimum = height < 16384 ? narrow32(int64_t{minimum} + (int64_t{height} * narrow16(high - minimum) >> 14)) : high; }
+    if(height < 1280) { minimum = narrow32((int64_t{height} - 256) * minimum * 16) >> 14; } else { int32_t const high{e.get(definition + 0x43)}; minimum = height < 16384 ? narrow32(int64_t{minimum} + (int64_t{height} * narrow16(high - minimum) >> 14)) : high; }
     put(0x1d0, minimum); int32_t const row{std::min(height >> 16, 7)};
     put(0x1d4, e.get<int16_t>(static_cast<uint32_t>(int64_t{e.get<uint32_t>(definition + 0x57)} + row * 2)));
   }
@@ -64,8 +63,7 @@ ai_aircraft::preparation ai_aircraft::prepare(flight::terrain_queries const &wor
     auto const [mach, density]{flight::air_data(weather, height, get(0x91))}; put<int16_t>(0xf1, mach);
     int16_t const root{narrow16(integer_sqrt(static_cast<uint32_t>(shift_left(density, 12))))}, indicated{narrow16(narrow32(int64_t{get(0x91)} * root) >> 12)};
     put<int16_t>(0xef, indicated); int32_t const minimum{get(0x1d0)};
-    if(indicated < minimum) { put(0x91, integer_sqrt(static_cast<uint32_t>(int64_t{divide(shift_left(minimum, 12), density)} * minimum))); }
-    else if(get(0x91) > get(0x1d4)) { put(0x1c8, get(0x1d4)); }
+    if(indicated < minimum) { put(0x91, integer_sqrt(static_cast<uint32_t>(int64_t{divide(shift_left(minimum, 12), density)} * minimum))); } else if(get(0x91) > get(0x1d4)) { put(0x1c8, get(0x1d4)); }
     int32_t base{narrow32(int64_t{e.get(definition + 0x47)} * root) >> 12}; put(0x190, base);
     int32_t const optimum{narrow32(int64_t{e.get(definition + 0x4b)} + shift_left(12, static_cast<unsigned>(skill) & 31))}, speed{get(0x91)};
     int32_t const capability{speed < optimum ? divide(narrow32(int64_t{speed} * base), optimum) : divide(narrow32(int64_t{optimum} * base), speed)};

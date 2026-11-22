@@ -1,10 +1,10 @@
 #include "validation.h"
-#include "resources/recording.h"
 #include <format>
 #include "audio/mixer.h"
 #include "resources/editor_catalog.h"
 #include "resources/font.h"
 #include "resources/mission.h"
+#include "resources/recording.h"
 
 namespace flanker {
 

@@ -1,5 +1,5 @@
-#include "environment.h"
 #include <algorithm>
+#include "environment.h"
 
 namespace flanker::flight::detail {
 

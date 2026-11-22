@@ -14,8 +14,7 @@ void ejection_actor::initialise(uint32_t const parent, vector3i const &offset, i
   construct_actor(e,a,static_cast<uint32_t>(model),true); e.put<uint32_t>(a,0x45e808);
   auto const parent_basis{e.basis(parent + 0x13)}; auto basis{parent_basis}; auto position{e.vector<int32_t>(parent + 0x25)};
   e.put(a + 0xa9,0); e.put<uint8_t>(a + 0xa8,1); e.put<uint8_t>(a + 0x12,e.get<uint8_t>(parent + 0x12));
-  if(model == 10) { e.put<uint32_t>(a + 0xb9,0x465718); e.put<uint16_t>(a + 0xa6,1); rotate(basis,2,773,sine); e.put<uint8_t>(a + 0xa1,255); }
-  else { e.put<uint32_t>(a + 0xb9,0x465728); e.put<uint16_t>(a + 0xa6,0); rotate(basis,2,-2048,sine); e.put<uint32_t>(parent + 0x87,e.get<uint32_t>(parent + 0x87) & ~0x30U); }
+  if(model == 10) { e.put<uint32_t>(a + 0xb9,0x465718); e.put<uint16_t>(a + 0xa6,1); rotate(basis,2,773,sine); e.put<uint8_t>(a + 0xa1,255); } else { e.put<uint32_t>(a + 0xb9,0x465728); e.put<uint16_t>(a + 0xa6,0); rotate(basis,2,-2048,sine); e.put<uint32_t>(parent + 0x87,e.get<uint32_t>(parent + 0x87) & ~0x30U); }
   translate(parent_basis,position,offset); e.set_basis(a + 0x13,basis); e.set_vector(a + 0x25,position); e.put(a + 0x91,e.get(parent + 0x91));
   auto const velocity{e.vector(parent + 0x95)}; e.set_vector(a + 0x95,velocity);
   for(uint32_t j{0}; j < 3; ++j) { e.put(a + 0xad + j * 4,velocity[j] * 16384); }
@@ -50,8 +49,7 @@ int32_t ejection_actor::tick() {
     e.set_vector(a + 0xad,acceleration);
     if(alignment > 16361) {
       auto const flags{e.get<uint16_t>(a + 0xa6)};
-      if(flags & 1) { if(e.get(a + 0x29) < 96000) { e.put<uint16_t>(a + 0xa6,flags ^ 1); eject(a,17); } }
-      else if(desired[1] > 16361) { e.put<uint8_t>(a + 0xa8,phase + 1); }
+      if(flags & 1) { if(e.get(a + 0x29) < 96000) { e.put<uint16_t>(a + 0xa6,flags ^ 1); eject(a,17); } } else if(desired[1] > 16361) { e.put<uint8_t>(a + 0xa8,phase + 1); }
     }
   }
   e.set_vector(a + 0xad,acceleration); vector3s velocity; uint32_t squared{0};
@@ -68,15 +66,13 @@ void ejection_actor::render_state(uint32_t const state) const {
 }
 
 ejection_system::ejection_system(world_state &world, sine_table const &sine, angle_table const &angles) : e{world}, sine{sine}, angles{angles} {
-  allocate_actor = [this](size_t size) { return e.allocate(size); };
-  register_actor = [this](uint32_t actor) { e.register_actor(actor); };
-  reset_camera = [](uint32_t,bool) { throw format_error{"ejection camera reset is not connected"}; };
+  allocate_actor = [this](size_t size){ return e.allocate(size); };
+  register_actor = [this](uint32_t actor){ e.register_actor(actor); };
+  reset_camera = [](uint32_t,bool){ throw format_error{"ejection camera reset is not connected"}; };
 }
 uint32_t ejection_system::eject(uint32_t const parent, int32_t const mode) {
   vector3i offset{}; int32_t model{10};
-  if(mode == 0) { offset = {e.get<int16_t>(0x4638b0),e.get<int16_t>(0x4638b2),0}; }
-  else if(mode == 17) { model = 17; }
-  else { auto const original_model{e.get<uint32_t>(parent + 0x7f)}; offset = {e.get<int16_t>(0x480330 + original_model * 2) >> 1,e.get<int16_t>(0x4808e0 + original_model * 2),0}; }
+  if(mode == 0) { offset = {e.get<int16_t>(0x4638b0),e.get<int16_t>(0x4638b2),0}; } else if(mode == 17) { model = 17; } else { auto const original_model{e.get<uint32_t>(parent + 0x7f)}; offset = {e.get<int16_t>(0x480330 + original_model * 2) >> 1,e.get<int16_t>(0x4808e0 + original_model * 2),0}; }
   auto const actor{allocate_actor(189)}; ejection_actor{e,actor,sine,angles}.initialise(parent,offset,model); register_actor(actor);
   if(follows_player(e,parent)) {
     e.reference(0x51ae7c,actor);

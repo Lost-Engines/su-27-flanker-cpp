@@ -1,6 +1,6 @@
 #pragma once
-#include "render/animation.h"
 #include "math/attitude.h"
+#include "render/animation.h"
 #include "simulation/detail/world_state.h"
 
 namespace flanker {

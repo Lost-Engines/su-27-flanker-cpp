@@ -1,6 +1,6 @@
 #pragma once
-#include "session_protocol.h"
 #include "math/attitude.h"
+#include "session_protocol.h"
 
 namespace flanker::network {
 

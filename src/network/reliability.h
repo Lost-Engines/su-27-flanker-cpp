@@ -1,8 +1,8 @@
 #pragma once
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <vector>
-#include <cstdint>
 
 namespace flanker::network {
 
@@ -30,7 +30,7 @@ public:
   // Retains the original non-head acknowledgement bug; see validation notes.
   bool acknowledge(uint16_t sequence);
   retry_batch retry(uint32_t now);
-  std::vector<pending_packet> packets; // Newest first, matching the native chain.
+  std::vector<pending_packet> packets;                                         // Newest first, matching the native chain.
 };
 
 } // namespace flanker::network

@@ -4,7 +4,7 @@
 #include <windows.h>
 #elif defined(__APPLE__)
 #include <mach-o/dyld.h>
-#endif
+#endif // _WIN32
 #include "io/binary.h"
 
 namespace flanker {
@@ -29,10 +29,10 @@ std::filesystem::path program_path() {
   return std::filesystem::canonical(buffer.data());
 #else
   return std::filesystem::canonical("/proc/self/exe");
-#endif
+#endif // _WIN32
 }
 
-} // namespace
+} // anonymous namespace
 
 std::filesystem::path bundled_data_directory() {
   /// Use only the resources installed beside this executable

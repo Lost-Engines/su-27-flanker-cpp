@@ -1,12 +1,15 @@
 // Generates local, asset-bearing traces for comparison with the original x86.
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include "simulation/detail/mission_runtime_state.h"
 #include "simulation/mission_preparation.h"
 
 namespace flanker::simulation {
-struct mission_probe { static auto &state(mission_runtime &run) { return *run.state; } };
+struct mission_probe { static auto &state(mission_runtime &run) {
+  return *run.state;
+} };
 }
 namespace {
 void word(std::ostream &out, uint32_t value) {
@@ -24,12 +27,20 @@ int main(int argc, char **argv) {
         "AIRPORT is 0..5. OUTPUT and OUTPUT.csv contain local original-game state.\n";
       return 2;
     }
-    using namespace flanker;
-    game_data data{argv[1]}; flight::airports airports{data.image};
+    using flanker::bytes;
+    using flanker::decode_mission;
+    using flanker::format_error;
+    using flanker::game_data;
+    using flanker::narrow16;
+    using flanker::narrow32;
+    using flanker::read_file;
+    using flanker::sine;
+    using flanker::vector3i;
+    game_data data{argv[1]}; flanker::flight::airports airports{data.image};
     int const index{std::stoi(argv[2])},fuel{std::stoi(argv[3])},wind{std::stoi(argv[4])},lateral{std::stoi(argv[5])},ticks{std::stoi(argv[6])},gear{std::stoi(argv[8])};
     if(index < 0 || index >= 6 || fuel < 0 || fuel > 9400 || wind < 0 || wind > 60 || ticks < 1 || (gear != 0 && gear != 1)) { throw format_error{"invalid landing trace configuration"}; }
     auto const &airport{airports.entries[static_cast<size_t>(index)]};
-    auto scenario{decode_mission(read_file(std::filesystem::path{argv[1]}/"MISSION"/"AIR3.MIS"))};
+    auto scenario{decode_mission(read_file(std::filesystem::path{argv[1]} / "MISSION" / "AIR3.MIS"))};
     scenario.aircraft.resize(1); scenario.recording.clear(); scenario.header[14] = 0;
     auto &aircraft{scenario.aircraft.front()}; aircraft.fuel = static_cast<uint32_t>(fuel);
     aircraft.payloads = {{150,1}}; aircraft.initial_waypoint = 1;
@@ -44,11 +55,11 @@ int main(int argc, char **argv) {
       if(record.kind != 10) { continue; }
       int const direction{((airport.heading * 360 / 16384) + 90) % 360};
       for(auto const [offset,value] : std::array<std::pair<size_t,int>,7>{{{8,0},{10,0},{12,0},{32,wind},{34,direction},{36,wind},{38,direction}}}) {
-        record.payload[offset] = static_cast<uint8_t>(value); record.payload[offset+1] = static_cast<uint8_t>(value >> 8);
+        record.payload[offset] = static_cast<uint8_t>(value); record.payload[offset + 1] = static_cast<uint8_t>(value >> 8);
       }
     }
-    scenario = simulation::prepare_live_mission(scenario,data.trigonometry);
-    simulation::mission_runtime run{data,scenario}; auto &state{simulation::mission_probe::state(run)}; auto &e{state.e};
+    scenario = flanker::simulation::prepare_live_mission(scenario,data.trigonometry);
+    flanker::simulation::mission_runtime run{data,scenario}; auto &state{flanker::simulation::mission_probe::state(run)}; auto &e{state.e};
     if(gear && !(e.get<uint16_t>(0x481e57) & 1)) { state.player.system_key(0x22); }
     if(!(e.get<uint16_t>(0x481e57) & 2)) { state.player.system_key(0x21); }
     e.put(0x481d28,2); state.player.next_navigation();
@@ -61,7 +72,7 @@ int main(int argc, char **argv) {
     word(out,state.guard); word(out,static_cast<uint32_t>(state.scenery.cells.size()));
     for(auto const &[key,p] : state.scenery.cells) { word(out,key[0]); word(out,key[1]); word(out,p); }
     csv << "tick,x,y,z,speed_half_ms,vertical_half_ms,flight_state,health,landing_phase,approach_distance,desired_height,desired_speed,mass_q14,system_flags,controller_flags,ground_airport,status,actuators,throttle\n";
-    auto sample{[&](int tick) {
+    auto sample{[&](int tick){
       csv << tick;
       for(auto const address : {0x481d75U,0x481d79U,0x481d7dU,0x481de1U}) { csv << ',' << e.get(address); }
       csv << ',' << e.get<int16_t>(0x481de7) << ',' << e.get(0x481f28) << ',' << e.get(0x481dd3)
@@ -71,7 +82,7 @@ int main(int argc, char **argv) {
     }};
     sample(0);
     std::vector<std::array<uint32_t,2>> allocations; auto allocate{e.allocate};
-    e.allocate = [&](size_t size) { auto const p{allocate(size)}; allocations.push_back({p,static_cast<uint32_t>(size)}); return p; };
+    e.allocate = [&](size_t size){ auto const p{allocate(size)}; allocations.push_back({p,static_cast<uint32_t>(size)}); return p; };
     int throttle_integral{1500}, grounded{0};
     for(int tick{1}; tick <= ticks; ++tick) {
       // Scripted pilot input, not an added autothrottle: the original autopilot
@@ -103,6 +114,6 @@ int main(int argc, char **argv) {
     final << body.rdbuf(); final.close();
     if(!final) { throw format_error{"cannot finish landing trace"}; }
     std::filesystem::remove(partial);
-    return 0;
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return 1; }
+    return EXIT_SUCCESS;
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
 }

@@ -1,15 +1,15 @@
 #pragma once
 #include <functional>
 #include <optional>
-#include "io/address_space.h"
 #include "math/attitude.h"
+#include "io/address_space.h"
 
 namespace flanker::detail {
 
 class tactical_map_state {
 public:
-  static constexpr uint32_t controller{0x484e20};
-  static constexpr uint32_t flags_address{controller + 0x4b02b};
+  static uint32_t constexpr controller{0x484e20};
+  static uint32_t constexpr flags_address{controller + 0x4b02b};
   explicit tactical_map_state(address_space &state);
   void reset();
   void key(int scan_code);

@@ -3,8 +3,8 @@
 #include <numeric>
 #include <stdexcept>
 #include <utility>
-#include "render/clip.h"
 #include "math/attitude.h"
+#include "render/clip.h"
 
 namespace flanker {
 namespace {
@@ -57,7 +57,7 @@ std::vector<point2s> coordinates(shape_surface const &surface, std::span<clip_po
   return clip_project(points, centre, surface.kind != 0);
 }
 
-} // namespace
+} // anonymous namespace
 
 model_renderer::model_renderer(game_data const &data, view_context view) : view{std::move(view)}, data{data}, colours{data.image} {
 }
@@ -344,10 +344,10 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
       if(!xy.empty()) {
         bool varied{false};
         if(vertex_shading && (material & 0x4000) && (detail_flags & 4)) {
-          auto const count{surface.indices.size()-1};
+          auto const count{surface.indices.size() - 1};
           if(count > shade_buffer.size() || xy.size() > shade_buffer.size()) { throw format_error{"excessive vertex shade count"}; }
-          for(size_t i{0}; i<count; ++i) {
-            auto normal{normalise14(node.vertices.at(static_cast<size_t>(surface.indices[i])+1)).first};
+          for(size_t i{0}; i < count; ++i) {
+            auto normal{normalise14(node.vertices.at(static_cast<size_t>(surface.indices[i]) + 1)).first};
             if(sign < 0) { for(auto &v : normal) { v = narrow16(-v); } }
             colour = colours.normal(material,view,transform.basis,normal);
             shade_buffer[i] = colour; shade_written[i] = true;
@@ -360,7 +360,7 @@ void model_renderer::draw(std::string const &name, model_transform transform, st
           // The native clipped shape reuses authored shades and can read beyond
           // them. Retain previously assigned slots; define unwritten ones using
           // the final authored colour instead of uninitialised stack memory.
-          for(size_t i{0}; i<out.size(); ++i) { out[i] = shade_written[i] ? shade_buffer[i] : colour; }
+          for(size_t i{0}; i < out.size(); ++i) { out[i] = shade_written[i] ? shade_buffer[i] : colour; }
         }
       }
     } else if(surface.kind == 3) {

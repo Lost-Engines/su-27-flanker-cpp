@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include "render/flight_view.h"
 
@@ -25,5 +26,5 @@ int main(int const argc, char const *const *const argv) {
     std::filesystem::path raw{argv[4]}; raw.replace_extension("raw"); target.save_indices(raw);
     auto const p{player.telemetry()};
     std::cout << "tick " << player.ticks() << ", speed " << p.speed << ", altitude " << p.altitude_metres << " metres\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

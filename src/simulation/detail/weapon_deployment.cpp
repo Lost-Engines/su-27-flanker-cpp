@@ -6,7 +6,9 @@ uint32_t weapon_deployment::slot_address(uint32_t const payload, int32_t const s
   if(slot < 0 || slot >= 12) { throw format_error{"weapon release slot outside payloads"}; }
   return payload + 12 + static_cast<uint32_t>(slot) * 6;
 }
-void weapon_deployment::changed(uint32_t const payload, int32_t const slot) { e.put<uint16_t>(payload, e.get<uint16_t>(payload) | (1 << slot)); }
+void weapon_deployment::changed(uint32_t const payload, int32_t const slot) {
+  e.put<uint16_t>(payload, e.get<uint16_t>(payload) | (1 << slot));
+}
 void weapon_deployment::remove_mass(uint32_t const actor, uint32_t const definition) {
   if(actor != 0x481d50) { return; }
   e.put(0x482074, int64_t{e.get(0x482074)} - shift_left(e.get(definition + 30), 10)); e.put(0x482078, e.get(0x482074) >> 12); e.put(0x463ce0, int64_t{e.get(0x463ce0)} - e.get<uint8_t>(definition + 34));

@@ -709,7 +709,7 @@ int main(int const argc, char const *const *const argv) {
         renderer.view.smooth = frame.backend != nullptr;
         renderer.view.shadow_basis = {{{16384, 0, 0}, {-6000, 0, -4000}, {0, 0, 16384}}};
         renderer.view.shadow_position = {0, -std::max(100, radius / 4), 0};
-        renderer.draw(selected, transform, {}, 0, true);
+        renderer.draw_preview(selected, transform, static_cast<uint32_t>(now * 16));
         frame.clear(8);
         if(frame.backend) {
           frame.backend->draw(frame, renderer.commands);

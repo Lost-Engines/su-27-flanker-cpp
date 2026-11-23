@@ -4956,10 +4956,11 @@
     {
       "path": "models/rls.ssh",
       "bytes": 1407,
-      "sha256": "2f3fce1120d9866d20fc81b88a5e5ea2418f34f6c76293e998d93da39bf663b7",
+      "sha256": "a4129da032f1acbcbe0bf9b93150e3cfc4942d7911d72b0cd3bb67eb4143af5e",
       "source": "SHPLIB.LBB",
-      "operation": "extract member",
-      "member": "rls.ssh"
+      "operation": "restore DOS dish or propeller animation commands",
+      "member": "rls.ssh",
+      "source_sha256": "2f3fce1120d9866d20fc81b88a5e5ea2418f34f6c76293e998d93da39bf663b7"
     },
     {
       "path": "models/rls1.ssh",
@@ -5628,10 +5629,11 @@
     {
       "path": "models/tu142.ssh",
       "bytes": 22528,
-      "sha256": "3a0b5c5ac83ceaa173717fc4bd23cb8ec0f93ad70251b6a6868cfa4e137fdd1c",
+      "sha256": "b2c3832973d5ada11b88e818a400fa721ed904b1f788d02a66ee889697b07402",
       "source": "SHPLIB.LBB",
-      "operation": "extract member",
-      "member": "tu142.ssh"
+      "operation": "restore DOS dish or propeller animation commands",
+      "member": "tu142.ssh",
+      "source_sha256": "3a0b5c5ac83ceaa173717fc4bd23cb8ec0f93ad70251b6a6868cfa4e137fdd1c"
     },
     {
       "path": "models/tu22.ssh",
@@ -5644,18 +5646,20 @@
     {
       "path": "models/tu95.ssh",
       "bytes": 21725,
-      "sha256": "28d0a3a6d52ce3bbb8f1e615221265bf458d52c512cabea7216ee5b5ce848763",
+      "sha256": "5c9b2be9fca657935666ba1219cbb0d82640a074a06c8bc115842200322ec87d",
       "source": "SHPLIB.LBB",
-      "operation": "extract member",
-      "member": "tu95.ssh"
+      "operation": "restore DOS dish or propeller animation commands",
+      "member": "tu95.ssh",
+      "source_sha256": "28d0a3a6d52ce3bbb8f1e615221265bf458d52c512cabea7216ee5b5ce848763"
     },
     {
       "path": "models/tu95c.ssh",
       "bytes": 21725,
-      "sha256": "28d0a3a6d52ce3bbb8f1e615221265bf458d52c512cabea7216ee5b5ce848763",
+      "sha256": "5c9b2be9fca657935666ba1219cbb0d82640a074a06c8bc115842200322ec87d",
       "source": "SHPLIB.LBB",
-      "operation": "extract member",
-      "member": "tu95c.ssh"
+      "operation": "restore DOS dish or propeller animation commands",
+      "member": "tu95c.ssh",
+      "source_sha256": "28d0a3a6d52ce3bbb8f1e615221265bf458d52c512cabea7216ee5b5ce848763"
     },
     {
       "path": "models/tud2_1.ssh",

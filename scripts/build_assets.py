@@ -34,6 +34,27 @@ REPAIR_NEWLINES = {
     'eeade49b959ea33a9cd18e84b6e7b3bb1bafab4b70da6152743cc8c08434190f',
     '639a9437e66e9f186dddae8df955d5a4d69c9ba34f0dd4dd1d4823d531072359',
 }
+# Word offsets within the unpacked 1.5 models. DOS 1.1 and Windows 1.2
+# use a shared animation angle at these mounts. The first propeller runs
+# backwards relative to the second; the Tu-95C has the same propeller node.
+def propeller_clocks(offset):
+    return [(offset, 0x000a, 0xff01, 0x810a), (offset + 17, 0x000a, 0xff02, 0x010a)]
+
+MODEL_CLOCKS = {
+    'rls.ssh': [(0x0278, 0x001a, 0xff04, 0x011a)],
+    'tu95.ssh': propeller_clocks(0x17eb),
+    'tu95c.ssh': propeller_clocks(0x17eb),
+    'tu142.ssh': propeller_clocks(0x16ee),
+}
+
+def restore_model_clocks(content, commands):
+    result = bytearray(content)
+    for offset, original, argument, restored in commands:
+        if struct.unpack_from('<HH', result, offset) != (original, argument):
+            raise ValueError(f'unexpected model rotation command at {offset:#x}')
+        struct.pack_into('<H', result, offset, restored)
+    return bytes(result)
+
 # RGB immediates in FSIM.LBB's map-palette constructor at 0x434e50.
 MAP_COLOUR_OFFSETS = (
     0xcf6,0xcfb,0xd00,0xcf6,0xcfb,0xd00,0xcf6,0xcfb,0xd00,0xcf6,0xcfb,0xd00,
@@ -184,7 +205,11 @@ def collect(source: Path) -> dict[str, bytes]:
     for name, directory in [('SHPLIB.LBB', 'models'), ('MAP.LBB', 'terrain'),
                             ('MAP0.LBB', 'terrain_legacy'), ('FS.LBB', 'cockpit')]:
         for member, content in members(sources[name]):
-            add(f'{directory}/{member}', content, name, 'extract member', member=member)
+            if directory == 'models' and member in MODEL_CLOCKS:
+                add(f'{directory}/{member}', restore_model_clocks(content, MODEL_CLOCKS[member]), name,
+                    'restore DOS dish or propeller animation commands', member=member, source_sha256=sha(content))
+            else:
+                add(f'{directory}/{member}', content, name, 'extract member', member=member)
     add('cockpit/loading.img', loading_image(sources['SU27.PCX']), 'SU27.PCX', 'decode PCX into indexed IMG')
     for i in range(5):
         name = f'SW{i:02}.IMG'

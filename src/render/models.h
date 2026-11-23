@@ -11,6 +11,7 @@ namespace flanker {
 class model_renderer {
 public:
   model_renderer(game_data const &data, view_context view);
+  void draw_preview(std::string const &name, model_transform const &transform, uint32_t tick);
   void draw(std::string const &name, model_transform transform, std::span<int16_t const> parameters = {}, size_t node_offset = 0, bool force = false, size_t depth = 0);
   void reset();
   void random_state(uint32_t state) {

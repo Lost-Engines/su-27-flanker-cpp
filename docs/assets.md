@@ -37,6 +37,12 @@ three uint32 fields (original address, in-memory extent, stored byte count),
 then its stored bytes. Bytes beyond the stored count are zero. The old addresses
 are lookup keys used by the recovered simulation, never native pointers.
 
+The `rls` dish and the counter-rotating propellers on `tu95`, `tu142` and
+`tu95c` use the animation commands from DOS 1.1. SCE 1.5 kept the angle
+indices but changed seven rotation commands to fixed angles. The converter
+restores those seven command words in the 1.5 models. The Tu-95C shares
+its propeller assembly with the Tu-95.
+
 Four supplied HMASP bonus missions had accidental LF-to-CRLF conversion applied
 to their binary data. Conversion reverses that damage for the four known source
 hashes, checks the exact inverse, and records both hashes. The original media is

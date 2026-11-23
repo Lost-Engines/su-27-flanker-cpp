@@ -83,6 +83,7 @@ struct mission_runtime::implementation {
 
   void initialise();
   void populate(bool client = false);
+  void find_observer_subject();
   void connect_network();
   void set_network_time(uint32_t milliseconds);
   void receive_network(uint8_t sender, uint32_t received_at, std::span<uint8_t const> payload);

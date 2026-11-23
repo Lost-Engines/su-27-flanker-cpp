@@ -16,6 +16,11 @@ std::string label(data_tables const &image, uint32_t address, size_t length) {
 }
 }
 editor_catalog::editor_catalog(data_tables const &image) {
+  auto const bitmap_ids{image.read(0x451a60, map_bitmaps.size() * 4)};
+  binary_view const ids{bitmap_ids};
+  for(size_t i{0}; i < map_bitmaps.size(); ++i) {
+    map_bitmaps[i] = ids.read<uint32_t>(i * 4);
+  }
   for(size_t i{0}; i < objects.size(); ++i) {
     auto const raw{image.read(0x453a38 + static_cast<uint32_t>(i) * 27, 27)};
     binary_view const b{raw};

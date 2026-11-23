@@ -238,9 +238,8 @@ void mission_runtime::implementation::populate(bool const client) {
   while(flight_index < scenario.aircraft.size()) {
     spawner.prepare(e.allocate(26), scenario.aircraft[flight_index++]);
   }
-  e.put<uint32_t>(0x465978, 0x51ae94);
-  e.put<uint32_t>(0x46596c, 0x51ae94);
-  e.put<uint32_t>(0x465970, 0x51ae94);
+  // The camera table starts in Outside. Spawning a player selects the cockpit.
+  e.put<uint32_t>(0x465970, e.get<uint32_t>(0x46596c));
   e.put<int16_t>(0x48149e, 176);
   e.put<uint8_t>(0x4659b0, 1);
   head.select(0);
@@ -249,6 +248,8 @@ void mission_runtime::implementation::populate(bool const client) {
     e.put<uint8_t>(0x484e46 + j, std::array<int, 5>{7, 13, 14, 12, 3}[j]);
   }
   e.put<uint8_t>(0x4cfe4b, 2);
+  // Establish the opening view before the first scheduled flights take off.
+  find_observer_subject();
   if(!online || online->slot) {
     tasks.advance();
   }
@@ -517,9 +518,21 @@ void mission_runtime::prepare_frame() {
   prepare_frame(milliseconds);
 }
 
+void mission_runtime::implementation::find_observer_subject() {
+  // 0x44bd8a takes the first viewable actor when the mission has no pilot.
+  if(!e.get<uint32_t>(0x51ae7c)) {
+    for(auto a{e.get<uint32_t>(0x482450)}; a; a = e.get<uint32_t>(a + 8)) {
+      if(e.get<uint32_t>(a + 0x87) & 0x10) {
+        e.reference(0x51ae7c, a);
+        break;
+      }
+    }
+  }
+}
+
 void mission_runtime::prepare_frame(int16_t const milliseconds) {
   auto &e{state->e};
-  // 0x44bd8a: once the followed pilot/aircraft is gone, F1 becomes Outside.
+  state->find_observer_subject();
   auto const followed{e.get<uint32_t>(0x51ae7c)};
   if(followed && !(e.get<uint32_t>(followed + 0x87) & 0x8000)) {
     e.put<uint32_t>(0x465978, 0x484dc0);

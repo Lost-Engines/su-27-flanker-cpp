@@ -34,6 +34,12 @@ its extra mission and flight options; the widget rendering follows DOS.
 | Network | Original TCP/IP dialog connected to the existing IPv4 implementation |
 | Flight interruption | Original Save/Recover/Quit/Cancel layout from FSIM.LBB; Quit returns to the editor |
 
+A mission can run entirely under computer control. Open `general1.mis` and
+click the lightning bolt or press **Ctrl+F** to watch from the Tarantul-2.
+**F2** cycles outside views, **F4** shows ground units and **F8** shows ships.
+Open **View → Hide Objects** (**Ctrl+H**) and tick **Detection areas** or
+**Threat zones** to see the range rings.
+
 ## Comparison and checks
 
 DOS 1.1 captures from an isolated DOSBox installation cover startup, the map

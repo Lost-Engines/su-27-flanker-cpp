@@ -90,6 +90,7 @@ struct mission_runtime::implementation {
   void connect();
   void connect_combat();
   void connect_input();
+  void aircraft_camera_key(uint32_t camera, uint8_t code);
   void read_input();
   void surface(std::span<uint8_t const> descriptor);
   void register_side(uint8_t side);

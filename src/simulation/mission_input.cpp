@@ -4,6 +4,12 @@
 
 namespace flanker::simulation {
 
+void mission_runtime::implementation::aircraft_camera_key(uint32_t camera, uint8_t code) {
+  if(!playback || !playback->manual_camera) {
+    keys.camera_key(camera, code);
+  }
+}
+
 void mission_runtime::implementation::connect_input() {
   head.reference = [this](uint32_t slot, uint32_t value){e.reference(slot, value);};
   head.nearest_airport = [this](vector3i const &position){return airports.nearest(position).identifier;};

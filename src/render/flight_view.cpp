@@ -311,9 +311,12 @@ void flight_view::update_camera(flight::player_telemetry const &p, int32_t const
     }
   }};
   if(camera_mode == flight_camera::tower) {
-    if(cycle_subject || (camera_changed && c.get<int16_t>(address + 20) < 0)) {
+    bool const first_location{c.get<int16_t>(address + 20) < 0};
+    if(cycle_subject || (camera_changed && first_location)) {
+      if(first_location) {
+        c.put<int16_t>(address + 20, 0);
+      }
       c.tower_location(address);
-      c.put<int16_t>(address + 20, 0);
     }
   } else if(address) {
     if(crash_camera) {

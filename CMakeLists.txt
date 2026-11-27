@@ -164,6 +164,8 @@ add_library(flanker_core
   src/resources/terrain.cpp src/resources/terrain.h
 )
 configure_first_party(flanker_core)
+target_include_directories(flanker_core SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_definitions(flanker_core PRIVATE VECTORSTORM_NO_BOOST)
 
 add_library(flanker_network_io src/platform/network_peer.cpp src/platform/network_peer.h)
 configure_first_party(flanker_network_io)

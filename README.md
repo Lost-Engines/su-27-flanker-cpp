@@ -17,9 +17,11 @@ select a mission. Keep the accompanying `assets` folder beside the application.
 
 ## Building from source
 
-Use GCC with C++26 support, CMake 3.30 or later and OpenGL development headers. CMake builds GLFW from upstream `master`
-and fetches miniaudio from a checksum-verified archive. On macOS, use the
-versioned `g++` from Homebrew GCC rather than Apple's `/usr/bin/g++`.
+Use GCC with C++26 support, CMake 3.30 or later and OpenGL development headers.
+On Linux and Windows, install Boost.Program_options for your toolchain
+(`libboost-program-options-dev` on Debian/Ubuntu or `mingw-w64-ucrt-x86_64-boost` on MSYS2 UCRT64).
+On macOS, select the versioned `g++` from Homebrew GCC. CMake builds Boost.Program_options
+with that compiler. CMake also fetches GLFW and miniaudio.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++

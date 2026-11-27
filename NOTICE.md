@@ -1,12 +1,14 @@
 # Credits and licences
 
 The reconstruction uses [GLFW](https://www.glfw.org/) for windows, input and
-OpenGL contexts, and [miniaudio](https://miniaud.io/) for audio output.
+OpenGL contexts, [miniaudio](https://miniaud.io/) for audio output and
+Boost.Program_options for command-line parsing.
 `cmake/dependencies.cmake` records the pinned source commits and archive hashes.
 Their original notices accompany the runtime packages under `licenses/`.
 
 GLFW is distributed under its zlib/libpng licence. Miniaudio offers a choice of
 public-domain dedication and MIT No Attribution; its complete notice is retained.
+Boost.Program_options is distributed under the Boost Software License 1.0.
 
 Su-27 Flanker was developed by Eagle Dynamics. The bundled game content comes
 from Squadron Commander's Edition 1.5, including its supplied community bonus

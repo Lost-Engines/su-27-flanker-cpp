@@ -6,8 +6,10 @@ game executable for packaging. All use C++26. Linux uses GCC 14; Windows
 uses MSYS2 UCRT64; macOS uses Homebrew GCC for C++ and Apple Clang for C and
 Objective-C. All game C++ remains on GCC with C++26 enabled. Apple Clang is
 confined to the platform dependencies that include Apple's SDK headers; there
-is no Apple-Clang C++ fallback or reduced language mode. GLFW follows upstream `master`; miniaudio is
-pinned by commit and archive hash.
+is no Apple-Clang C++ fallback or reduced language mode. GLFW follows upstream `master`.
+Miniaudio comes from a checksum-verified source archive. Linux and Windows use
+their toolchain's Boost.Program_options package. macOS builds that component
+from a pinned Boost release with the game's GCC and C++ runtime.
 
 The Debug stage builds the `flanker_test_binaries` target. It runs the format,
 arithmetic, network and save-file tests, exercises the mission editor, decodes

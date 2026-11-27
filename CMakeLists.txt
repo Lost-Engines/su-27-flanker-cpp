@@ -329,7 +329,7 @@ add_executable(flanker
   src/platform/window.cpp src/platform/window.h
 )
 configure_first_party(flanker)
-target_link_libraries(flanker PRIVATE flanker_audio_device flanker_core flanker_network_io glfw OpenGL::GL)
+target_link_libraries(flanker PRIVATE flanker_audio_device flanker_core flanker_network_io glfw OpenGL::GL Boost::program_options)
 
 include(cmake/assets.cmake)
 flanker_asset_files("${PROJECT_SOURCE_DIR}/assets" FLANKER_ASSET_FILES)
@@ -380,6 +380,9 @@ if(BUILD_TESTING)
   add_test(NAME bundled_resources COMMAND flanker_data_check "${PROJECT_SOURCE_DIR}/assets")
   add_test(NAME bundled_flight COMMAND flanker_run_mission "${PROJECT_SOURCE_DIR}/assets" "${PROJECT_SOURCE_DIR}/assets/mission/t_freef.mis" 160)
   add_test(NAME asset_discovery COMMAND flanker --check-data)
+  add_test(NAME launcher_option_order COMMAND flanker --inspect --flight --host --port=10325 --local-port 0 --check-data)
+  add_test(NAME launcher_invalid_value COMMAND flanker --frames 12x --check-data)
+  set_tests_properties(launcher_invalid_value PROPERTIES WILL_FAIL TRUE)
   set_tests_properties(asset_discovery PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles")
   # Build only the executables exercised by CTest, not the original-code
   # comparison tools whose fixtures live in the analysis repository.

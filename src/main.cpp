@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "platform/audio_output.h"
+#include "platform/command_line.h"
 #include "platform/data_directory.h"
 #include "platform/debrief_menu.h"
 #include "platform/mission_editor.h"
@@ -26,15 +27,15 @@
 #include "resources/mission.h"
 #include "resources/validation.h"
 
-int main(int const argc, char const *const *const argv) {
-  std::filesystem::path capture;
+int main(int const argc, char const *const *const argv) try {
+  std::string capture;
   std::string selected{"su27"};
   int scale{0};
   int frame_limit{0};
   bool check_data{false};
   bool model_view{false};
   bool flight_mode{true};
-  bool sound{true};
+  bool no_sound{false};
   bool direct_mission{false};
   bool mirrors{false};
   bool replay{false};
@@ -44,103 +45,69 @@ int main(int const argc, char const *const *const argv) {
   uint16_t network_port{10325};
   uint16_t local_port{10325};
   std::string bind_address;
-  auto const port_value{[](std::string const &s, bool zero){
-    size_t end{0};
-    auto const n{std::stoul(s, &end)};
-    if(end != s.size() || n > 65535 || (!n && !zero)) {
-      throw std::invalid_argument{"invalid UDP port"};
-    }
-    return static_cast<uint16_t>(n);
+  auto const select_network{[&](bool host, std::string const &server){
+    if(command_network) throw std::invalid_argument{"choose either --host or --join"};
+    command_network.emplace();
+    command_network->host = host;
+    command_network->server = server;
+    direct_mission = true;
   }};
-  for(int i{1}; i < argc; ++i) {
-    std::string const option{argv[i]};
-    auto const value{[&]()->std::string {
-      if(++i >= argc) {
-        throw std::invalid_argument{"missing value for " + option};
-      }
-      return argv[i];
-    }};
-    if(option == "--check-data") {
-      check_data = true;
-    } else if(option == "--flight") {
-      flight_mode = true;
-    } else if(option == "--inspect") {
-      flight_mode = false;
-    } else if(option == "--model") {
-      selected = flanker::lower_ascii(value());
+  auto const port_value{[](int port, bool allow_zero){
+    if(port < (allow_zero ? 0 : 1) || port > 65535) throw std::invalid_argument{"invalid UDP port"};
+    return static_cast<uint16_t>(port);
+  }};
+  auto const select_mission{[&](std::string const &file){
+    mission_name = file;
+    direct_mission = true;
+  }};
+
+  bool help{false};
+  boost::program_options::options_description cli{"Options", 100};
+  cli.add_options()
+    ("help", boost::program_options::bool_switch(&help), "Show these options")
+    ("check-data", boost::program_options::bool_switch(&check_data), "Validate bundled resources and exit")
+    ("mission", boost::program_options::value<std::string>()->value_name("FILE")->notifier(select_mission),
+      "Launch a mission directly")
+    ("host", boost::program_options::bool_switch()->notifier([&](bool){select_network(true, {});}),
+      "Host the selected mission over IPv4 UDP")
+    ("join", boost::program_options::value<std::string>()->value_name("ADDRESS")->notifier([&](std::string const &server){select_network(false, server);}),
+      "Join a host with the selected local mission")
+    ("port", boost::program_options::value<int>()->value_name("N")->notifier([&](int n){network_port = port_value(n, false);}),
+      "Host UDP port (default 10325)")
+    ("local-port", boost::program_options::value<int>()->value_name("N")->notifier([&](int n){local_port = port_value(n, true);}),
+      "Local UDP port (default 10325, 0 selects a free port)")
+    ("bind-address", boost::program_options::value<std::string>(&bind_address)->value_name("ADDRESS"), "Bind to this local IPv4 interface")
+    ("replay", boost::program_options::value<std::string>()->value_name("FILE")->notifier([&](std::string const &file){
+      select_mission(file);
+      flight_mode = replay = true;
+    }), "Play a supplied .trk demo or a saved recording")
+    ("flight", boost::program_options::bool_switch(&flight_mode), "Fly the selected mission with live cockpit instruments")
+    ("inspect", boost::program_options::bool_switch()->notifier([&](bool){flight_mode = false;}),
+      "Browse the scenery without simulation")
+    ("model", boost::program_options::value<std::string>()->value_name("NAME")->notifier([&](std::string const &name){
+      selected = flanker::lower_ascii(name);
       model_view = true;
       flight_mode = false;
-    } else if(option == "--host") {
-      if(command_network) {
-        throw std::invalid_argument{"choose either --host or --join"};
-      }
-      command_network = flanker::peer_options{};
-      direct_mission = true;
-    } else if(option == "--join") {
-      if(command_network) {
-        throw std::invalid_argument{"choose either --host or --join"};
-      }
-      command_network = flanker::peer_options{false, value(), 10325, 10325, {}};
-      direct_mission = true;
-    } else if(option == "--bind-address") {
-      bind_address = value();
-    } else if(option == "--port") {
-      network_port = port_value(value(), false);
-    } else if(option == "--local-port") {
-      local_port = port_value(value(), true);
-    } else if(option == "--replay") {
-      mission_name = value();
-      direct_mission = flight_mode = replay = true;
-    } else if(option == "--mission") {
-      mission_name = value();
-      direct_mission = true;
-    } else if(option == "--renderer") {
-      auto const name{value()};
-      if(name != "flat" && name != "smooth") {
-        throw std::invalid_argument{"renderer must be flat or smooth"};
-      }
+    }), "Open the model inspector")
+    ("renderer", boost::program_options::value<std::string>()->value_name("MODE")->notifier([&](std::string const &name){
+      if(name != "flat" && name != "smooth") throw std::invalid_argument{"renderer must be flat or smooth"};
       smooth = name == "smooth";
-    } else if(option == "--scale") {
-      scale = std::stoi(value());
-      if(scale < 0 || scale > 8) {
-        throw std::invalid_argument{"scale must be 0 through 8"};
-      }
-    } else if(option == "--frames") {
-      frame_limit = std::stoi(value());
-      if(frame_limit < 1) {
-        throw std::invalid_argument{"frames must be positive"};
-      }
-    } else if(option == "--capture") {
-      capture = value();
-    } else if(option == "--mirrors") {
-      mirrors = true;
-    } else if(option == "--no-sound") {
-      sound = false;
-    } else if(option == "--help") {
-      std::cout << "Su-27 Flanker C++ — reconstruction in progress\n"
-        << "Choose a mission and read its briefing before flight.\n"
-        << "--check-data     Validate the bundled game resources without opening a window\n"
-        << "--mission FILE   Launch a mission directly (skips the briefing browser)\n"
-        << "--host           Host the selected mission over IPv4 UDP\n"
-        << "--join ADDRESS   Join a host with the selected local mission\n"
-        << "--port N         Host UDP port (default 10325)\n"
-        << "--bind-address A Bind only this local IPv4 interface\n"
-        << "--local-port N   Local UDP port (default 10325; 0 selects a free port)\n"
-        << "--replay FILE    Play a supplied .trk demo or a saved recording\n"
-        << "--flight         Fly the selected mission with live cockpit instruments\n"
-        << "--inspect        Browse the scenery without simulation\n"
-        << "--model NAME     Open the model inspector instead\n"
-        << "--renderer MODE  flat (software, default) or smooth (OpenGL)\n"
-        << "--scale N        Integer window scale; 0 fits the desktop\n"
-        << "--frames N       Exit after N rendered frames\n"
-        << "--capture FILE   Write the last frame as PPM\n"
-        << "--mirrors        Enable cockpit rear-view mirrors\n"
-        << "--no-sound       Disable audio output\n"
-        << "WASD/QE: move camera; drag/arrows: look; M: model/scene; PgUp/PgDn: model; Esc: exit\n";
-      return EXIT_SUCCESS;
-    } else {
-      throw std::invalid_argument{"unknown option: " + option};
-    }
+    }), "Use flat (software, default) or smooth (OpenGL) shading")
+    ("scale", boost::program_options::value<int>(&scale)->value_name("N")->notifier([](int n){
+      if(n < 0 || n > 8) throw std::invalid_argument{"scale must be 0 through 8"};
+    }), "Initial window scale, 0 fits the desktop (default)")
+    ("frames", boost::program_options::value<int>(&frame_limit)->value_name("N")->notifier([](int n){
+      if(n < 1) throw std::invalid_argument{"frames must be positive"};
+    }), "Exit after N rendered frames")
+    ("capture", boost::program_options::value<std::string>(&capture)->value_name("FILE"), "Write the last frame as PPM")
+    ("mirrors", boost::program_options::bool_switch(&mirrors), "Enable cockpit rear-view mirrors")
+    ("no-sound", boost::program_options::bool_switch(&no_sound), "Disable audio output");
+  flanker::parse_command_line(argc, argv, cli);
+  if(help) {
+    std::cout << "Su-27 Flanker C++ — reconstruction in progress\n"
+      << "Choose a mission and read its briefing before flight.\n" << cli
+      << "WASD/QE move camera, drag/arrows look, M switches model/scene, PgUp/PgDn change model, Esc exits\n";
+    return EXIT_SUCCESS;
   }
   if(command_network) {
     if(replay || !flight_mode) {
@@ -251,7 +218,7 @@ int main(int const argc, char const *const *const argv) {
   std::unique_ptr<flanker::audio_output> audio;
   auto const start_audio{[&]{
     audio.reset();
-    if(sound && flight_mode && !browsing && (!peer || (network_runtime && runtime->network_ready()))) {
+    if(!no_sound && flight_mode && !browsing && (!peer || (network_runtime && runtime->network_ready()))) {
       try {
         audio = std::make_unique<flanker::audio_output>(data, false, settings.sound);
       }
@@ -754,4 +721,7 @@ int main(int const argc, char const *const *const argv) {
   }
   disconnect();
   return EXIT_SUCCESS;
+} catch(std::exception const &error) {
+  std::cerr << error.what() << '\n';
+  return EXIT_FAILURE;
 }

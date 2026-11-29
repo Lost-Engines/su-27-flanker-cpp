@@ -7,7 +7,9 @@
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "platform/audio_output.h"
 #include "platform/command_line.h"
@@ -27,7 +29,14 @@
 #include "resources/mission.h"
 #include "resources/validation.h"
 
-int main(int const argc, char const *const *const argv) try {
+namespace {
+int usage_error(std::string_view message) {
+  std::cerr << "Command-line error: " << message << '\n';
+  return EXIT_FAILURE;
+}
+} // anonymous namespace
+
+int main(int const argc, char const *const *const argv) {
   std::string capture;
   std::string selected{"su27"};
   int scale{0};
@@ -102,7 +111,13 @@ int main(int const argc, char const *const *const argv) try {
     ("capture", boost::program_options::value<std::string>(&capture)->value_name("FILE"), "Write the last frame as PPM")
     ("mirrors", boost::program_options::bool_switch(&mirrors), "Enable cockpit rear-view mirrors")
     ("no-sound", boost::program_options::bool_switch(&no_sound), "Disable audio output");
-  flanker::parse_command_line(argc, argv, cli);
+  try {
+    flanker::parse_command_line(argc, argv, cli);
+  } catch(boost::program_options::error const &error) {
+    return usage_error(error.what());
+  } catch(std::invalid_argument const &error) {
+    return usage_error(error.what());
+  }
   if(help) {
     std::cout << "Su-27 Flanker C++ — reconstruction in progress\n"
       << "Choose a mission and read its briefing before flight.\n" << cli
@@ -111,7 +126,7 @@ int main(int const argc, char const *const *const argv) try {
   }
   if(command_network) {
     if(replay || !flight_mode) {
-      throw std::invalid_argument{"multiplayer requires live flight"};
+      return usage_error("multiplayer requires live flight");
     }
     command_network->port = network_port;
     command_network->local_port = local_port;
@@ -132,7 +147,10 @@ int main(int const argc, char const *const *const argv) try {
     return EXIT_SUCCESS;
   }
   if(!data.models.contains(selected)) {
-    throw std::invalid_argument{"unknown model: " + selected};
+    if(model_view) {
+      return usage_error("unknown model: " + selected);
+    }
+    throw flanker::format_error{"missing default aircraft model: " + selected};
   }
   std::vector<std::string> names;
   for(auto const &[name, model] : data.models) {
@@ -721,7 +739,4 @@ int main(int const argc, char const *const *const argv) try {
   }
   disconnect();
   return EXIT_SUCCESS;
-} catch(std::exception const &error) {
-  std::cerr << error.what() << '\n';
-  return EXIT_FAILURE;
 }

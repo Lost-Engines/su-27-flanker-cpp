@@ -8,6 +8,10 @@ reconstruction; the comparison coverage and known limits are recorded below.
 
 The game resources and missions are included. No separate installation is needed.
 
+This is a faithful reconstruction of the original intended for academic reference.
+For gameplay, we recommend [Su-27 Flanker Redux](https://github.com/Lost-Engines/su-27-flanker-redux) 
+which features significant modern enhancements.
+
 ## Getting started
 
 Download a package for your system from the
